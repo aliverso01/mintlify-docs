@@ -160,7 +160,7 @@ Revisão e aprovação da estratégia (bio, destaques/capas, visão geral do Lin
 
 Ações principais (todas em `onboardingApi`):
 - `approveStrategyItem(item_id, approved, content)` → `POST /onboarding/strategy/approve-item/` (salvar edição de um item).
-- `regenerateStrategyItem(item_id, feedback)` → `POST /onboarding/strategy/item/regenerate/` (ajuste por IA de **um** item, preserva os demais já aprovados).
+- `regenerateStrategyItem(item_id, feedback)` → `POST /onboarding/strategy/item/regenerate/` (ajuste por IA de **um** item, preserva os demais já aprovados). A resposta traz `nao_atendido`: preenchido, a tela mostra o aviso em vez de anunciar o item como ajustado.
 - `sendStrategyFeedback(feedback)` → `POST /onboarding/strategy/feedback/` (refaz a estratégia **inteira**).
 - `approveStrategy()` → `POST /onboarding/strategy/approve/` (aprovação final, avança para `calendar`).
 

@@ -68,7 +68,7 @@ Telas grandes têm o próprio hook ao lado, por exemplo `src/pages/Content/useCo
 | `src/services/onboardingApi.ts` | Todas as chamadas do onboarding (`/api/v1/onboarding/...`) num objeto `onboardingApi`, sobre o helper `fetchApi`. |
 | `src/services/editorialCalendarCatalog.ts` | Catálogo do calendário editorial (formatos, estilos, CTAs), com cache em memória por sessão e as regras formato × estilo. |
 | `src/services/subscriptionSync.ts` | Dispara a sincronização de assinaturas em background e faz polling até terminar. |
-| `src/services/uploadChunked.ts` | Upload de mídia em pedaços de 1 MiB, com reenvio por pedaço e progresso real. |
+| `src/services/uploadChunked.ts` | Upload de mídia em pedaços de 1 MiB, com reenvio por pedaço e progresso real. `opcoes.destino` troca a rota de destino (as mídias de uma ideia vão para `agenda/media-chunk/<id>/`). |
 | `src/services/clarity.ts` | Microsoft Clarity, só no onboarding, só em produção e só com consentimento. |
 | `src/services/miggoai/` | Cliente tipado da API do MiggoAI para o [painel de IA](/web/painel-de-ia) (`config.ts`, `api.ts`, `types.ts`). |
 

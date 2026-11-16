@@ -70,7 +70,7 @@ Devolve sempre a lista de `Generation`s já criadas (1 a 4 itens), mesmo em falh
 
 Passos internos:
 1. `clients_services.get_client_detail` + `get_briefing`.
-2. `_listar_historico` — histórico de posts `published`/`approved`/`sent` na janela `hoje-60d` até `hoje+365d` (`HISTORICO_MAX_DIAS = 60`). Cacheado por dia em `ClientPostHistory` — só consulta o backend-miggo uma vez por cliente por dia; se a consulta falhar e já existir um retrato de dia anterior, usa-o como fallback com log de warning; sem nenhum retrato salvo, propaga o erro e a geração falha.
+2. `_listar_historico` — histórico de posts `published`/`approved`/`sent` na janela `hoje-30d` até `hoje+365d` (`HISTORICO_MAX_DIAS = 30`); ao prompt vão só os 15 mais recentes (`HISTORICO_MAX_POSTS_NO_PROMPT`). Cacheado por dia em `ClientPostHistory` — só consulta o backend-miggo uma vez por cliente por dia; se a consulta falhar e já existir um retrato de dia anterior, usa-o como fallback com log de warning; sem nenhum retrato salvo, propaga o erro e a geração falha.
 3. `posts_services.get_post_detail(post_id)`.
 4. `clients_services.get_client_grid` — grid 3x3 do brandkit.
 5. `_escolher_formato(post_detail)` — resolve `format_key` (`story`/`feed`/`carrossel`/`reel`): usa o `post_format` explícito do card se houver; senão sorteia entre `suggested_formats`; sem nenhum dos dois, cai em `story`.
@@ -142,6 +142,8 @@ O schema de cards traz `direcao_visual` por card (usada no prompt da imagem) e o
 - **Foto real** (`PAPEL_DA_FOTO`): a foto do cliente ou do banco entra literal na peça, sem redesenhar pessoa nem produto. Peça pronta (arquivo `template_*` ou descrição que abre com "Post") não vale como foto real (`media_matcher.e_peca_pronta`).
 - **Tela do produto** (`PAPEL_DA_TELA_DO_PRODUTO`): quando a foto escolhida para o card tem `image_type: tela_do_produto` na análise da galeria, ela entra inteira dentro de um aparelho, sem recorte nem recoloração, e o texto do card fica fora dele. A regra é da foto escolhida, não do cliente.
 - **Carrossel não repete foto** entre os cards da mesma geração: as fotos já usadas saem do pool dos cards seguintes.
+- **Janela de reuso por assunto:** a janela conta o uso em geração e também a foto anexada à mão a um card (`ultimo_uso_em_post`, informado pela Plataforma), pelo mais recente dos dois. Foto cuja descrição repete a de uma usada na janela (`media_matcher.separar_parecidas`, Jaccard a partir de `LIMIAR_MESMO_ASSUNTO = 0.5`) só concorre quando as diferentes não rendem candidato ou o classificador recusa todas; o resultado registra `evitadas_por_semelhanca`.
+- **Referência grande demais:** quando a OpenAI recusa uma URL por tamanho (`file_above_max_size`), cada referência acima de 30 MB é baixada, reduzida para JPEG com lado maior de 2048 px e reenviada embutida, numa segunda tentativa. A acessória que não pôde ser reduzida sai da peça; a principal fica.
 - **Referências conferidas antes da chamada** (`openai_service.referencia_acessivel`): arquivo ausente (404) não é enviado; linha visual com slide ausente é trocada pela próxima. Endereço local/privado que a OpenAI não alcança é baixado e enviado como data URL (só em `DEBUG`; em produção é recusado), com validação de IP a cada redirect e teto de 12 MB.
 - **Erro para a tela é frase nossa** (referência, filtro de segurança ou genérica); o corpo da OpenAI fica só no log.
 
@@ -208,7 +210,7 @@ A referência de estilo do grid é o mosaico de outra marca (ou um template com 
 - **Bio** (`bio_workflow.py`): texto, com formato e teto de caracteres definidos pela Plataforma no pedido (`rede`, `max_caracteres`).
 - Sem cor ou briefing no pedido (geração pelo painel), banner e destaques usam a paleta do brandkit e o briefing do cliente; `paleta=[]` vinda do onboarding é respeitada.
 - **Banner do LinkedIn** (`banner_workflow.py`): a IA gera só a arte de fundo, quadrada, por `openai_service.gerar_arte` (`images/generations`, modelo de imagem da config do workflow); a peça final é composta em HTML e renderizada pelo Chromium do Playwright (`composicao.py`). O banner não leva logo. A arte de fundo é guardada (`result.banner.arte_path`) e reaproveitada no ajuste seguinte quando o pedido não fala da arte.
-- **Capas de destaque** (`destaques_workflow.py`): sem IA. Template HTML determinístico (cúpula, ícone e legenda), renderizado pelo Chromium, para as capas saírem iguais entre si.
+- **Capas de destaque** (`destaques_workflow.py`): sem IA. Template HTML determinístico (cúpula, ícone e legenda), renderizado pelo Chromium, para as capas saírem iguais entre si. No ajuste por IA (`estrategia_workflow.py`), ícone fora do catálogo do Bootstrap Icons passa por uma segunda consulta com o catálogo à vista; sem par na biblioteca, o ícone é desenhado pelo modelo de imagem com fundo transparente (`icone_gerado.py`) e só a silhueta é guardada, em `icones-gerados/`, para a capa pintá-la com a cor do ícone. O que o ajuste não aplicou volta em `nao_atendido`; o ajuste aceita também a cor da borda.
 
 ### `diagramacao_workflow.py` — diagramação da referência e grid do cliente
 

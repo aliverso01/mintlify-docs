@@ -63,6 +63,8 @@ Cliente em teste grátis não recebe nem cria post com data depois do último di
 
 O flow muda conforme a rede do post estar conectada (`CONTENT_APPROVATION_CONNECTED_FLOW_ID`: a Miggo publica sozinha) ou não (`CONTENT_APPROVATION_FLOW_ID`: o cliente publica manualmente). `ScheduledReview` faz o mesmo numa data futura, pelo cron `send_scheduled_reviews`.
 
+**Primeiro conteúdo do teste** (`services.enviar_primeiro_conteudo_do_trial`). Quando o MiggoAI entrega a geração (`geracao_status` passa a `gerado`) do card de hoje de um cliente em teste, o card vai para aprovação na própria entrega, sem esperar o calendário. Vale uma vez por cliente (`PostMetadata` `primeiro_conteudo_do_trial`) e só se ele ainda não tem card gerado de data anterior. Se o ManyChat recusa, o card fica para o envio normal. As chamadas ao ManyChat têm timeout de 15 s.
+
 ## Publicação no Zernio
 
 - Cada rede do post vira uma `PostPublication`; uma rede pode falhar sem bloquear a outra.
@@ -78,6 +80,10 @@ O flow muda conforme a rede do post estar conectada (`CONTENT_APPROVATION_CONNEC
 </Warning>
 
 **Formato por rede** (`formatos_publicacao.py`). A matriz de quais formatos cada rede publica é fonte única no backend. `GET post/publication-options/?client=<id>[&post=<id>]` devolve as redes liberadas para o cliente, com os formatos de cada uma e se servem à mídia do card (`compativel`, `motivo`). `POST post/publish/` aceita `publicacoes: [{social_network_id, post_format_id}]` e recusa com `400` formato de outra rede, rede fora da matriz ou mídia incompatível; o formato da primeira rede vira o `post_format` do card. O payload `networks` continua aceito, sem passar pela matriz. Com `ZERNIO_PUBLICACAO_ATIVA=False`, a publicação é marcada como `failed` com mensagem própria e nada vai ao Zernio.
+
+**Vídeo com capa.** No TikTok, no Facebook e no LinkedIn o post tem um tipo de mídia só (`REDES_SEM_MISTURA`). O card com um vídeo e uma imagem conta como vídeo: só o vídeo vai em `mediaItems` (`midias_para_envio`) e, no TikTok, a imagem segue como `video_cover_image_url`. Vídeo com mais de uma imagem é recusado nessas redes. O TikTok publica só vídeo (um por post), e todo envio leva `tiktokSettings` fixo (`TIKTOK_SETTINGS`: público, comentários, dueto e stitch liberados, consentimentos dados).
+
+**Formato do card na edição** (`post/update/`). Cliente não troca o formato do card (`403`); só escolhe, entre os do calendário, o de um card que ainda não tem formato. Equipe e agência trocam, mas formato fora do calendário do card (`ids_de_formato_do_calendario`: os sugeridos no card ou, sem sugestão, os das regras do dia) responde `409` com `code: formato_fora_do_calendario` até o pedido trazer `confirmar_formato_fora_do_calendario: true`. Pedido de equipe ou agência com `post_format` que não serve à mídia do card, ou story com imagem fora de 9:16 (`motivo_de_proporcao`), responde `400` com `code: formato_incompativel_com_a_midia`; cancelar o card não exige a correção. A Api-Key de serviço não passa por essas regras. `publication-options` informa `no_calendario` em cada formato.
 
 ## Conexão das redes
 

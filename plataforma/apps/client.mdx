@@ -34,7 +34,7 @@ O app `client` guarda o `Client`, dono de tudo que os outros apps referenciam (b
 
 ## Trials
 
-`trials.py` monta o painel de trials do `/admin`: um checklist de 10 itens, dos quais são obrigatórios `briefing`, `colors`, `style`, `calendar` e `grid_generated`. O estágio é `completo` (obrigatórios feitos), `novo` (cadastro há menos de 7 dias) ou `incompleto`. Quem já comprou sai do painel. Quando um lead fecha os obrigatórios, `check_trial_ready` avisa os admins uma única vez.
+`trials.py` monta o painel de trials do `/admin`: um checklist de 10 itens, dos quais são obrigatórios `briefing`, `colors`, `style`, `calendar` e `grid_generated`. O estágio é `completo` (obrigatórios feitos), `novo` (cadastro há menos de 7 dias) ou `incompleto`. Quem já comprou sai do painel. Já comprou (`trials.purchased_client_ids`) quem tem assinatura `ACTIVE` ou assinatura fora do teste (`trial=False`, status diferente de `PENDING` e `TRIAL`) com ao menos uma `Invoice` `PAID`: abrir o checkout zera a flag de teste antes do pagamento, então ela sozinha não prova compra. O funil de vendas e a data de conversão usam a mesma régua. Quando um lead fecha os obrigatórios, `check_trial_ready` avisa os admins uma única vez.
 
 **Suspensão por fim de trial** é um filtro de leitura, não um campo: `app.subscription.access.com_direito_de_publicacao` exclui quem não pode publicar (trial vencido, inadimplente fora da carência, sem assinatura). O cliente volta sozinho quando assina.
 
@@ -50,7 +50,7 @@ O cliente em teste expõe `trial_expires_at` no serializer; a Plataforma e o Mig
 Ligar o workflow não reativa um cliente suspenso por trial. Ele só volta a receber geração automática ao assinar ou ter o teste estendido.
 </Note>
 
-**Primeira geração.** Na primeira conclusão do onboarding, `Client.generation_release_at` marca quando a esteira pode gerar: na hora, se a conclusão foi antes das 12:00; senão, no próximo dia útil às 07:30. Até lá o cliente não aparece para a esteira do MiggoAI; o "Criar agora" do admin ignora a espera. O fim do teste é reposicionado para a liberação mais 7 dias.
+**Primeira geração.** Na primeira conclusão do onboarding, `Client.generation_release_at` recebe o instante da conclusão: a geração é liberada na hora, sem espera por horário. Cliente com o campo no futuro não aparece para a esteira do MiggoAI; o "Criar agora" do admin ignora a espera. O fim do teste é reposicionado para a liberação mais 7 dias. O card do dia de quem está em teste vai para aprovação no WhatsApp assim que a geração é entregue (ver [Posts](/plataforma/apps/post#aprovação-por-whatsapp)).
 
 ## Predefinições de criação
 

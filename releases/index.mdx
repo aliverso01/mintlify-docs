@@ -5,8 +5,58 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.1`, publicada em 2026-11-10. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.2`, publicada em 2026-11-13. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-11-13" description="v2.3.2">
+
+Consolida o que entrou na `main` dos três repositórios desde a `v2.3.1`: formato do card validado na edição, vídeo com capa e TikTok na publicação, mídias da ideia em pedaços com teto de foto, compra reconhecida só com fatura paga, primeiro conteúdo do teste enviado na entrega da geração, janela de reuso de fotos por assunto e ícone de destaque desenhado por IA.
+
+### Migrações de banco de dados
+
+- **`backend-miggo`**:
+  - `app/agenda`: `0008_descricao_origem` (MIG-554; `AgendaSuggestion.descricao_origem`, nulo).
+- **`miggoai-2.0/miggoai_v2`**: nenhuma.
+
+### Variáveis de ambiente novas
+
+| Variável | Serviço | Para quê |
+| :--- | :--- | :--- |
+| `UPLOAD_TETO_IMAGEM_MB` | `backend-miggo` | Padrão `20`. Teto de imagem enviada por usuário autenticado, para todo cliente; a mídia entregue com Api-Key de serviço segue o `UPLOAD_TETO_MB` (MIG-565). |
+
+### Contratos de API e integrações
+
+- **Formato do card (MIG-563):** `post/update/` responde `403` ao cliente que troca o formato, `409` `formato_fora_do_calendario` a equipe e agência até o pedido trazer `confirmar_formato_fora_do_calendario: true`, e `400` `formato_incompativel_com_a_midia` quando o formato não serve à mídia do card (inclui story com imagem fora de 9:16). `publication-options` ganha `no_calendario` por formato. A Api-Key de serviço não passa pela regra.
+- **Publicação (MIG-469):** o TikTok publica vídeo, com `tiktokSettings` fixo no envio ao Zernio. No TikTok, Facebook e LinkedIn, o card com um vídeo e uma imagem vai só com o vídeo; no TikTok a imagem segue como `video_cover_image_url`. Vídeo com mais de uma imagem é recusado nessas redes.
+- **Ideias (MIG-565, 554):** `POST /api/v1/agenda/media-chunk/<id>/` recebe as mídias da sugestão em pedaços (mesmo protocolo de `media/upload-chunk/`). Dia sem regra no calendário só aceita formato de cliente sem calendário ativo, e a edição feita pelo cliente revalida data e formato (`400`). A sugestão ganha `descricao_origem`, só leitura.
+- **Mídia (MIG-565, 555, 562):** imagem acima de `UPLOAD_TETO_IMAGEM_MB` responde `400`; os limites expostos ao front ganham `teto_imagem_mb`. A listagem da galeria ganha `ultimo_uso_em_post`. A edição de foto do acervo aceita JSON além de multipart (antes respondia `415`).
+- **Estratégia (MIG-561):** a resposta de `POST /api/v1/onboarding/strategy/item/regenerate/` ganha `nao_atendido`, a parte do pedido que a IA não aplicou.
+- **Trials (MIG-559):** `trials.purchased_client_ids` exige assinatura `ACTIVE` ou assinatura fora do teste de cliente com `Invoice` `PAID`. Painel de trials, funil de vendas e data de conversão seguem a mesma régua.
+- **Primeira geração (MIG-528):** `Client.generation_release_at` recebe o instante da conclusão do onboarding (a espera por horário saiu). Na entrega da geração, o card de hoje do cliente em teste vai para aprovação no WhatsApp. No MiggoAI, o pedido de geração em teste inclui o card de hoje até as 19:00.
+
+### Ao subir
+
+- `migrate` no `backend-miggo`. A Plataforma sobe antes do MiggoAI: a janela de reuso lê `ultimo_uso_em_post` da galeria.
+- `python manage.py restore_unpaid_trials` na Plataforma: sem flag lista as assinaturas que saíram do teste sem pagamento; `--apply` as devolve ao teste.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-469** | Backend | Correção | Vídeo do TikTok liberado na matriz, com `tiktokSettings`; vídeo com imagem de capa não conta como post misto no TikTok, Facebook e LinkedIn. |
+| **MIG-528** | Backend, MiggoAI | Ajuste | Primeira geração sem espera por horário; primeiro conteúdo do teste enviado ao WhatsApp na entrega da geração; pedido em teste gera o card de hoje até as 19:00. |
+| **MIG-554** | Backend, Frontend | Ajuste | Pedido original da ideia guardado em `descricao_origem`; "Formatar com IA" também no modal de edição. |
+| **MIG-555** | Backend, MiggoAI | Correção | Foto do mesmo assunto de uma usada na janela de reuso cede a vez; foto anexada à mão a um card conta como uso (`ultimo_uso_em_post`). |
+| **MIG-556** | Frontend | Feature | Cliente acessa e edita a identidade visual em `/app/brandkit`; a tela da equipe abre o editor no lugar da grade. |
+| **MIG-559** | Backend | Correção | Compra exige fatura paga; command `restore_unpaid_trials`. |
+| **MIG-561** | Backend, MiggoAI, Frontend | Feature | Ajuste de destaques com guard de ícone, ícone desenhado pelo modelo de imagem quando a biblioteca não tem, cor da borda e aviso de pedido não atendido; command `avaliar_ajuste_destaques` no MiggoAI. |
+| **MIG-562** | Backend | Correção | Edição de foto do acervo aceita JSON. |
+| **MIG-563** | Backend, Frontend | Correção | Troca de formato do card validada na edição; formato que não serve à mídia e story fora de 9:16 são recusados; o seletor mostra o formato gravado no card. |
+| **MIG-565** | Backend, Frontend | Correção | Mídias da ideia em pedaços, com progresso por arquivo; teto de foto; formato preso ao calendário na criação e na edição da ideia. |
+| Sem card | MiggoAI | Correção | Referência acima do limite de URL da OpenAI é reduzida e reenviada embutida. |
+| Sem card | MiggoAI | Correção | Histórico de posts do prompt com 30 dias e no máximo 15 posts. |
+
+</Update>
 
 <Update label="2026-11-10" description="v2.3.1">
 

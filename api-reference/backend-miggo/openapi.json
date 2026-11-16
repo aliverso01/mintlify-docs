@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Plataforma Miggo (backend-miggo)",
-    "version": "2.3.1",
+    "version": "2.3.2",
     "description": "API REST da Plataforma Miggo. Autenticação por JWT (Bearer) emitido em /api/v1/account/token/; chamadas entre serviços usam Api-Key."
   },
   "paths": {
@@ -2519,6 +2519,39 @@
           }
         },
         "summary": "Listar eventos da agenda"
+      }
+    },
+    "/api/v1/agenda/media-chunk/{id}/": {
+      "post": {
+        "operationId": "api_v1_agenda_media_chunk_create",
+        "description": "UM pedaço de uma mídia da ideia.\n\nMesmo protocolo de `media/upload-chunk/` (`upload_id`, `index`, `total`,\n`filename`, `content_type`, `chunk`). As mídias iam todas no POST da ideia:\no corpo somado estourava o limite do proxy e a tela não tinha progresso. A\nideia é salva antes, sem arquivo, e cada mídia chega aqui; o último pedaço\ndevolve a ideia já com a mídia.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agenda"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Criar media chunk"
       }
     },
     "/api/v1/agenda/minimum-date/": {
@@ -13380,7 +13413,7 @@
     "/api/v1/post/publication-options/": {
       "get": {
         "operationId": "api_v1_post_publication_options_retrieve",
-        "description": "as redes de publicação do cliente e, em cada uma, os formatos com a\ncompatibilidade já calculada (`compativel` + `motivo`). Com `post`, a mídia\ndo card entra na conta; sem ele (card ainda não criado) vale só a matriz.\nA regra mora em `formatos_publicacao`: o front só exibe o que vem daqui.",
+        "description": "as redes de publicação do cliente e, em cada uma, os formatos com a\ncompatibilidade já calculada (`compativel` + `motivo`) e `no_calendario`. Com `post`, a mídia\ndo card entra na conta; sem ele (card ainda não criado) vale só a matriz.\nA regra mora em `formatos_publicacao`: o front só exibe o que vem daqui.",
         "tags": [
           "Posts"
         ],
@@ -16602,6 +16635,11 @@
           "description": {
             "type": "string"
           },
+          "descricao_origem": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
           "suggested_date": {
             "type": "string",
             "format": "date"
@@ -16656,6 +16694,7 @@
           "client",
           "client_name",
           "created_at",
+          "descricao_origem",
           "description",
           "id",
           "media_url",
@@ -18882,6 +18921,11 @@
             "type": "integer",
             "writeOnly": true
           },
+          "ultimo_uso_em_post": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "client_hash": {
             "type": "string",
             "readOnly": true,
@@ -18968,6 +19012,7 @@
           "media",
           "media_path",
           "thumbnail",
+          "ultimo_uso_em_post",
           "updated_at",
           "user"
         ]
@@ -19399,6 +19444,11 @@
           },
           "description": {
             "type": "string"
+          },
+          "descricao_origem": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
           },
           "suggested_date": {
             "type": "string",
@@ -20501,6 +20551,11 @@
           "client": {
             "type": "integer",
             "writeOnly": true
+          },
+          "ultimo_uso_em_post": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
           },
           "client_hash": {
             "type": "string",

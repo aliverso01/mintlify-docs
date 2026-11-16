@@ -18,8 +18,9 @@ O app `media` guarda os arquivos de mídia (fotos e vídeos) dos clientes — a 
 
 - **Upload.** Multipart único ou em pedaços (`upload-chunk/`): cada pedaço é uma requisição curta e reenviável, gravada no storage do projeto (S3 em produção), para funcionar com vários containers. Upload por URL também é aceito.
 - **Caminho no storage:** `<client_hash>/<media_path>/<nome com hash>`. A extensão vem dos bytes do arquivo quando o nome não a traz.
-- **Limites no teste grátis:** sem assinatura `ACTIVE`, imagem até `UPLOAD_MAX_IMAGE_SIZE_MB` (10) e vídeo até `UPLOAD_MAX_VIDEO_SIZE_MB` (50), e no máximo `TRIAL_MEDIA_MAX_FILES` arquivos. Assinante não tem trava de tamanho.
-- **Listagem:** com `?from_media_library=true`, a galeria inclui fotos em uso em posts, que é o mesmo recorte que o MiggoAI consulta. Sem o parâmetro, vale o recorte antigo (só mídias sem post).
+- **Limites no teste grátis:** sem assinatura `ACTIVE`, imagem até `UPLOAD_MAX_IMAGE_SIZE_MB` (10) e vídeo até `UPLOAD_MAX_VIDEO_SIZE_MB` (50), e no máximo `TRIAL_MEDIA_MAX_FILES` arquivos. Fora do teste vale o teto geral `UPLOAD_TETO_MB`.
+- **Teto de foto:** imagem enviada por usuário autenticado tem teto próprio, `UPLOAD_TETO_IMAGEM_MB` (20), para todo cliente (`utils/upload_seguro.py::validar_arquivo_de_midia`). A mídia entregue com Api-Key de serviço não passa por ele. `media_limits_info` expõe o valor em `teto_imagem_mb`.
+- **Listagem:** com `?from_media_library=true`, a galeria inclui fotos em uso em posts, que é o mesmo recorte que o MiggoAI consulta. Sem o parâmetro, vale o recorte antigo (só mídias sem post). Cada item traz `ultimo_uso_em_post`, a data do vínculo mais recente da mídia com um post (`MediaPost.created_at`), ou `null`; o MiggoAI conta por ele a foto anexada à mão na janela de reuso.
 - **Vida útil:** foto da galeria nunca é apagada por perder vínculo com post. Mídia de post que fica sem vínculo é apagada (signal `post_delete` em `app.post`).
 
 ## Análise por IA

@@ -37,7 +37,7 @@ O MiggoAI não tem agendador próprio. Em produção é uma tarefa agendada no D
 ```
 
 - **A primeira execução do dia varre todos os clientes** e grava uma `VarreduraDiaria`. As seguintes atendem só os clientes com pedido pendente (`generation_requested_at`, marcado pelo botão do admin e pela conclusão do onboarding).
-- **Antecedência em dias de postagem**: cliente em trial gera os cards do próximo dia programado no calendário editorial; assinante, os do segundo. Sem calendário ativo, conta dias corridos.
+- **Antecedência em dias de postagem**: cliente em trial gera os cards do próximo dia programado no calendário editorial; assinante, os do segundo. Sem calendário ativo, conta dias corridos. No pedido de geração de cliente em trial, a janela começa hoje: o card do dia também é gerado, desde que a rodada comece antes das 19:00 (`rodada.py::CORTE_DO_CARD_DE_HOJE`).
 - **Cliente sem grid é pulado** sem chamar nenhuma etapa paga, e o pedido continua pendente.
 - **Duas rodadas nunca se sobrepõem** (`rodada.lock`; lock de arquivo, ou por cliente no Redis com fila).
 
