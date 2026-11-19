@@ -66,7 +66,7 @@ Toda geração escolhe um ambiente no topo da tela (`SeletorDeAmbiente`, em `com
 | Ambiente | Endpoint | Efeito |
 |---|---|---|
 | Teste (`TEST`) | `/api/generations/test/...` | Gera e registra a execução, **sem** mexer no card. |
-| Produção (`PRODUCTION`) | `/api/generations/production/...` | Grava o resultado no card do cliente e substitui o conteúdo atual. |
+| Produção (`PRODUCTION`) | `/api/generations/production/...` | Grava o resultado no card do cliente e substitui o conteúdo atual. Nas peças de perfil (`ProfilePieces.tsx`: bio, banner, destaques e grid), grava a peça no perfil do cliente na Plataforma; se a entrega falha, a tela mostra o motivo (`entrega_erro`). |
 
 Em produção a tela pinta uma faixa de alerta (`FaixaDeProducao`), o botão muda de cor (`BotaoExecutar`) e toda execução passa por `ConfirmarProducaoModal`, que lista o que será sobrescrito ("o título", "a legenda"...).
 

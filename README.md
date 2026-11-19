@@ -47,7 +47,7 @@ serviço externo. Nunca use o `.env` de um ambiente real para isso.
 `manage.py check` do CI em `.github/workflows/docker-ecr.yml`):
 
 ```bash
-export DEBUG=False SECURE_SSL_REDIRECT=False
+export DEBUG=False SECURE_SSL_REDIRECT=False CORS_ALLOWED_ORIGINS=http://localhost:5173
 export DB_NAME=ci DB_USER=ci DB_PASSWORD=ci DB_HOST=localhost DB_PORT=5432
 export EMAIL_HOST=localhost EMAIL_PORT=25 EMAIL_HOST_USER=ci EMAIL_HOST_PASSWORD=ci
 export MIGGO_API_KEY=ci JWT_PRIVATE_KEY="$(openssl genrsa 2048 2>/dev/null)"

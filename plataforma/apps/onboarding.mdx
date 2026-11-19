@@ -17,7 +17,7 @@ Quem consome: o front do cliente (retoma o fluxo por `GET /api/v1/onboarding/sta
 O app não tem `serializers.py`: a sessão é serializada nas views (`_serialize_session`).
 
 <Warning>
-`plan_choice` guarda o **id do `PlanPrice`** e aceita slugs legados (`instagram`, `linkedin`, `both`) só na leitura. Para saber a rede contratada use `services.network_type_for_session(session)`; ler o campo cru como slug devolve o plano errado.
+Quando a escolha chega como id de `Plan`, `services.resolve_plan_price` resolve para o preço semestral visível do plano, e não para o mais barato; o id de `PlanPrice` é respeitado como veio. `plan_choice` guarda o **id do `PlanPrice`** e aceita slugs legados (`instagram`, `linkedin`, `both`) só na leitura. Para saber a rede contratada use `services.network_type_for_session(session)`; ler o campo cru como slug devolve o plano errado.
 </Warning>
 
 ## Etapas
@@ -33,10 +33,10 @@ O app não tem `serializers.py`: a sessão é serializada nas views (`_serialize
 | `brand` | Fonte de dados da marca | Há `@` do Instagram, site ou fonte informada. |
 | `analyzing` | Analisando a marca | Etapa de espera. |
 | `identity` | Identidade visual | Há logo real ou cor fora da paleta neutra. |
-| `review` | Revisão do briefing | `company`, `business`, `target` e `services` preenchidos e a tela confirmada. |
+| `review` | Revisão do briefing | `company`, `business`, `target` e `services` preenchidos e a tela confirmada. Confirmar com obrigatório em falta responde `400`; o preenchimento automático salva, mas não confirma a revisão incompleta. |
 | `generating` | Gerando estratégia | Etapa de espera. |
 | `strategy` | Estratégia | Todos os itens aprovados. |
-| `calendar` | Calendário editorial | Calendário proposto gravado. |
+| `calendar` | Calendário editorial | Calendário **aprovado**, isto é, materializado em `EditorialCalendar` (`services.calendario_aprovado`). A grade proposta na sessão não basta, e aprovar sem nenhum dia ativo responde `400`. |
 | `media` | Fotos | Há mídia enviada. |
 | `grid` | Estilo visual | Grid **aprovado** pelo cliente (escolher a referência não basta). |
 | `publish` | Conectar redes | Há rede social conectada. |
@@ -97,7 +97,7 @@ Com `ONBOARDING_ASYNC=1` e a fila ativa, análise, estratégia, primeiro post e 
 |---|---|
 | `generate_pending_grids --limit 20` | Gera os grids pendentes e reconcilia o espelho em `SocialNetworkGrid`. |
 | `send_grid_approval_reminders` | Cobra a aprovação do grid por WhatsApp. |
-| `pedir_primeira_geracao` | Rede de segurança: pede a primeira geração para quem está em trial, tem calendário ativo e nenhum conteúdo gerado, e liga o workflow do MiggoAI. |
+| `pedir_primeira_geracao` | Rede de segurança: pede a primeira geração para quem está em trial, tem calendário ativo com ao menos um dia ativo, grid com imagem e nenhum conteúdo gerado, e liga o workflow do MiggoAI. Etapa bloqueante pendente não tira o cliente da lista. |
 
 Agendamento em [Tarefas agendadas](/plataforma/tarefas-agendadas).
 

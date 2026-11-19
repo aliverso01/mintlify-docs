@@ -113,6 +113,8 @@ O corpo de erro da OpenAI vai só para o log, e URLs assinadas são logadas sem 
 
 `openai_service` não repete por conta própria fora dos fallbacks acima. A repetição automática existe só nas tasks do Celery e só para falha transitória (`grid_workflow.eh_falha_transitoria`): erro de conexão, `429` e `5xx`. Read timeout **não** é repetido: depois de 300 s a OpenAI pode ter gerado e cobrado.
 
+O `429` de falta de crédito (`insufficient_quota`) não é falha transitória: é tratado como saldo esgotado, descrito em [Custos de IA](/miggoai/custos).
+
 ## Registro de custo
 
 Toda resposta com sucesso chama `apps.custos.services.registro.registrar_resposta(modelo, operacao, corpo, imagens=...)`, que grava uma `ChamadaIA` com os tokens do campo `usage`, o custo em dólar pela `PrecoModelo` e a etapa corrente da auditoria. O registro **nunca levanta exceção**: perder o custo é ruim, perder a geração por causa dele seria pior. Detalhes em [Custos de IA](/miggoai/custos).

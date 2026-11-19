@@ -5,8 +5,59 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.2`, publicada em 2026-11-13. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.3`, publicada em 2026-11-19. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-11-19" description="v2.3.3">
+
+Consolida o que entrou na `main` dos três repositórios desde a `v2.3.2`: medição do grid retomada por chave de idempotência, alerta operacional quando o saldo da OpenAI acaba, peça de perfil gerada em Produção gravada no perfil do cliente, card da ideia gerado do material anexado, continuidade do onboarding ao voltar etapas, calendário só cumprido com aprovação, aba Anual nos planos e teste nascendo no preço semestral.
+
+### Migrações de banco de dados
+
+- **`backend-miggo`**:
+  - `app/notification`: `0008_alerta_operacional` (MIG-685; acrescenta `operational_alert` às choices de `Notification.notification_type`).
+- **`miggoai-2.0/miggoai_v2`**:
+  - `apps.custos`: `0003_saldo_esgotado` (MIG-685; model `SaldoEsgotado`).
+
+### Variáveis de ambiente novas
+
+| Variável | Serviço | Para quê |
+| :--- | :--- | :--- |
+| `DIAGRAMACAO_ESPERA_MAXIMA` | `backend-miggo` | Padrão `1080` s. Quanto a Plataforma espera pela diagramação ou pela medição do grid, consultando o MiggoAI pela chave (MIG-686). |
+| `DIAGRAMACAO_ASYNC` | `miggoai_v2` | Padrão desligado. Com a fila ativa, diagramação e medição do grid com `idempotency_key` respondem `202` e rodam em task (MIG-686). |
+
+### Contratos de API e integrações
+
+- **Diagramação por chave (MIG-686):** `POST /api/generations/referencia/diagramacao/` aceita `idempotency_key` (até 64 caracteres): repetir o pedido retoma a mesma geração; chave de outro cliente ou em uso por outra geração responde `400`. `GET /api/generations/referencia/diagramacao/by-key/<chave>/?client_id=` devolve o estado e, no sucesso, o mesmo corpo do `POST`. Na Plataforma, a medição do grid consulta o resultado pela chave quando a resposta se perde e tenta 3 vezes com a mesma chave; sem medição, os admins recebem um aviso.
+- **Alerta operacional (MIG-685):** `POST /api/v1/notification/operational-alert/` (`{title, message}`, só Api-Key) avisa os admins no sininho e por e-mail; o mesmo título em 10 minutos não se repete. No MiggoAI, o `429` de falta de crédito da OpenAI abre um incidente, dispara o alerta uma vez e mantém os pedidos de geração; a rodada só volta depois de uma sondagem com sucesso.
+- **Peças de perfil (MIG-560):** `POST /api/v1/post/platform-profile-config/delivery/` (só Api-Key) recebe do MiggoAI a bio, o banner, os destaques ou o grid gerados em Produção no painel de IA. O grid responde `{image_url}` e `409` enquanto a Plataforma gera o grid do cliente. No MiggoAI, a peça gerada que a Plataforma não gravou responde `502` com `entrega_erro`.
+- **Ideias (MIG-491):** a sugestão ganha `post`, o card que a ideia aprovada ocupa (só leitura). `GET /api/v1/agenda/post/<post_id>/material/` devolve as fotos e o texto dos PDFs da ideia; o MiggoAI gera o card de ideia a partir desse material, com a foto de cada lâmina pela posição. A resposta da atualização da ideia reflete o card vinculado.
+- **Onboarding (MIG-681, 683, 668):** a etapa `calendar` só se cumpre com o calendário aprovado, e aprovar sem dia ativo responde `400`. Confirmar a revisão do briefing com campo obrigatório vazio responde `400`; voltar ao briefing não pula mais as etapas de fotos e estilo visual. Em "Como nos conheceu" entram `televisao` e `linkedin_youtube`; `linkedin` e `youtube` seguem aceitos nas sessões já gravadas.
+- **Plano do teste (MIG-243):** escolha recebida como id de `Plan` resolve para o preço semestral visível, não para o mais barato.
+
+### Ao subir
+
+- O MiggoAI sobe **antes** da Plataforma nesta release: a Plataforma nova consulta a medição pela chave, e a rota não existe no MiggoAI anterior. `migrate` nos dois.
+- Rotina nova na Plataforma, horária: `python manage.py extrair_grids_aprovados --apply --limite 3 --desde <data>`. Sem `--desde`, ela mede o grid de toda a base.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-243** | Backend, Frontend | Correção | Teste nasce no preço semestral: `resolve_plan_price` pelo id do plano e a etapa de plano do onboarding preferem o semestral visível. |
+| **MIG-491** | Backend, MiggoAI, Frontend | Feature | Card da ideia aprovada gerado das fotos e dos PDFs anexados; rota `agenda/post/<post_id>/material/`; a equipe pede a geração do card na tela da ideia. |
+| **MIG-560** | Backend, MiggoAI, Frontend | Feature | Peça de perfil e grid gerados em Produção no painel de IA são gravados no perfil do cliente; o painel avisa antes de gravar. |
+| **MIG-668** | Backend, Frontend | Ajuste | Televisão e LinkedIn / YouTube em "Como nos conheceu" e na origem dos leads. |
+| **MIG-674** | Backend, Frontend | Feature | "Ver opções anteriores" na escolha do estilo visual do onboarding. |
+| **MIG-679** | Frontend | Feature | Arrastar e soltar fotos na etapa de fotos do onboarding. |
+| **MIG-681** | Backend | Correção | Etapa `calendar` só se cumpre com o calendário aprovado; aprovação sem dia ativo é recusada. |
+| **MIG-683** | Backend, Frontend | Correção | Voltar ao briefing não pula fotos e estilo; a revisão exige o briefing completo; a primeira geração exige grid com imagem. |
+| **MIG-685** | Backend, MiggoAI | Feature | Saldo da OpenAI esgotado vira incidente com alerta operacional (sininho e e-mail), sem consumir os pedidos de geração. |
+| **MIG-686** | Backend, MiggoAI | Correção | Diagramação e medição do grid com chave de idempotência, consulta por chave e novas tentativas. |
+| **MIG-689** | Frontend | Correção | Abas de periodicidade de `/app/plans` vêm dos preços visíveis, incluindo Anual; o checkout usa o id do preço da aba. |
+| **MIG-695** | Backend | Ajuste | `extrair_grids_aprovados` ganha `--desde` e `--limite`. |
+
+</Update>
 
 <Update label="2026-11-13" description="v2.3.2">
 

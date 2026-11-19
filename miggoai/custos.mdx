@@ -22,6 +22,7 @@ Modelo sem `PrecoModelo` não bloqueia nada. A chamada é gravada com os tokens 
 |---|---|
 | `ChamadaIA` | uma chamada paga: `generation` (nula fora de uma geração), `client_id`, `operacao` (`chat`, `imagem_edit`, `imagem_gen`), `modelo`, `etapa`, tokens de entrada, cache, imagem e saída, `imagens`, `custo_usd`, `estimado`, `sem_preco`, `criado_em` |
 | `PrecoModelo` | preço de um modelo em US$ por 1 milhão de tokens: entrada de texto, entrada em cache, entrada de imagem e saída. `modelo` é único |
+| `SaldoEsgotado` | um período em que a OpenAI recusou as chamadas por falta de crédito: `detectado_em`, `avisado_em`, `resolvido_em`, `detalhe` e `varredura_pendente` |
 | `CotacaoDolar` | taxa USD→BRL de um dia (`data` única), com `fonte`: `awesomeapi`, `bcb` ou `manual` |
 
 Campos completos em [Modelo de dados](/miggoai/modelo-de-dados).
@@ -58,6 +59,15 @@ Todos em `/api/custos/`; contratos na referência de API desta aba.
 | `precos/`, `precos/<id>/` | tabela de preços | superusuário |
 | `cotacoes/` | cotações, mais recente primeiro; `POST {data, taxa}` grava manual (taxa entre 1 e 100) | superusuário |
 | `chamadas/` | log de chamadas, filtros `modelo`, `etapa`, `client_id`, `sem_preco`, `estimado`, `from`/`to` | — |
+
+## Saldo esgotado
+
+A OpenAI responde `429` tanto para limite de taxa quanto para falta de crédito. O segundo caso (`insufficient_quota`) para toda a geração até a recarga e é tratado à parte em `services/saldo.py`:
+
+- A primeira recusa abre um incidente (`SaldoEsgotado`), fechado pela primeira resposta bem-sucedida depois dela.
+- A equipe é avisada uma vez por incidente, pelo alerta operacional da Plataforma (`POST /api/v1/notification/operational-alert/`): sininho e e-mail dos admins. Nova queda em até 30 minutos não repete o aviso.
+- A geração falha com a mensagem de saldo, mas a rodada não marca o card como falha: o pedido de geração do cliente é mantido.
+- Com incidente aberto, `generate_daily_contents` faz uma sondagem barata antes de começar. Sem crédito, a rodada não inicia. Com a recarga, a varredura do dia é reaberta e os cards que ficaram para trás são gerados.
 
 ## Comandos
 

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Plataforma Miggo (backend-miggo)",
-    "version": "2.3.2",
+    "version": "2.3.3",
     "description": "API REST da Plataforma Miggo. Autenticação por JWT (Bearer) emitido em /api/v1/account/token/; chamadas entre serviços usam Api-Key."
   },
   "paths": {
@@ -2575,6 +2575,39 @@
           }
         },
         "summary": "Listar minimum date"
+      }
+    },
+    "/api/v1/agenda/post/{post_id}/material/": {
+      "get": {
+        "operationId": "api_v1_agenda_post_material_retrieve",
+        "description": "O que o cliente anexou à ideia aprovada que ocupa o card: `fotos` (URLs, na\nordem enviada), `documentos` (o texto de cada PDF legível),\n`documentos_sem_texto` e `anexos_nao_usados` (quantos ficaram de fora). É o\nque o MiggoAI usa para gerar o card. Só a chave de serviço e quem gere a\ncarteira: a leitura do PDF custa caro para ficar aberta ao cliente.\n404 quando o card não tem ideia aprovada ou é de cliente fora do escopo.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agenda"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Listar material"
       }
     },
     "/api/v1/agenda/update/{id}/": {
@@ -10487,6 +10520,29 @@
         "summary": "Marcar todas as notificações como lidas"
       }
     },
+    "/api/v1/notification/operational-alert/": {
+      "post": {
+        "operationId": "api_v1_notification_operational_alert_create",
+        "description": "Body: { \"title\": \"...\", \"message\": \"...\" }\n\ncanal de um serviço (MiggoAI) para avisar a equipe de um problema de\noperação. Só Api-Key: usuário logado não fabrica alerta para os admins.",
+        "tags": [
+          "Notificações"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Criar operational alert"
+      }
+    },
     "/api/v1/onboarding/analysis-status/": {
       "get": {
         "operationId": "api_v1_onboarding_analysis_status_retrieve",
@@ -13240,6 +13296,85 @@
           }
         },
         "summary": "Remover configuração de perfil"
+      }
+    },
+    "/api/v1/post/platform-profile-config/delivery/": {
+      "post": {
+        "operationId": "api_v1_post_platform_profile_config_delivery_create",
+        "description": "O MiggoAI entrega aqui a peça de perfil gerada em Produção no painel de IA\n(bio, banner, destaques ou grid). Só a chave de serviço: a equipe edita a\npeça pelas rotas de update e de correção. Grid responde `{image_url}`; 409\nquando a Plataforma está gerando o grid do cliente.",
+        "tags": [
+          "Integrações - Perfis de plataforma"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_id": {
+                    "type": "integer"
+                  },
+                  "peca": {
+                    "type": "string",
+                    "enum": [
+                      "bio",
+                      "banner",
+                      "destaques",
+                      "grid"
+                    ]
+                  },
+                  "rede": {
+                    "type": "string",
+                    "enum": [
+                      "instagram",
+                      "linkedin"
+                    ],
+                    "description": "Só para bio."
+                  },
+                  "texto": {
+                    "type": "string",
+                    "description": "Texto da bio."
+                  },
+                  "conteudo": {
+                    "description": "Frase do banner ({content, subject}) ou lista de destaques."
+                  },
+                  "imagens_b64": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "PNG em base64: 1 para banner e grid, 1 por destaque."
+                  }
+                },
+                "required": [
+                  "client_id",
+                  "peca"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformProfileConfig"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Criar delivery"
       }
     },
     "/api/v1/post/platform-profile-config/list/": {
@@ -16675,6 +16810,11 @@
           "status": {
             "$ref": "#/components/schemas/AgendaSuggestionStatusEnum"
           },
+          "post": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
           "admin_notes": {
             "type": "string",
             "nullable": true
@@ -16700,6 +16840,7 @@
           "media_url",
           "media_urls",
           "medias",
+          "post",
           "post_format_name",
           "suggested_date",
           "title",
@@ -19484,6 +19625,11 @@
           },
           "status": {
             "$ref": "#/components/schemas/AgendaSuggestionStatusEnum"
+          },
+          "post": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
           },
           "admin_notes": {
             "type": "string",

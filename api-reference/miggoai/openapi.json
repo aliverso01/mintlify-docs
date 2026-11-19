@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "MiggoAI (backend)",
-    "version": "2.3.2",
+    "version": "2.3.3",
     "description": "API do serviço de IA da Miggo. Aceita o JWT da Plataforma (RS256) para a gestão Miggo e Api-Key para chamadas entre serviços."
   },
   "paths": {
@@ -942,7 +942,7 @@
     "/api/generations/referencia/diagramacao/": {
       "post": {
         "operationId": "generations_referencia_diagramacao_create",
-        "description": "Extrai a diagramação de uma referência de\ndesign. Body: { \"image_url\": \"...\", \"reference_id\": <int>, \"client_id\": <int | null> } —\n`client_id` só existe na referência extraída do grid de um cliente. Com `\"tipo\": \"grid\"` a\nimagem é o grid (mosaico de posts) e a resposta traz `quadros`: a caixa de cada post, em %,\ncom `imagem_url` (o post recriado em alta a partir do recorte) e `recriada`.\n\nResposta: { \"diagramacao\": <body>, \"generation_id\" }. SÍNCRONA (até 6 chamadas de visão);\n502 quando a referência não rende diagramação. Só o backend-miggo chama (Api-Key): nada\ndaqui grava na plataforma.",
+        "description": "Extrai a diagramação de uma referência de\ndesign. Body: { \"image_url\": \"...\", \"reference_id\": <int>, \"client_id\": <int | null> } —\n`client_id` só existe na referência extraída do grid de um cliente. Com `\"tipo\": \"grid\"` a\nimagem é o grid (mosaico de posts) e a resposta traz `quadros`: a caixa de cada post, em %,\ncom `imagem_url` (o post recriado em alta a partir do recorte) e `recriada`.\n\nResposta: { \"diagramacao\": <body>, \"quadros\", \"generation_id\" }; 502 quando a referência não\nrende diagramação. Só o backend-miggo chama (Api-Key): nada daqui grava na plataforma.\n\na geração leva minutos (no grid, uma imagem por post) e o proxy na frente deste\nserviço corta a conexão antes da resposta. Com `idempotency_key` no body:\n\n* `DIAGRAMACAO_ASYNC=1` + fila ativa: 202 e o resultado sai por\n`GET referencia/diagramacao/by-key/<chave>/`;\n* sem fila: segue síncrono, mas a chave fica gravada. Quem perdeu a conexão consulta o\nby-key (ou repete o POST e recebe 202) em vez de pagar outra geração.\n\nSem chave, o fluxo síncrono de sempre.",
         "tags": [
           "Gerações"
         ],
@@ -960,6 +960,39 @@
           }
         },
         "summary": "Criar diagramacao"
+      }
+    },
+    "/api/generations/referencia/diagramacao/by-key/{idempotency_key}/": {
+      "get": {
+        "operationId": "generations_referencia_diagramacao_by_key_retrieve",
+        "description": "Estado\nda diagramação (ou da medição do grid) pela chave de idempotência; com SUCCESS traz o\nMESMO corpo do POST.\n\nA geração de um cliente só sai com o `client_id` dele; a de referência global (sem\ncliente), só sem `client_id`. Chave desconhecida e chave de outro dono respondem o\nMESMO 404 — a diferença contaria a quem perguntou que a chave existe.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "idempotency_key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Gerações"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Obter by key"
       }
     },
     "/api/generations/regenerate/": {

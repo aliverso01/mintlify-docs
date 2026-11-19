@@ -109,6 +109,7 @@ Uso e fluxo dos tokens: [Autenticação](/plataforma/autenticacao).
 | `ACERVO_SERVICE_TOKEN` | não | vazio | Credencial de serviço (header `Acervo-Service-Token`) das rotas `media/acervo/elegiveis/` e `media/acervo/uso/`. Mesma string no MiggoAI. Vazia, o caminho de serviço é recusado |
 | `PIXABAY_API_KEY` | não | vazio | Banco de imagens Pixabay no acervo. Vazia, a fonte fica indisponível |
 | `GRID_ASYNC_ESPERA_MAXIMA` | não | `300` s | Quanto o backend espera pelo grid quando o MiggoAI responde `202` |
+| `DIAGRAMACAO_ESPERA_MAXIMA` | não | `1080` s | Quanto o backend espera pela diagramação de uma referência ou pela medição do grid, consultando o MiggoAI pela chave de idempotência |
 | `PERFIL_ESPERA_NA_REQUEST`, `PERFIL_ESPERA_NA_TASK` | não | `30` s / `840` s | Espera pelas peças de perfil (bio, banner, destaques) no request e na task |
 
 ## Publicação nas redes (Zernio)

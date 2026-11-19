@@ -97,6 +97,8 @@ Integração pendente (`inactive`) não trava o cliente: criar de novo para a me
 
 `PlatformProfileConfig` guarda bio, capa, destaques e calendário em texto. O scraping grava o estado atual (`old_*`); a geração grava só a proposta (`new_*`). O pedido de correção (`correcao_perfil.py`) roda como `ProfileCorrectionJob` na fila `interativo` (com `PERFIL_ASYNC=1`) e a geração é do MiggoAI; a peça atual é preservada até a nova chegar, e a `idempotency_key` impede gerar e cobrar duas vezes.
 
+A peça gerada em Produção no painel de IA chega por `POST /api/v1/post/platform-profile-config/delivery/` (`entrega_perfil.py`), só com Api-Key: `peca` é `bio`, `banner`, `destaques` ou `grid`, com o texto, o conteúdo e as imagens em base64 conforme a peça. O grid entregue vira o grid atual do cliente e a resposta traz `{image_url}`; `409` enquanto a Plataforma gera o grid do mesmo cliente.
+
 ## Insights
 
 `zernio.sync_client_insights` pagina o `GET /analytics` do Zernio para cada perfil do cliente, faz upsert de `PostInsights` por `external_post_id` (post publicado fora da Miggo entra com `is_external=True`) e grava o snapshot do dia. O post local é casado por `late_post_id`, id ou URL da plataforma e, por último, pelo conteúdo.

@@ -93,7 +93,7 @@ Verificação do WhatsApp por código de 4 dígitos (inputs individuais com auto
 
 <Accordion title="plan — PlanStep.tsx">
 
-A pergunta é sobre **presença digital** (em quais redes o cliente quer estar), não sobre pagamento — os cards não mostram preço nem "7 dias grátis". Dois cards fixos (Instagram / LinkedIn), o cliente marca um ou os dois; a combinação resolve o `Plan`/`PlanPrice` correspondente entre os planos carregados (`onboardingApi.getPlans()` → `GET /subscription/plan/list/`, filtrados aos que têm algum preço `visible`).
+A pergunta é sobre **presença digital** (em quais redes o cliente quer estar), não sobre pagamento — os cards não mostram preço nem "7 dias grátis". Dois cards fixos (Instagram / LinkedIn), o cliente marca um ou os dois; a combinação resolve o `Plan`/`PlanPrice` correspondente entre os planos carregados (`onboardingApi.getPlans()` → `GET /subscription/plan/list/`, filtrados aos que têm algum preço `visible`). Entre os preços visíveis do plano, a etapa escolhe o semestral; sem semestral, o primeiro visível.
 
 - Envia: `onboardingApi.setPlan(planPriceId)` → `POST /onboarding/plan/`. Isso já cria o trial no plano resolvido. Se a resposta trouxer `trial_active: false`, mostra erro em vez de avançar (evita terminar o onboarding sem assinatura, o que travaria em "Acesso Restrito").
 
@@ -185,6 +185,7 @@ Upload das fotos reais da marca — alimenta a **mesma** biblioteca "Minhas foto
 
 - `onboardingApi.getMedia()` → `GET /onboarding/media/` (devolve `media` + `limits`: `max_image_mb`, `max_video_mb`, e no trial gratuito `free_trial`+`max_files`).
 - Validação client-side (tamanho por arquivo, contagem total no trial) antes de `onboardingApi.uploadMedia(files)` → `POST /onboarding/media/` (`FormData`).
+- A área de envio aceita arrastar e soltar arquivos, com as mesmas validações do seletor; com o envio bloqueado (limite do teste atingido ou envio em curso), soltar não envia.
 - `deleteMedia(id)` → `DELETE /onboarding/media/?media_id=:id`.
 - **"Enviar depois":** `onboardingApi.continueMedia(defer: true)` → `POST /onboarding/media/continue/` com `{ defer: true }` — registra a escolha e avança sem exigir fotos.
 
@@ -192,7 +193,7 @@ Upload das fotos reais da marca — alimenta a **mesma** biblioteca "Minhas foto
 
 <Accordion title="grid — GridStep.tsx">
 
-A etapa é **escolha de referência**, não geração na hora. Mostra 3 estilos pré-cadastrados (`onboardingApi.getGridStyles(refresh)` → `GET /onboarding/grid/styles/`, com `refresh=true` para descartar os já mostrados e pedir outros). Ao escolher:
+A etapa é **escolha de referência**, não geração na hora. Mostra 3 estilos pré-cadastrados (`onboardingApi.getGridStyles(refresh)` → `GET /onboarding/grid/styles/`, com `refresh=true` para descartar os já mostrados e pedir outros). Cada lote pedido entra num histórico em memória: **Ver opções anteriores** volta um lote por clique e some no primeiro. O histórico se perde ao recarregar a página, e o backend aceita a escolha de um estilo de lote anterior. Ao escolher:
 
 1. `onboardingApi.selectGridStyle(reference_id)` → `POST /onboarding/grid/styles/` com `{ reference_id }`.
 2. `onboardingApi.approveGrid()` → `POST /onboarding/grid/approve/` (conclui a etapa e dispara a geração do 1º conteúdo em background).

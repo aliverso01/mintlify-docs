@@ -4,7 +4,7 @@ description: "Como o app notification grava e entrega as notificações do sinin
 icon: "bell"
 ---
 
-O app `notification` guarda as notificações in-app (o sininho). Não envia push nem e-mail: só persiste e expõe para leitura. Quem decide **quando** notificar é o código de outros apps, chamando `notify` ou `notify_admins` de `app/notification/utils.py`. Não há signals.
+O app `notification` guarda as notificações in-app (o sininho). Não envia push; e-mail, só no alerta operacional (abaixo). Quem decide **quando** notificar é o código de outros apps, chamando `notify` ou `notify_admins` de `app/notification/utils.py`. Não há signals.
 
 Endpoints: veja a [Referência de API](/plataforma/api-referencia) (grupo *Notificações*): listar, histórico paginado e marcar como lida (uma ou todas).
 
@@ -39,6 +39,13 @@ Regras de `notify_admins`:
 - **Deduplicação:** com `dedupe_window_seconds` e `dedupe_key`, quem já recebeu uma notificação do mesmo tipo com `dedupe_key` no `message` dentro da janela não recebe outra. Útil para uploads em lote.
 - Cria em lote (`bulk_create`).
 
+## Alerta operacional
+
+`avisar_operacao(titulo, mensagem)` avisa os admins de um problema de operação no sininho (tipo `operational_alert`) **e** por e-mail, porque o sininho depende de alguém abrir o painel. Quem chama é um serviço, por `POST /api/v1/notification/operational-alert/` com `{title, message}`, só com Api-Key. Hoje o MiggoAI usa a rota quando a OpenAI recusa uma geração por falta de crédito (ver [Custos de IA](/miggoai/custos)).
+
+- O mesmo título dentro de 10 minutos é o mesmo problema: a segunda chamada não cria aviso nem e-mail.
+- Falha no envio do e-mail é registrada no log e não desfaz o aviso do sininho.
+
 <Warning>
 O filtro por `client_id` do histórico procura o texto `client_id=<id>` em `message` ou `link`. Notificação sobre um cliente que deve aparecer nesse filtro precisa carregar esse padrão no `link`.
 </Warning>
@@ -48,5 +55,5 @@ O filtro por `client_id` do histórico procura o texto `client_id=<id>` em `mess
 | Caminho | Conteúdo |
 |---|---|
 | `app/notification/models.py` | `Notification` e `NOTIFICATION_TYPES`. |
-| `app/notification/utils.py` | `notify`, `notify_admins`, `TIPOS_SILENCIADOS_ADMIN`. |
-| `app/notification/views.py` | Listagem, histórico e marcação de leitura. |
+| `app/notification/utils.py` | `notify`, `notify_admins`, `avisar_operacao`, `TIPOS_SILENCIADOS_ADMIN`. |
+| `app/notification/views.py` | Listagem, histórico, marcação de leitura e `OperationalAlertView`. |

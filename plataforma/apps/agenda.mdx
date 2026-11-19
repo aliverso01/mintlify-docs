@@ -56,6 +56,8 @@ A edição feita pelo cliente revalida cota e calendário só quando a data ou o
 
 **Ideia na esteira.** A sugestão aprovada sobrescreve o card do dia (o de mesmo formato; senão, o primeiro) e o deixa pendente e não gerado, para a esteira gerar; sem card no dia, cria um. Cards publicados, em geração, cancelados, com publicação em curso ou já ocupados por outra ideia não são tocados. Recusar ou excluir a ideia depois de aprovada restaura a pauta anterior. Só equipe e agência mudam o `status` da sugestão (`403` para o cliente).
 
+**Material da ideia.** A sugestão expõe em `post` o card que a ideia aprovada ocupa (nulo antes da aprovação). `GET agenda/post/<post_id>/material/` devolve o que o cliente anexou a essa ideia: `fotos` (URLs, na ordem enviada), `documentos` (o texto de cada PDF legível), `documentos_sem_texto` e `anexos_nao_usados`. É o que o MiggoAI usa para gerar o card; a rota aceita a chave de serviço e quem gere a carteira, e responde `404` para card sem ideia aprovada ou de cliente fora do escopo. Ao aprovar uma ideia com PDF sem texto legível ou anexo que a arte não usa, os admins recebem um aviso (`material.py`).
+
 **Pauta com IA.** `POST agenda/format-ai/<id>/` pede ao MiggoAI (workflow `pauta`) que transforme a ideia em `{titulo, tema, formato_id, cta}`, entre os formatos do calendário do cliente. Nada é gravado: a aprovação segue o fluxo normal. Falha da IA responde `502`. Quando a equipe reescreve a descrição (à mão ou com a pauta da IA), o texto que o cliente digitou fica em `descricao_origem`, só leitura na API; formatar de novo parte do pedido original.
 
 **Mídias em pedaços.** `POST agenda/media-chunk/<id>/` recebe um pedaço de uma mídia da sugestão, no mesmo protocolo de `media/upload-chunk/` (`upload_id`, `index`, `total`, `filename`, `content_type`, `chunk`). A sugestão é salva antes, sem arquivo; o último pedaço responde `201` com a sugestão já com a mídia. O arquivo montado passa pelas mesmas validações de tipo e tamanho do upload único (`400` com o nome do arquivo e o motivo); sugestão de outro cliente responde `404`.
@@ -75,5 +77,6 @@ A edição feita pelo cliente revalida cota e calendário só quando a data ou o
 |---|---|
 | `app/agenda/models.py` | `AgendaSuggestion`, `AgendaSuggestionMedia`. |
 | `app/agenda/views.py` | Views e regras: `_validate_suggestion_limits`, `_sync_to_post`, `_parse_suggested_date`. |
+| `app/agenda/material.py` | `material_da_ideia`: fotos e texto dos PDFs da ideia aprovada. |
 | `app/agenda/serializers.py` | `AgendaSuggestionSerializer` (com `media_urls`). |
 | `app/agenda/urls.py` | Rotas, montadas em `/api/v1/agenda/`. |

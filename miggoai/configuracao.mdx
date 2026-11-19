@@ -80,6 +80,7 @@ Arquivo nunca é sobrescrito no bucket (`AWS_S3_FILE_OVERWRITE = False`).
 | `GRID_ASYNC` | desligado | Grid com `idempotency_key` responde `202` e roda na fila. |
 | `FILA_ASYNC` | desligado | Rodada diária, gerar agora, gerar card, regenerar e entrega na fila, com lock por cliente no Redis. |
 | `PERFIL_ASYNC` | desligado | Bio, banner e destaques com `idempotency_key` respondem `202` e rodam na fila. |
+| `DIAGRAMACAO_ASYNC` | desligado | Diagramação de referência e medição do grid com `idempotency_key` respondem `202` e rodam na fila. Desligado, o pedido segue síncrono, com a chave gravada para a consulta em `referencia/diagramacao/by-key/<chave>/`. |
 | `GRID_TASK_TIME_LIMIT`, `REGENERAR_TASK_TIME_LIMIT`, `GERAR_CARD_TASK_TIME_LIMIT`, `GERAR_CLIENTE_TASK_TIME_LIMIT`, `ENTREGA_TASK_TIME_LIMIT`, `PERFIL_TASK_TIME_LIMIT` | 600, 1800, 1800, 3600, 600, 780 s | Limite por task, validado na carga. |
 | `ROLE` | `web` | Processo do container: `web` (migrate, `seed_prompts`, collectstatic, Gunicorn e Flower) ou `worker` (Celery). Outro valor recusa subir. |
 | `CELERY_WORKER_CONCURRENCY` | `2` | Concorrência do worker. |

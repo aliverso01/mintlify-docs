@@ -203,6 +203,7 @@ Filtros comuns: `environment`, `workflow`, `client_id`, `post_id`, `status`, `pa
 | Rodada diária, gerar agora, gerar card, regenerar | `GET /api/generations/linhas/?client_id=<id>` mostra a execução em `SUCCESS`, e o post na Plataforma recebe título, legenda e arte. |
 | Grid | `GET /api/generations/grid/by-key/<chave>/` devolve a geração em `SUCCESS` com a imagem. |
 | Peças de perfil | `GET /api/generations/perfil/by-key/<chave>/` devolve a peça em `SUCCESS`. |
+| Diagramação e medição do grid | `GET /api/generations/referencia/diagramacao/by-key/<chave>/?client_id=<id>` devolve o mesmo corpo de sucesso do `POST`; `404` para chave desconhecida. |
 | Teste no painel | A `Generation` aparece em `GET /api/generations/?environment=test`. |
 
 ## Fila (Celery)

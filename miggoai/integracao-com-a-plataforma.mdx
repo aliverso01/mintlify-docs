@@ -76,7 +76,7 @@ Sob a fila, a entrega roda na task `generations.entregar` com `acks_late`, que p
 | `POST /api/generations/perfil/{bio,banner,destaques}/` e `GET perfil/by-key/` | peças de perfil do onboarding |
 | `POST /api/generations/perfil/strategy/` e `perfil/briefing/` | estratégia inicial e preenchimento automático do briefing no onboarding |
 | `POST /api/generations/perfil/pauta/` | ideia do cliente formatada em pauta (`agenda/format-ai/`) |
-| `POST /api/generations/referencia/diagramacao/` | diagramação de uma referência de design e, com `tipo: grid`, quadros e posts recriados do grid do cliente |
+| `POST /api/generations/referencia/diagramacao/` e `GET referencia/diagramacao/by-key/` | diagramação de uma referência de design e, com `tipo: grid`, quadros e posts recriados do grid do cliente. Com `idempotency_key`, repetir o pedido retoma a mesma geração e o resultado sai pela chave |
 
 O cliente desse lado vive em `app/onboarding/miggoai.py` do `backend-miggo`. Contratos de cada chamada em [Gerar conteúdo](/miggoai/guias/gerar-conteudo).
 
