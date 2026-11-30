@@ -23,6 +23,18 @@ O modelo de cada workflow não é fixo no código: vem da `WorkflowConfig` (`tex
 
 Trocar o modelo para um que não tem `PrecoModelo` cadastrado é permitido; a API devolve o aviso em `modelos_sem_preco` e as chamadas ficam com `sem_preco=True` no custo (ver [Custos de IA](/miggoai/custos)).
 
+### Dois provedores por workflow
+
+Cada `WorkflowConfig` guarda um modelo de texto e um de imagem para a OpenAI (`text_model`, `image_model`) e para o Google (`google_text_model`, `google_image_model`), e diz qual é o principal (`provedor_texto`, `provedor_imagem`: `openai` ou `google`).
+
+- **Roteamento pelo nome:** modelo que começa com `gemini` roda no Google (Vertex AI, `google_service.py`, SDK `google-genai`); os demais, na OpenAI. Vale para `chat_json`, `visao_json`, `generate_image`, `gerar_arte` e para o grid.
+- **Reserva:** o modelo do outro provedor entra como reserva. Indisponibilidade do principal (`429`, `5xx`, timeout, sem saldo ou sem credencial) gera uma tentativa na reserva, registrada na auditoria como `provedor_reserva`. Recusa por moderação ou por referência não troca de provedor. Google como principal sem modelo preenchido usa o modelo da OpenAI.
+- **Imagem no Google:** `image_size='2K'` só vai para modelos `pro-image`; os outros recusam o parâmetro e entregam em 1K. A proporção pedida é aproximada para a mais próxima entre 1:1, 4:5, 3:4, 2:3, 9:16 e 16:9, e a saída é convertida para PNG.
+- **Visão no Google:** na diagramação e nos quadros do grid, a imagem vai sem a grade e as caixas voltam em `box_2d` (`[ymin, xmin, ymax, xmax]`, de 0 a 1000), convertidas para porcentagem.
+- **Teste do painel:** `provedor_texto` e `provedor_imagem` em `variable_overrides` forçam o modelo salvo daquele provedor só naquela execução, sem reserva.
+
+As variáveis estão em [Variáveis do MiggoAI](/miggoai/configuracao#google-vertex-ai).
+
 ## Texto: `chat_json`
 
 ```python

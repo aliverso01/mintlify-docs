@@ -41,7 +41,7 @@ O `dockerfile` usa build em dois estágios:
 
 ## Build da imagem no ECR (GitHub Actions)
 
-A imagem de produção é construída pelo workflow `.github/workflows/docker-ecr.yml` e publicada no **Amazon ECR**. O workflow **não faz deploy**: a troca de versão no Dokploy continua manual.
+A imagem de produção é construída pelo workflow `.github/workflows/docker-ecr.yml` e publicada no **Amazon ECR**. Depois do build, o mesmo workflow faz o deploy no Dokploy.
 
 | Item | Como está no workflow |
 | --- | --- |
@@ -53,6 +53,16 @@ A imagem de produção é construída pelo workflow `.github/workflows/docker-ec
 | Build arg | `VITE_API_BASE_URL` vindo de `vars.VITE_API_BASE_URL` |
 
 Antes do build, o passo "Gerar .env.production" escreve no `.env.production` as `VITE_*` definidas nas `vars` do environment (as vazias ficam de fora): `VITE_GOOGLE_CLIENT_ID`, `VITE_HELP_CENTER_URL`, `VITE_JWT_REFRESH_URL`, `VITE_CLARITY_PROJECT_ID` e `VITE_MIGGOAI_API_URL`. O log do job lista só os **nomes** definidos.
+
+### Job `deploy`
+
+Depois do `build`, o job `deploy` publica a imagem nova no Dokploy, só na `main` e no environment `production`:
+
+1. renova o login do ECR em cada app do Dokploy que usa imagem Docker;
+2. espera os apps dos repos anteriores terminarem de subir (`DOKPLOY_ESPERAR_APP_IDS`);
+3. sobe os apps um por vez, na ordem de `DOKPLOY_APP_IDS`. Erro, ou 25 minutos sem terminar, interrompe os seguintes.
+
+Usa as `vars` `DOKPLOY_URL`, `DOKPLOY_APP_IDS` e, opcional, `DOKPLOY_ESPERAR_APP_IDS`, e o secret `DOKPLOY_API_KEY`. Sem a URL, a lista de apps ou o secret, o job falha. Entre os repos, a ordem é `backend-miggo`, `frontend-miggo`, MiggoAI.
 
 <Warning>
   O bundle de produção é montado **no GitHub**, não no servidor: para mudar uma `VITE_*` em produção, altere a `var` do environment `production` e gere a imagem de novo. Mudar a env no Dokploy não chega ao bundle. Segredo nenhum entra aqui: tudo em `VITE_*` é público.
@@ -116,8 +126,8 @@ Existe também um `nginx.conf` no repositório, sem placeholders — o que a ima
   <Step title="Imagem no ECR">
     O job publica `<ECR_REPOSITORY>:<sha do commit>` e `:latest`. Confira o job verde no GitHub Actions antes de seguir.
   </Step>
-  <Step title="Troca no Dokploy (manual)">
-    O workflow não faz deploy. No Dokploy, aponte o app do frontend para a imagem nova (de preferência a tag `:<sha>`, que identifica o commit) e reinicie. As variáveis de runtime (`VITE_API_BASE_URL`, `PROXY_HOST_TOKEN`) ficam no app do Dokploy.
+  <Step title="Deploy no Dokploy">
+    O job `deploy` sobe o app do frontend com a imagem nova. Para voltar versão, aponte o app para a tag `:<sha>` do commit anterior no Dokploy e reinicie. As variáveis de runtime (`VITE_API_BASE_URL`, `PROXY_HOST_TOKEN`) ficam no app do Dokploy.
   </Step>
   <Step title="Conferir">
     Abra `https://app.miggomkt.com.br`, faça login e confira uma chamada a `/api/*` e o painel de IA no `/admin/miggoai`.

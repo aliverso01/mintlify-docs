@@ -71,8 +71,8 @@ Se o settings passar a exigir outra variável, o comando falha com
 Depois, na raiz deste repo:
 
 ```bash
-python scripts/openapi_tags.py api-reference/backend-miggo/openapi.json --perfil plataforma --versao 2.3.0
-python scripts/openapi_tags.py api-reference/miggoai/openapi.json --perfil miggoai --versao 2.3.0
+python scripts/openapi_tags.py api-reference/backend-miggo/openapi.json --perfil plataforma --versao 2.3.4
+python scripts/openapi_tags.py api-reference/miggoai/openapi.json --perfil miggoai --versao 2.3.4
 ```
 
 Se sobrar problema, o script sai com código `1`, lista o que falta e **não grava**

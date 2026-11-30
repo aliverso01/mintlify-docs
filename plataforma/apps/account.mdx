@@ -45,7 +45,7 @@ As regras de escopo de clientes (`clientes_visiveis`, `EscopoClienteMixin`) e de
 ## Suporte
 
 - **Chat com IA:** proxy para a OpenAI (`gpt-4o-mini`) com prompt de sistema fixo no servidor; a chave `OPENAI_API_KEY` nunca vai ao cliente. O histórico é truncado às últimas 20 mensagens e a conversa é classificada (`support`, `compliment`, `suggestion`) por palavras-chave.
-- **Tickets:** o formulário de contato cria um `SupportTicket`, envia e-mail para a equipe e de confirmação ao cliente e abre um issue no Jira. A resposta da equipe vai por e-mail, fica registrada em `admin_notes` e gera notificação (`notification_type='support_response'`).
+- **Tickets:** o formulário de contato cria um `SupportTicket`, envia e-mail para a equipe e de confirmação ao cliente. O ticket não abre issue no Jira sozinho: a equipe escalona em `support/tickets/jira-issue/` (`ticket_ids` e `summary`), e vários tickets viram um issue só, com a maior prioridade entre eles. Ticket já vinculado responde `400`; falha do Jira, `502`. A resposta da equipe vai por e-mail, fica registrada em `admin_notes` e gera notificação (`notification_type='support_response'`).
 - **Jira:** integração só de ida (`jira_service.py`), configurada por `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` e `JIRA_ISSUE_TYPE`. Sem credenciais, as funções não fazem nada e não levantam erro. Cada chamada é registrada em `Integration`. O comando `sync_jira_ticket_status` atualiza o status dos tickets a partir do Jira.
 
 <Note>

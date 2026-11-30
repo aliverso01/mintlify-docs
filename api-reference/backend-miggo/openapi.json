@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Plataforma Miggo (backend-miggo)",
-    "version": "2.3.3",
+    "version": "2.3.4",
     "description": "API REST da Plataforma Miggo. Autenticação por JWT (Bearer) emitido em /api/v1/account/token/; chamadas entre serviços usam Api-Key."
   },
   "paths": {
@@ -494,39 +494,6 @@
         "summary": "Consultar status do ticket no Jira"
       }
     },
-    "/api/v1/account/support/tickets/{id}/jira-sync/": {
-      "post": {
-        "operationId": "api_v1_account_support_tickets_jira_sync_create",
-        "description": "Cria o issue no Jira para um ticket que ainda não foi sincronizado\n(ex.: criado quando o Jira estava indisponível/sem credenciais). Apenas admins.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "schema": {
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Contas - Suporte"
-        ],
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "apiKeyAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "No response body"
-          }
-        },
-        "summary": "Sincronizar ticket com o Jira"
-      }
-    },
     "/api/v1/account/support/tickets/{id}/reply/": {
       "post": {
         "operationId": "api_v1_account_support_tickets_reply_create",
@@ -558,6 +525,29 @@
           }
         },
         "summary": "Responder ticket"
+      }
+    },
+    "/api/v1/account/support/tickets/jira-issue/": {
+      "post": {
+        "operationId": "api_v1_account_support_tickets_jira_issue_create",
+        "description": "Body: {\"ticket_ids\": [1, 2], \"summary\": \"Título do card\"}\n\nEscalonamento manual para a engenharia: os tickets escolhidos pelo\nadmin viram UM issue no Jira, com a maior prioridade entre eles, e todos\nficam vinculados a ele. Ticket que já tem issue é recusado, para não\nduplicar card. Apenas admins.",
+        "tags": [
+          "Contas - Suporte"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Criar card no Jira a partir de tickets"
       }
     },
     "/api/v1/account/team/{id}/modules/": {
@@ -4507,6 +4497,63 @@
         "summary": "Criar diagramacao"
       }
     },
+    "/api/v1/brandkit/design-reference/diagramacao/{id}/remove-items/": {
+      "post": {
+        "operationId": "api_v1_brandkit_design_reference_diagramacao_remove_items_create",
+        "description": "A equipe\nremove elementos da diagramação (menos o título); o wireframe é redesenhado sem eles.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Brandkit - Referência visual"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignReference"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Remover elementos da diagramação"
+      }
+    },
     "/api/v1/brandkit/design-reference/diagramacao/{id}/revisao/": {
       "post": {
         "operationId": "api_v1_brandkit_design_reference_diagramacao_revisao_create",
@@ -4795,6 +4842,39 @@
         "summary": "Obter brandkit"
       }
     },
+    "/api/v1/brandkit/grid/{client_id}/approve/": {
+      "post": {
+        "operationId": "api_v1_brandkit_grid_approve_create",
+        "description": "A equipe aprova o grid no lugar do cliente: mesmo efeito da aprovação dele (o grid gerado\nvira referências de post do cliente).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Brandkit - Grid"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Aprovar grid pela equipe"
+      }
+    },
     "/api/v1/brandkit/grid/{client_id}/extract-references/": {
       "post": {
         "operationId": "api_v1_brandkit_grid_extract_references_create",
@@ -4826,6 +4906,39 @@
           }
         },
         "summary": "Criar extract references"
+      }
+    },
+    "/api/v1/brandkit/grid/{client_id}/upload/": {
+      "post": {
+        "operationId": "api_v1_brandkit_grid_upload_create",
+        "description": "Multipart: `file`.\n\nA equipe sobe o grid REAL do cliente, que passa a ser o grid atual dele (o que a geração usa e\no que vira referência ao ser aprovado), como se tivesse sido gerado. Volta a aguardar aprovação.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Brandkit - Grid"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Enviar grid do cliente pela equipe"
       }
     },
     "/api/v1/brandkit/grid/approval/": {
@@ -5251,6 +5364,69 @@
           }
         },
         "summary": "Listar brandkits"
+      }
+    },
+    "/api/v1/brandkit/logo/{id}/variant/{nome}/": {
+      "post": {
+        "operationId": "api_v1_brandkit_logo_variant_create",
+        "description": "a equipe troca uma versão gerada (original, branca ou preta) pelo\narquivo oficial do cliente. Multipart com o campo `file`.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "nome",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Brandkit - Logo"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandLogo"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandLogo"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandLogo"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Enviar versão da logo"
       }
     },
     "/api/v1/brandkit/logo/delete/{id}/": {
@@ -10723,6 +10899,29 @@
         "summary": "Regenerar calendário"
       }
     },
+    "/api/v1/onboarding/calendar/team-generate/": {
+      "post": {
+        "operationId": "api_v1_onboarding_calendar_team_generate_create",
+        "description": "Body: { \"client_id\": N }.\n\nBotão \"Gerar calendário editorial\" do admin: a equipe gera e aprova o calendário\nde quem ficou sem ele. 409 quando o cliente já tem calendário (não sobrescreve).",
+        "tags": [
+          "Onboarding - Estratégia e calendário"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Gerar calendário pela equipe"
+      }
+    },
     "/api/v1/onboarding/complete/": {
       "post": {
         "operationId": "api_v1_onboarding_complete_create",
@@ -11574,6 +11773,50 @@
           }
         },
         "summary": "Consultar resumo do onboarding"
+      }
+    },
+    "/api/v1/onboarding/team-resolve/": {
+      "get": {
+        "operationId": "api_v1_onboarding_team_resolve_retrieve",
+        "description": "O que ainda trava o cliente.\nBody: { \"client_id\": N, \"action\": ... }.\n\nA equipe resolve o onboarding de quem não termina sozinho: `whatsapp` (conecta o\nnúmero), `resend` (reenvia o código), `briefing` (confirma o briefing já\npreenchido no admin) e `complete` (dá por concluído; exige calendário). 409 com\no motivo quando a ação não cabe. O calendário tem rota própria (team-generate).",
+        "tags": [
+          "Clientes - Preferências e onboarding"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Consultar pendências do onboarding do cliente"
+      },
+      "post": {
+        "operationId": "api_v1_onboarding_team_resolve_create",
+        "description": "O que ainda trava o cliente.\nBody: { \"client_id\": N, \"action\": ... }.\n\nA equipe resolve o onboarding de quem não termina sozinho: `whatsapp` (conecta o\nnúmero), `resend` (reenvia o código), `briefing` (confirma o briefing já\npreenchido no admin) e `complete` (dá por concluído; exige calendário). 409 com\no motivo quando a ação não cabe. O calendário tem rota própria (team-generate).",
+        "tags": [
+          "Clientes - Preferências e onboarding"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Resolver onboarding pela equipe"
       }
     },
     "/api/v1/onboarding/validate-profile/": {
@@ -17416,6 +17659,10 @@
             "type": "string",
             "readOnly": true
           },
+          "variantes": {
+            "type": "string",
+            "readOnly": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -17440,7 +17687,8 @@
           "logo_type",
           "primary_color_hex",
           "secondary_color_hex",
-          "updated_at"
+          "updated_at",
+          "variantes"
         ]
       },
       "BrandTypography": {
@@ -17816,6 +18064,10 @@
           "trial_expires_at": {
             "type": "string",
             "readOnly": true
+          },
+          "has_editorial_calendar": {
+            "type": "string",
+            "readOnly": true
           }
         },
         "required": [
@@ -17828,6 +18080,7 @@
           "created_at",
           "email",
           "generation_requested_at",
+          "has_editorial_calendar",
           "hash",
           "id",
           "lifecycle",
@@ -19928,6 +20181,10 @@
             "type": "string",
             "readOnly": true
           },
+          "variantes": {
+            "type": "string",
+            "readOnly": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -20121,6 +20378,10 @@
             "readOnly": true
           },
           "trial_expires_at": {
+            "type": "string",
+            "readOnly": true
+          },
+          "has_editorial_calendar": {
             "type": "string",
             "readOnly": true
           }

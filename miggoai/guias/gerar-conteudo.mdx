@@ -100,7 +100,7 @@ curl -X POST $AI/api/generations/regenerate/ -H "Authorization: Api-Key $KEY" \
 |---|---|---|
 | `post_id` | sim | card |
 | `target` | sim | `titulo`, `imagem`, `legenda` ou `hashtag` |
-| `instrucao` | não | pedido de ajuste em texto livre (teto de caracteres validado: `400` acima) |
+| `instrucao` | não | pedido de ajuste em texto livre (teto de caracteres validado: `400` acima). Em `imagem`, o pedido é classificado antes: ajuste pontual edita a arte atual, pedido de outra arte ou outra foto gera de novo, e pedido que não é sobre a arte falha sem mudar nada |
 | `media_id` | não | só `imagem`: foto da galeria escolhida à mão |
 | `media_link_ids` | não | só `imagem`: lista de ids dos slides do carrossel a regerar |
 

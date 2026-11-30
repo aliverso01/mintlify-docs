@@ -129,7 +129,7 @@ O schema de cards traz `direcao_visual` por card (usada no prompt da imagem) e o
 3. **Predefinição `usage` do cliente** (`usar_midia_cliente = bool(media_id_forcado) or _deve_consultar_galeria(usage)`) decide se a galeria é **consultada** nesta geração: `always` sim, `never` não, `alternate` sorteio 50/50 (não qual foto — isso é decidido depois).
 4. Se consultada: busca `get_client_media_library`, e por card roda `media_matcher.rankear` (peneira léxica) seguido de `media_classifier.selecionar` (julgamento por IA da descrição). Toda a trilha de decisão (candidatos, score, motivo) é registrada em `midia_cliente` no resultado, para auditoria. Com `always` e todas as fotos dentro da janela de reuso, a escolha volta às usadas há mais tempo, uma por card (`reuso_relaxado`).
    - **Banco de imagens da Miggo**: se a preferência do cliente tem `use_stock=True`, o pool do banco é **unido ao da galeria** e segue o mesmo funil — `_deve_consultar_banco` é irmã de `_deve_consultar_galeria` e roda depois dela, então o banco só entra quando esta geração já ia usar foto real. Detalhe em [Banco de imagens no funil](#banco-de-imagens-no-funil).
-5. `_resolver_marca` decide logo/assinatura: por padrão consulta a preferência salva no backend-miggo (`get_signature_preference`); `variable_overrides` com `marca_modo`/`assinatura_tipo`/`assinatura_texto` sobrescrevem pontualmente sem persistir.
+5. `_resolver_marca` decide logo/assinatura: por padrão consulta a preferência salva no backend-miggo (`get_signature_preference`); `variable_overrides` com `marca_modo`/`assinatura_tipo`/`assinatura_texto` sobrescrevem pontualmente sem persistir. Com logo, a predefinição também diz como ela entra (`logo_placement`): `ai` manda a logo ao modelo, que a desenha; `overlay` deixa o modelo sem ver a logo, pede o espaço livre no prompt e o código a cola depois (ver [Logo colada pelo código](#logo-colada-pelo-código)).
 6. Escolhe a referência de design do post (ver [Referência de design](#referência-de-design-wireframe-e-formato)) e, para cada texto (1 por card), renderiza o prompt `imagem-post` com os blocos do sistema: papel de cada imagem enviada, especificação do wireframe, estilo da peça e paleta da marca.
 7. Gera a imagem (`_gerar`): com alguma imagem de entrada, `openai_service.generate_image` (`images/edits`); sem nenhuma, `openai_service.gerar_arte` (`images/generations`). Nos dois casos em qualidade `high` (`QUALIDADE_IMAGEM_POST`).
 8. Confere a arte no [guard](#guard-da-arte) e redimensiona (`redimensionar_para_entrega`) — normalmente um no-op porque o tamanho pedido já é o tamanho final.
@@ -147,13 +147,23 @@ O schema de cards traz `direcao_visual` por card (usada no prompt da imagem) e o
 - **Referências conferidas antes da chamada** (`openai_service.referencia_acessivel`): arquivo ausente (404) não é enviado; linha visual com slide ausente é trocada pela próxima. Endereço local/privado que a OpenAI não alcança é baixado e enviado como data URL (só em `DEBUG`; em produção é recusado), com validação de IP a cada redirect e teto de 12 MB.
 - **Erro para a tela é frase nossa** (referência, filtro de segurança ou genérica); o corpo da OpenAI fica só no log.
 
+#### Logo colada pelo código
+
+Com `logo_placement='overlay'` (`services/logo_aplicada.py`), a logo é colada depois da geração, sem passar pelo modelo de imagem. No carrossel, só na capa e na última lâmina. Sem arquivo de logo acessível, nada é colado nem reservado.
+
+- **Posição:** a de `logo_corner`. Se a arte ocupou aquele lugar e outro está bem mais limpo, a logo vai para o mais limpo.
+- **Versão:** a original quando toda cor relevante dela contrasta com o fundo (WCAG ≥ 3); senão, entre a branca e a preta, a de maior contraste. As versões vêm de `variantes` do brandkit; a sobra transparente é cortada, e a branca e a preta são derivadas quando faltam.
+- **Tamanho:** mesmo peso visual para logo horizontal, quadrada ou vertical: 1,8% da área da arte (1,6% em story e reel), com teto de largura e de altura, sem esticar.
+- **Story e reel:** fora das faixas que a interface do Instagram cobre.
+
 #### Referência de design: wireframe e formato
 
 A referência de design (`DesignReference` tipo `post`, do backend-miggo) é escolhida pelo código (`services/variacao_visual.py`), não pelo modelo.
 
 - **Só entra no sorteio a referência com diagramação aprovada** (`diagramacao.liberada`: `estado` `aprovado`, pelo juiz ou pela equipe). A referência com dono (`client`) só vale para o cliente dono.
 - **Mesmo formato do post, sem exceção** (`_do_formato`): carrossel usa carrossel de referência (slides do mesmo `par_id`, um por card); story e reel usam peça em pé; feed usa peça de feed. Sem referência do formato, a peça sai sem referência de design. A regra vale também para o link da referência de copy e para a linha escolhida no título.
-- **Sorteio** entre as `TOP_REFERENCIAS = 5` mais afins à pauta, fora da janela de reuso (`JANELA_DIAS = 30`), com a mesma chance entre referências genéricas e as extraídas do grid do cliente, e alternando o tom do fundo em relação ao último post.
+- **Sorteio** fora da janela de reuso do cliente (`JANELA_DIAS = 30`), sem ranking por afinidade com a pauta. Quando o cliente tem referências próprias (extraídas do grid dele) e há genéricas, as próprias saem em 75% das vezes (`PESO_PROPRIAS`). O sorteio alterna o tom do fundo em relação ao último post e fica com as menos usadas no dia entre todos os clientes.
+- **Teto diário:** a mesma referência sai no máximo 3 vezes em 24 horas, somando todos os clientes (`LIMITE_DE_USOS_NO_DIA`, contando gerações de produção com sucesso). Com todas as do formato no teto, a peça sai sem referência de design. A linha já escolhida no título não passa pelo teto.
 - **Wireframe** (`services/diagramacao.py`): a referência vai ao modelo como o wireframe desenhado pela Plataforma (`wireframe_url`, ou `wireframe_sem_corpo_url` no card sem corpo), acompanhado da especificação: camadas de trás para frente, posição em % da peça, linhas e altura da letra de cada bloco de texto, quem fica na frente de quem e o estilo visual da peça. Os itens vão com nome neutro (`texto 1`, `objeto 1`): o nome original descreve a referência e traria o conteúdo dela para a arte.
 - **Texto pelos blocos** (`trechos_do_card`): no card de um texto só, o texto é dividido pelos blocos da referência. Quem divide é o modelo de texto do workflow `diagramacao`, pelo sentido; o código confere que os trechos, emendados, devolvem o texto palavra por palavra. Sem divisão exata, vale o corte mecânico pela capacidade de cada bloco. A decisão fica no nó `divisao-do-texto`.
 - **Esqueleto** (`referencia_estrutural.py`): quando o arquivo do wireframe está fora do ar, a referência vai como esqueleto em blocos cinza, sem cores nem rosto.
@@ -222,7 +232,7 @@ Chamado só pela Plataforma, em `POST /api/generations/referencia/diagramacao/` 
 2. **Juiz** (`diagramacao-juiz`): confere item a item, vendo um recorte por item com a caixa contornada.
 3. **Correção** (`diagramacao-correcao`): só dos itens reprovados; os aprovados ficam travados.
 
-No fim (`_fechar`), forma gráfica menor que 0,5% da peça sai do body e são escolhidos os `blocos_do_texto`: o título e os maiores blocos de texto, até três, sem microtexto, na ordem de leitura. O body volta com `estado` `aprovado` ou `reprovado`. Sem bloco de título a geração falha (`DiagramacaoInvalida`) e a rota responde `502`.
+No fim (`_fechar`), forma gráfica menor que 0,5% da peça sai do body e são escolhidos os `blocos_do_texto`: o título e os maiores blocos de texto, até três, sem microtexto, na ordem de leitura. Item que o juiz reprova e que não recebe texto sai do body e fica registrado em `removidos` (`id`, `tipo`, `motivo`), em vez de reprovar a referência inteira. O body volta com `estado` `aprovado` ou `reprovado`. Sem bloco de título a geração falha (`DiagramacaoInvalida`) e a rota responde `502`.
 
 **Grid de cliente** (`"tipo": "grid"`). Uma chamada de visão (`diagramacao-quadros-do-grid`) mede a caixa de cada post do mosaico, sem supor 3x3, e cada quadro é recortado e recriado em alta qualidade pelo modelo de imagem (`diagramacao-recriar-quadro`), no tamanho mais próximo da proporção dele (9:16, 4:5 ou 1:1). A resposta traz `quadros`, cada um com a caixa, `imagem_url` e `recriada`; quando a geração de um post falha, ele segue com o recorte. O grid com os quadros numerados e as peças ficam salvos na geração.
 

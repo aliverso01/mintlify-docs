@@ -168,6 +168,8 @@ Configuração de modelo de IA por workflow.
 | `workflow` | `OneToOneField(Workflow)` | `on_delete=CASCADE`, `related_name='config'`. |
 | `text_model` | `CharField(60)` | Default `'gpt-4o-mini'`. |
 | `image_model` | `CharField(60)` | Default `'gpt-image-2'`. |
+| `google_text_model`, `google_image_model` | `CharField(60)` | Modelos do Google (Vertex AI). Vazios por padrão. |
+| `provedor_texto`, `provedor_imagem` | `CharField(10)` | `openai` (padrão) ou `google`: qual provedor atende; o outro fica de reserva. |
 | `temperature` | `FloatField` | Default `0.7`. |
 | `max_tokens` | `PositiveIntegerField` | Default `2000`. |
 

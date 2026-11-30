@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "MiggoAI (backend)",
-    "version": "2.3.3",
+    "version": "2.3.4",
     "description": "API do serviço de IA da Miggo. Aceita o JWT da Plataforma (RS256) para a gestão Miggo e Api-Key para chamadas entre serviços."
   },
   "paths": {
@@ -937,6 +937,29 @@
           }
         },
         "summary": "Gerar post completo (produção)"
+      }
+    },
+    "/api/generations/referencia/analise/": {
+      "post": {
+        "operationId": "generations_referencia_analise_create",
+        "description": "Análise técnica da referência de design.\nBody: `{\"image_url\": \"...\"}` ou `{\"image_b64\": \"...\"}`, e `provedor` opcional (`openai` | `google`)\npara forçar um provedor só nesta chamada (o comando de lote da plataforma). Sem ele, vale o\nprincipal da diagramação no painel.\n\nResposta: `{\"technical_description\", \"modelo\"}`; 502 quando a IA não devolve a descrição.\nSó o backend-miggo chama (Api-Key). A URL passa pelo download com bloqueio de rede interna.",
+        "tags": [
+          "Gerações"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Analisar referência de design"
       }
     },
     "/api/generations/referencia/diagramacao/": {

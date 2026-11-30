@@ -47,6 +47,19 @@ Quando a escolha chega como id de `Plan`, `services.resolve_plan_price` resolve 
 - `resume_step_for(session)` decide onde retomar: a primeira pendência real anterior à posição atual, ou a própria etapa atual.
 - A conclusão grava `completed_at` só sem pendência bloqueante, e marca `Client.generation_requested_at` para o MiggoAI gerar o primeiro conteúdo.
 
+## Quem comprou sem passar pelo teste
+
+Quem assina direto, sem fazer o onboarding do teste, não tem calendário editorial, e sem calendário nenhum card nasce. Para esse cliente vale uma esteira curta.
+
+- **Quem entra** (`services.comprador_da_esteira`): assinatura `ACTIVE` com `start_date` a partir de `INICIO_DA_ESTEIRA_DO_COMPRADOR` (20/11/2026), enquanto não houver `EditorialCalendar`. Ex-cliente fica de fora.
+- **Etapas** (`ETAPAS_DO_COMPRADOR`): `verify`, `review` e `calendar`, sem estratégia nem grid. Para quem comprou, `review` se cumpre com o briefing preenchido, mesmo que a equipe o tenha preenchido pelo admin.
+- **WhatsApp:** nessa esteira, se o ManyChat não conecta o número, a verificação responde `503` em vez de devolver o cliente à tela do código.
+- **Aprovação do calendário:** cria os cards da semana e marca `generation_requested_at`.
+- **Aviso à equipe:** fatura paga (Stripe `invoice.paid` ou pagamento `PAID` do Asaas) de cliente com assinatura ativa e sem calendário gera um `operational_alert` para os admins, no máximo um por cliente a cada 24 horas.
+- **A equipe resolve pelo admin** (gestor de carteira com o módulo de conteúdo):
+  - `POST /api/v1/onboarding/calendar/team-generate/` gera e aprova o calendário do cliente (`calendar_approved_by='equipe'`) e o notifica no app. Responde `409` se o cliente já tem calendário ou se a grade não tem dia ativo.
+  - `GET` e `POST /api/v1/onboarding/team-resolve/` mostram o que ainda trava o cliente e executam uma ação: `whatsapp` (conecta o número), `resend` (reenvia o código), `briefing` (confirma o briefing já preenchido) ou `complete` (conclui o onboarding; exige calendário). Ação que não cabe responde `409` com o motivo.
+
 ## Fontes da marca e análise
 
 - Fontes aceitas: `instagram`, `instagram_website`, `website`, `manual`.

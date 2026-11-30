@@ -8,7 +8,7 @@ O serviço roda a imagem de `Dockerfile.backend` (Django + Gunicorn), construíd
 
 ## Build das imagens no ECR (GitHub Actions)
 
-O workflow `.github/workflows/docker-ecr.yml` constrói a imagem e a publica no **Amazon ECR**. Ele **não faz deploy**.
+O workflow `.github/workflows/docker-ecr.yml` constrói a imagem, publica no **Amazon ECR** e faz o deploy no Dokploy.
 
 | Item | Como está no workflow |
 | --- | --- |
@@ -22,7 +22,17 @@ O workflow `.github/workflows/docker-ecr.yml` constrói a imagem e a publica no 
 
 Var de repositório vazia faz o job falhar com erro explícito (`vars.ECR_REPOSITORY_* vazia neste environment`).
 
-Para publicar uma versão: copie a tag do commit no ECR, troque a imagem do serviço web (e do worker) no Dokploy e faça o redeploy.
+### Job `deploy`
+
+Depois do `build`, o job `deploy` publica a imagem nova no Dokploy, só na `main` e no environment `production`:
+
+1. renova o login do ECR em cada app do Dokploy que usa imagem Docker;
+2. espera os apps dos repos anteriores terminarem de subir (`DOKPLOY_ESPERAR_APP_IDS`);
+3. sobe os apps um por vez, na ordem de `DOKPLOY_APP_IDS`. Erro, ou 25 minutos sem terminar, interrompe os seguintes.
+
+Usa as `vars` `DOKPLOY_URL`, `DOKPLOY_APP_IDS` e, opcional, `DOKPLOY_ESPERAR_APP_IDS`, e o secret `DOKPLOY_API_KEY`. Sem a URL, a lista de apps ou o secret, o job falha. Entre os repos, a ordem é `backend-miggo`, `frontend-miggo`, MiggoAI.
+
+Para voltar versão: copie a tag do commit anterior no ECR, troque a imagem do serviço web (e do worker) no Dokploy e faça o redeploy.
 
 ## Imagem do backend
 

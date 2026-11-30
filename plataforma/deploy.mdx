@@ -1,10 +1,10 @@
 ---
 title: "Deploy da Plataforma"
-description: "Como uma versão do backend-miggo chega à produção: imagem no ECR, troca manual no Dokploy, serviços web e worker, migrations e checagens."
+description: "Como uma versão do backend-miggo chega à produção: imagem no ECR, deploy no Dokploy pelo workflow, serviços web e worker, migrations e checagens."
 icon: "cloud-upload"
 ---
 
-O caminho de uma versão é: **merge na `main` → GitHub Actions constrói a imagem e publica no Amazon ECR → alguém troca a imagem no Dokploy**. O workflow não faz deploy; a troca de versão é manual.
+O caminho de uma versão é: **merge na `main` → GitHub Actions constrói a imagem e publica no Amazon ECR → o mesmo workflow sobe os apps no Dokploy**. A troca manual de imagem fica para voltar versão.
 
 | Ambiente | API | Front que a consome |
 |---|---|---|
@@ -29,14 +29,24 @@ Workflow `.github/workflows/docker-ecr.yml`:
 
 `vars` do environment `production` no GitHub: `AWS_ROLE_ARN`, `AWS_REGION` (o registry fica em `us-east-2`), `ECR_REPOSITORY` (ex.: `backend-miggo`; vazia, o job falha com erro explícito) e, opcional, `BUILD_PLATFORM`.
 
+### Job `deploy`
+
+Depois do `build`, o job `deploy` publica a imagem nova no Dokploy, só na `main` e no environment `production`:
+
+1. renova o login do ECR em cada app do Dokploy que usa imagem Docker;
+2. espera os apps dos repos anteriores terminarem de subir (`DOKPLOY_ESPERAR_APP_IDS`);
+3. sobe os apps um por vez, na ordem de `DOKPLOY_APP_IDS`. Erro, ou 25 minutos sem terminar, interrompe os seguintes.
+
+Usa as `vars` `DOKPLOY_URL`, `DOKPLOY_APP_IDS` e, opcional, `DOKPLOY_ESPERAR_APP_IDS`, e o secret `DOKPLOY_API_KEY`. Sem a URL, a lista de apps ou o secret, o job falha. Entre os repos, a ordem é `backend-miggo`, `frontend-miggo`, MiggoAI.
+
 ## Publicar uma versão
 
 <Steps>
   <Step title="Conferir o build">
     No GitHub Actions, o workflow `docker-ecr` do commit da `main` terminou verde. Anote o SHA.
   </Step>
-  <Step title="Trocar a imagem no Dokploy">
-    No serviço web, aponte a imagem para `<registry>/backend-miggo:<sha>` e faça o redeploy. Repita no serviço de worker, com a **mesma tag**.
+  <Step title="Conferir o deploy">
+    O job `deploy` do mesmo workflow sobe o web e o worker no Dokploy. Se ele falhar, ou para publicar um SHA específico, aponte a imagem do serviço web para `<registry>/backend-miggo:<sha>` no Dokploy e faça o redeploy; repita no worker, com a **mesma tag**.
   </Step>
   <Step title="Deixar o web migrar">
     O `migrate` roda na subida do web. O worker não migra: suba o web primeiro.
@@ -54,7 +64,7 @@ Para voltar versão, troque a imagem para o SHA anterior. Migration já aplicada
 ### Ordem entre serviços
 
 - Mudança de contrato com o MiggoAI: **backend-miggo primeiro**, depois o MiggoAI. Ver [Deploy do MiggoAI](/miggoai/deploy).
-- Variável nova: cadastre no Dokploy **antes** de trocar a imagem. Obrigatória ausente impede o container de subir.
+- Variável nova: cadastre no Dokploy **antes** do merge na `main`, porque o deploy sai sozinho. Obrigatória ausente impede o container de subir.
 - Flag de fila que muda contrato (`*_JOBS_ASYNC`): front que trata o `202`, backend, worker e só então a flag.
 
 ## A imagem

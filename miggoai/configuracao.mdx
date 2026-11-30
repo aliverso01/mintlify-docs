@@ -45,6 +45,17 @@ As variáveis vêm do `.env` (dev) ou do serviço no Dokploy (homologação e pr
 
 Modelo, temperatura e `max_tokens` não são variáveis: ficam na `WorkflowConfig` de cada workflow, editável no [painel de IA](/web/painel-de-ia). Ver [Integração com a OpenAI](/miggoai/integracao-openai).
 
+## Google (Vertex AI)
+
+Só são necessárias quando algum workflow usa modelo `gemini-*`. Sem credencial, esse workflow cai no modelo da OpenAI.
+
+| Variável | Obrigatória | Padrão | Efeito |
+|---|---|---|---|
+| `GOOGLE_API_KEY` | Não | vazio | Chave de API do Vertex AI. É o caminho preferido. |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | Não | vazio | JSON inteiro da conta de serviço, como alternativa à chave. |
+| `GOOGLE_CLOUD_PROJECT` | Não | vazio | Projeto do Google Cloud. Exigido só com conta de serviço. |
+| `GOOGLE_CLOUD_LOCATION` | Não | `global` | Região do Vertex. Usada só com conta de serviço. |
+
 ## Armazenamento (S3)
 
 Com `USE_S3` as imagens geradas vão para o bucket; sem ele, para `backend/media/` no disco. O código sempre grava e lê pelo `default_storage`, então `Generation.image_paths` vale nos dois casos.

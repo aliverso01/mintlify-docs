@@ -34,7 +34,7 @@ Recebe os eventos de cobrança e espelha assinatura e fatura locais.
 
 | Evento | Efeito |
 |---|---|
-| `checkout.session.completed`, `checkout.session.async_payment_succeeded` | Vincula a assinatura Stripe à local, sincroniza e notifica o cliente |
+| `checkout.session.completed`, `checkout.session.async_payment_succeeded` | Vincula a assinatura Stripe à local, sincroniza e notifica o cliente. Checkout feito fora do app (sem `client_id` nem `subscription_id` na metadata) de um preço de plano da Miggo cria a conta do cliente pelo e-mail do checkout e envia o acesso por e-mail, uma vez por assinatura |
 | `checkout.session.async_payment_failed` | Assinatura `UNPAID` |
 | `customer.subscription.created`, `customer.subscription.updated` | Espelha a assinatura, inclusive a virada de trial para ativa |
 | `customer.subscription.deleted` | Assinatura `CANCELLED` |
@@ -104,7 +104,7 @@ O Dynamic Block decide o que mostrar pelo `ConversationFlowState`, nunca por par
 
 ## Jira
 
-`/api/v1/account/support/jira-webhook/` é a volta do Jira para os tickets de suporte: quando o issue de um ticket muda de coluna, o status do `SupportTicket` acompanha. Configure no Jira uma automação "issue transicionado → enviar requisição web" para essa URL, com o header `X-Miggo-Token` igual a `JIRA_WEBHOOK_TOKEN` e o corpo padrão do issue. Issue que não veio de ticket responde `200` sem efeito.
+`/api/v1/account/support/jira-webhook/` é a volta do Jira para os tickets de suporte: quando o issue muda de coluna, o status de todos os `SupportTicket` ligados a ele acompanha. Configure no Jira uma automação "issue transicionado → enviar requisição web" para essa URL, com o header `X-Miggo-Token` igual a `JIRA_WEBHOOK_TOKEN` e o corpo padrão do issue. Issue que não veio de ticket responde `200` sem efeito.
 
 ## Testar localmente
 

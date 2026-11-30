@@ -11,7 +11,7 @@ O app `brandkit` (na interface, "Minha marca") guarda a identidade visual de cad
 | Model | Papel |
 |---|---|
 | `Brandkit` | Kit de identidade de um cliente. Um por cliente. |
-| `BrandLogo` | Logo enviado ou importado, com análise por visão (`logo_type`, cores detectadas, `is_placeholder`). |
+| `BrandLogo` | Logo enviado ou importado, com análise por visão (`logo_type`, cores detectadas, `is_placeholder`) e as versões para colagem na arte (`variante_original`, `variante_branca`, `variante_preta`). |
 | `BrandColor` | Cor da paleta (`primary`, `secondary`, `neutral` etc.), única por hex no brandkit. |
 | `BrandTypography` | Fonte da marca. |
 | `BrandAsset` | Arquivo complementar (`pattern`, `illustration`, `icon_set`, `background`, `logo`, `favicon`, `banner`, `photo`…), com `origin` (upload ou site) e `content_hash` para não duplicar. |
@@ -29,6 +29,7 @@ O app `brandkit` (na interface, "Minha marca") guarda a identidade visual de cad
 - **Avatar não é logo.** Se a análise indica um avatar genérico (silhueta, inicial do nome), o logo é marcado `is_placeholder` e não gera cores: a cor de fundo do avatar não pode virar cor da marca.
 - **Fundo não é cor da marca.** Cores de baixa saturação são reclassificadas como `neutral`; neutros só entram na paleta quando a marca tem menos de duas cores próprias.
 - Logo em SVG é convertido para PNG no upload (`logo_svg.py`), porque a geração de arte e a visão não leem vetor. Formatos que a visão não aceita são convertidos só para a chamada de análise (`logo_vision.py`); o arquivo do cliente é o que fica salvo.
+- **Versões da logo** (`logo_variantes.py`): ao salvar ou trocar o arquivo, um signal gera a original recortada, a branca e a preta. Fundo liso vira transparente; logo com fundo próprio fica só com a original. A API devolve as três em `variantes` (URL ou `null`), e a equipe ou a agência substitui uma versão em `logo/<id>/variant/<original|branca|preta>/`. O comando `gerar_variantes_logo` preenche as logos anteriores e roda em segundo plano a cada start do container. Quem cola a logo na arte é o MiggoAI, quando a predefinição do cliente pede (ver [Cliente](/plataforma/apps/client#predefinições-de-criação)).
 
 **Raspagem de site** (`website.py`)
 
@@ -38,7 +39,7 @@ O app `brandkit` (na interface, "Minha marca") guarda a identidade visual de cad
 
 **Referências**
 
-- `DesignReference` de tipo `grid` alimenta a escolha de estilo do [Onboarding na Plataforma](/plataforma/apps/onboarding); as de tipo `post` orientam a arte. A descrição técnica é gerada por visão em segundo plano.
+- `DesignReference` de tipo `grid` alimenta a escolha de estilo do [Onboarding na Plataforma](/plataforma/apps/onboarding); as de tipo `post` orientam a arte. A descrição técnica é gerada em segundo plano pelo MiggoAI (`POST /api/generations/referencia/analise/`), com o modelo de texto do workflow de diagramação.
 - Referência com dono (`client`) só vale para ele; a listagem com `client_id` devolve as globais e as daquele cliente, e a chamada de serviço sem `client_id` só recebe as globais.
 - A listagem (`design-reference/list/`) devolve o `formato` de cada referência de post e filtra por `reference_type`, `formato`, `origem` (`globais`, `grid`), `dono_id`, `tom_fundo` (`claro`, `escuro`, `sem_tom`) e `diagramacao` (`aprovada`, `reprovada`, `pendente`, `erro`). Valor fora da lista responde `400`.
 
@@ -50,11 +51,12 @@ O app `brandkit` (na interface, "Minha marca") guarda a identidade visual de cad
 - **Só a referência com diagramação aprovada entra no sorteio da geração.** Sem diagramação, com erro ou reprovada, ela fica fora até ser refeita ou aprovada pela equipe.
 - `formato` (`diagramacao.formato`): `carrossel` para o slide de um link com mais de um slide (`par_id`); senão `story` quando a peça é em pé (largura/altura abaixo de `PROPORCAO_MAXIMA_DO_VERTICAL`) e `feed` nos demais casos. `None` para grid e para o post ainda sem diagramação.
 - Falha do MiggoAI não levanta erro: a referência fica com `{"erro": ...}` e é retomada pelo comando `extrair_diagramacao_referencias`.
+- A equipe remove elementos da diagramação, menos o título (`design-reference/diagramacao/<id>/remove-items/`), inclusive em diagramação já aprovada. O que saiu fica em `diagramacao.edicao` (`removidos`, `por`, `em`) e os wireframes são redesenhados sem ele; a geração cria livre naquele espaço.
 
 **Referências extraídas do grid do cliente** (`grid_extraction.py`)
 
 - O grid aprovado vira referências de post do próprio cliente (`extraida_do_grid`), disparadas na aprovação, pelo botão da equipe (`grid/<client_id>/extract-references/`) ou pelo comando `extrair_grids_aprovados`.
-- O grid nem sempre é 3x3. O MiggoAI mede os quadros na imagem, um por post, e recria cada post em alta qualidade a partir do recorte; a Plataforma guarda a imagem recriada (ou o recorte, se a recriação daquele post não veio). Sem a medição nada é extraído e as referências atuais do cliente ficam como estão.
+- O grid nem sempre é 3x3. O MiggoAI mede os quadros na imagem, um por post, e recria cada post em alta qualidade a partir do recorte; a Plataforma guarda só a imagem recriada. Post que não foi recriado fica fora das referências, e os admins são avisados com o comando para tentar de novo. Sem a medição nada é extraído e as referências atuais do cliente ficam como estão.
 - A medição leva minutos e roda fora da transação. O pedido vai com uma chave de idempotência (`grid_extraction.chave_da_medicao`): se a resposta se perde no caminho, a Plataforma consulta o resultado no MiggoAI pela mesma chave, por até `DIAGRAMACAO_ESPERA_MAXIMA` segundos, em vez de pedir outra geração. Com o MiggoAI indisponível são 3 tentativas com a mesma chave; se nenhuma mede, os admins recebem um aviso, no máximo um por cliente por dia.
 - As referências de um mesmo grid formam a coleção dele: compartilham `origem_url` (a imagem do grid) e levam em `ordem` a posição do post no mosaico. Grid já extraído não é refeito, a não ser a pedido (`refazer`); grid diferente substitui a coleção anterior.
 - Cada referência criada segue para a análise e a diagramação, como qualquer referência nova.
@@ -68,6 +70,8 @@ As rotas de importação por link exigem usuário da equipe (`IsManagementUserOn
 **Grid do cliente**
 
 As views de grid (regerar, status, aprovar, pedir ajuste) delegam a `app.onboarding.services`, que concentra o pipeline e a idempotência da geração. Veja [Onboarding na Plataforma](/plataforma/apps/onboarding#grid-estilo-visual).
+
+A equipe e a agência também sobem o grid real do cliente (`grid/<client_id>/upload/`) e aprovam no lugar dele (`grid/<client_id>/approve/`). O grid enviado volta para `ready` e zera a aprovação anterior; com geração em andamento, o envio responde `409`. A aprovação pela equipe tem o mesmo efeito da aprovação do cliente.
 
 ## Filas
 

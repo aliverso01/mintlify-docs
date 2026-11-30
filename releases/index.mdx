@@ -5,8 +5,68 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.3`, publicada em 2026-11-19. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.4`, publicada em 2026-11-26. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-11-26" description="v2.3.4">
+
+Consolida o que entrou na `main` dos três repositórios desde a `v2.3.3`: modelos do Google (Vertex AI) por workflow, com a OpenAI de reserva; logo colada pelo código, em versões original, branca e preta; esteira curta para quem compra sem passar pelo teste, com a equipe resolvendo o onboarding pelo admin; pedido de alteração que edita a arte atual; grid real do cliente enviado pela equipe; edição manual da diagramação; sorteio de referências com teto diário; tickets de suporte escalonados à mão para o Jira; e deploy no Dokploy pelo workflow da `main`.
+
+### Migrações de banco de dados
+
+- **`backend-miggo`**:
+  - `app/brandkit`: `0017_logo_variantes` (MIG-671; `BrandLogo.variante_original`, `variante_branca`, `variante_preta` e `variantes_de`).
+  - `app/client`: `0028_logo_corner`, `0029_logo_placement` e `0030_logo_corner_centralizado` (MIG-671; `ClientSignaturePreference.logo_corner`, padrão `bottom_right`, e `logo_placement`, `ai` ou `overlay`, padrão `ai`).
+- **`miggoai-2.0/miggoai_v2`**:
+  - `apps.prompts`: `0011_modelos_dos_dois_provedores` (MIG-696; `WorkflowConfig.google_text_model`, `google_image_model`, `provedor_texto` e `provedor_imagem`).
+
+### Variáveis de ambiente novas
+
+| Variável | Serviço | Para quê |
+| :--- | :--- | :--- |
+| `GOOGLE_API_KEY` | `miggoai_v2` | Chave de API do Vertex AI, para os workflows com modelo `gemini-*`. Sem credencial do Google, esses workflows caem no modelo da OpenAI (MIG-696). |
+| `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | `miggoai_v2` | Alternativa à chave: conta de serviço, projeto e região (padrão `global`) (MIG-696). |
+| `DOKPLOY_URL`, `DOKPLOY_APP_IDS`, `DOKPLOY_ESPERAR_APP_IDS` | GitHub (`vars` do environment `production`, nos três repos) | Endereço do Dokploy, apps que o repo sobe, em ordem, e apps dos repos anteriores que ele espera (opcional) (MIG-697). |
+| `DOKPLOY_API_KEY` | GitHub (secret do environment `production`, nos três repos) | Credencial do job `deploy` no Dokploy (MIG-697). |
+
+Dependência nova no MiggoAI: `google-genai`.
+
+### Contratos de API e integrações
+
+- **Provedor por workflow (MIG-696):** a configuração do workflow (`/api/prompts/workflows/`) ganha `google_text_model`, `google_image_model`, `provedor_texto` e `provedor_imagem`. Modelo `gemini-*` roda no Google; o do outro provedor fica de reserva e atende quando o principal está indisponível. `provedor_texto` e `provedor_imagem` em `variable_overrides` valem só para a execução de teste.
+- **Análise da referência (MIG-696):** `POST /api/generations/referencia/analise/` no MiggoAI (`image_url` ou `image_b64`, `provedor` opcional) devolve `{technical_description, modelo}`. A Plataforma deixa de chamar a OpenAI direto para descrever a referência de design.
+- **Logo (MIG-671):** a logo do brandkit ganha `variantes` (`original`, `branca`, `preta`) e `POST /api/v1/brandkit/logo/<id>/variant/<nome>/` troca uma versão. `PUT /api/v1/client/signature-preference/<id>/` aceita `logo_placement` e `logo_corner`, que a assinatura resolvida devolve ao MiggoAI. Com `overlay`, a logo é colada pelo código depois da geração.
+- **Compra direta sem calendário (MIG-700):** `GET /api/v1/client/onboarding-status/<id>/` ganha `esteira_do_comprador`, e o cliente ganha `has_editorial_calendar`. Rotas novas da equipe: `POST /api/v1/onboarding/calendar/team-generate/` e `GET`/`POST /api/v1/onboarding/team-resolve/` (`action`: `whatsapp`, `resend`, `briefing` ou `complete`), com `409` e o motivo quando a ação não cabe. Fatura paga de cliente ativo sem calendário gera um alerta operacional para os admins.
+- **Pedido de alteração do post (MIG-701):** em `POST /api/generations/regenerate/` com `target: imagem` e `instrucao`, o pedido é classificado: ajuste pontual edita a arte atual de cada card, com conferência visual e até 3 tentativas; pedido de outra arte ou outra foto gera de novo; pedido que não é sobre a arte falha com a explicação e mantém a arte.
+- **Grid do cliente (MIG-698):** `POST /api/v1/brandkit/grid/<client_id>/upload/` e `POST /api/v1/brandkit/grid/<client_id>/approve/`, para a equipe subir o grid real e aprovar no lugar do cliente.
+- **Diagramação (MIG-699):** `POST /api/v1/brandkit/design-reference/diagramacao/<id>/remove-items/` (`ids`) tira elementos da diagramação, menos o título. No MiggoAI, item reprovado pelo juiz que não recebe texto sai do body e vai para `removidos`, em vez de reprovar a referência.
+- **Suporte e Jira (MIG-694):** criar ticket não abre mais issue. `POST /api/v1/account/support/tickets/jira-issue/` (`ticket_ids`, `summary`) cria um issue para um ou mais tickets; `POST .../tickets/<id>/jira-sync/` deixou de existir. O webhook do Jira atualiza todos os tickets do issue e responde `tickets` (lista) no lugar de `ticket`.
+- **Stripe:** `checkout.session.completed` de um checkout feito fora do app, para um preço de plano da Miggo, cria a conta do cliente pelo e-mail do checkout e envia o acesso por e-mail.
+
+### Ao subir
+
+- Cadastre as `vars` e o secret do Dokploy no environment `production` de cada repo **antes** do merge na `main`: sem eles o job `deploy` falha.
+- O MiggoAI precisa estar publicado com `referencia/analise/` para a Plataforma analisar e extrair referências.
+- `migrate` nos dois serviços (roda no start do web). As versões das logos antigas são geradas sozinhas no start do container da Plataforma (`gerar_variantes_logo`).
+- Para usar o Google: `GOOGLE_API_KEY` no web e nos workers do MiggoAI, e os modelos do Google com o provedor principal preenchidos por workflow no painel de IA.
+- Opcional, uma vez: `python manage.py analisar_referencias --apply` para as referências de design sem análise.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-671** | Backend, MiggoAI, Frontend | Feature | Logo em versões original, branca e preta; a predefinição do cliente decide se a IA desenha a logo ou se o código a cola, e em que posição. |
+| **MIG-692** | MiggoAI | Correção | Referência de design sorteada sem ranking por pauta, com prioridade para a do cliente e teto de 3 usos por dia entre todos os clientes. |
+| **MIG-694** | Backend, Frontend | Ajuste | Ticket do cliente não vai sozinho para o Jira; a equipe escolhe quais tickets viram card. |
+| **MIG-695** | Backend | Correção | Só o post recriado em alta vira referência extraída do grid; o que não foi recriado gera aviso aos admins. |
+| **MIG-696** | Backend, MiggoAI, Frontend | Feature | Google (Vertex AI) como provedor por workflow, com reserva entre provedores; análise da referência no MiggoAI; `analisar_referencias` e `--provedor` no lote. |
+| **MIG-697** | Backend, MiggoAI, Frontend | Infra | Workflow da `main` renova o login do ECR e sobe os apps no Dokploy, em ordem. |
+| **MIG-698** | Backend, Frontend | Feature | A equipe e a agência sobem o grid real do cliente e aprovam no lugar dele. |
+| **MIG-699** | Backend, MiggoAI, Frontend | Ajuste | Juiz da diagramação mais brando e remoção manual de elementos pela equipe. |
+| **MIG-700** | Backend, Frontend | Correção | Quem compra direto faz a esteira curta (WhatsApp, briefing, calendário); a equipe é avisada e resolve o onboarding pelo admin. |
+| **MIG-701** | MiggoAI | Correção | Pedido de alteração do post edita a arte atual em vez de redesenhar. |
+
+</Update>
 
 <Update label="2026-11-19" description="v2.3.3">
 
