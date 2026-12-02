@@ -88,6 +88,8 @@ O Zernio também notifica a conexão de contas em `POST /webhooks/zernio/account
 ```mermaid
 flowchart TD
     U["Cliente escolhe o plano"] --> CK["Checkout no gateway<br/>Stripe ou Asaas"]
+    U -->|"já paga pela Stripe"| SW["POST /api/v1/subscription/switch-plan/<br/>troca na mesma assinatura"]
+    SW --> SUB
     CK --> WH["POST /webhooks/ (Stripe)"]
     WH --> SUB["Subscription atualizada"]
     SUB --> LIM["Limites por plano aplicados<br/>posts, mídia, recursos"]
@@ -97,7 +99,8 @@ flowchart TD
 - Gateways: `app/subscription/` (Stripe) e `app/subscription/asaas_gateway.py` (Asaas).
 - Período de teste e carência: `STRIPE_TRIAL_DAYS`, `BILLING_GRACE_DAYS`.
 - Limites durante o teste: `TRIAL_MEDIA_MAX_FILES`, além dos limites por plano.
-- Verificação periódica: as rotinas diárias `check_subscriptions` e `check_invoices`, agendadas no Dokploy.
+- Troca de plano: quem já paga pela Stripe não abre outro checkout; `switch-plan` troca o preço da assinatura existente, cobra a diferença na hora quando o plano é maior e recomeça a fidelidade.
+- Verificação periódica: as rotinas diárias `check_subscriptions` (que também desfaz checkout aberto há mais de 24h sem pagamento) e `check_invoices`, agendadas no Dokploy.
 
 Detalhes em [Assinaturas e cobrança](/plataforma/apps/subscription) e [Tarefas agendadas](/plataforma/tarefas-agendadas).
 

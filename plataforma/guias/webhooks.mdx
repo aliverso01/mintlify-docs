@@ -35,7 +35,7 @@ Recebe os eventos de cobrança e espelha assinatura e fatura locais.
 | Evento | Efeito |
 |---|---|
 | `checkout.session.completed`, `checkout.session.async_payment_succeeded` | Vincula a assinatura Stripe à local, sincroniza e notifica o cliente. Checkout feito fora do app (sem `client_id` nem `subscription_id` na metadata) de um preço de plano da Miggo cria a conta do cliente pelo e-mail do checkout e envia o acesso por e-mail, uma vez por assinatura |
-| `checkout.session.async_payment_failed` | Assinatura `UNPAID` |
+| `checkout.session.async_payment_failed` | Desfaz o checkout: a assinatura volta ao estado de antes dele (`checkout_aberto.desfazer`) e o cliente é notificado |
 | `customer.subscription.created`, `customer.subscription.updated` | Espelha a assinatura, inclusive a virada de trial para ativa |
 | `customer.subscription.deleted` | Assinatura `CANCELLED` |
 | `customer.subscription.trial_will_end` | Aviso de fim de teste, sem duplicar o aviso da rotina diária |

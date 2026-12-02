@@ -5,8 +5,36 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.4`, publicada em 2026-11-26. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.5`, publicada em 2026-12-01. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-12-01" description="v2.3.5">
+
+Consolida o MIG-720 na `main`: quem já paga pela Stripe troca de plano na mesma assinatura, com a fidelidade recomeçando no plano novo; checkout aberto e não pago é desfeito em 24h, devolvendo a assinatura ao estado de antes; e o painel de IA ganha a escolha do cliente sem sair dele.
+
+### Migrações de banco de dados
+
+- **`backend-miggo`**:
+  - `app/subscription`: `0029_fidelity_start` (MIG-720; `Subscription.fidelity_start`, nulo).
+
+### Contratos de API e integrações
+
+- **Troca de plano (MIG-720):** `POST /api/v1/subscription/switch-plan/` (`plan_price_id`; `user_id` só para a gestão) troca o preço da assinatura Stripe existente. Plano mais caro cobra a diferença proporcional na hora (`402` se o cartão recusar, sem trocar); mais barato só fora da fidelidade, valendo na próxima mensalidade; dentro da fidelidade, preço menor ou compromisso que termine antes do atual dá `400` com `fidelity_ends_at`. Mesmo plano com cancelamento agendado só desfaz o cancelamento. Resposta: `message`, `subscription_id`, `plan_price_id` e `charged_now`.
+- **Stripe (MIG-720):** a troca grava `metadata.plan_price_id` na assinatura da Stripe. `checkout.session.async_payment_failed` deixa de marcar a assinatura `UNPAID` e desfaz o checkout.
+- **Web app (MIG-720):** em `/app/plans`, o cliente pagante vê "Trocar para este plano" (ou "Manter este plano", com cancelamento agendado) no lugar do checkout. Erro do checkout mostra o motivo devolvido pela Plataforma.
+
+### Ao subir
+
+- `migrate` na Plataforma (roda no start do web).
+- A partir do primeiro `check_subscriptions`, checkouts abertos antes da release ficam de fora da volta automática: a marca `checkout_opened_at` só é gravada por checkout aberto depois dela.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-720** | Backend, Frontend | Feature | Troca de plano na mesma assinatura da Stripe para quem já paga, com fidelidade recomeçando na troca; checkout não pago desfeito em 24h ou na falha do pagamento; escolha do cliente dentro do painel de IA (`/admin/miggoai/clients`). |
+
+</Update>
 
 <Update label="2026-11-26" description="v2.3.4">
 

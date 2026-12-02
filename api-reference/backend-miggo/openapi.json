@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Plataforma Miggo (backend-miggo)",
-    "version": "2.3.4",
+    "version": "2.3.5",
     "description": "API REST da Plataforma Miggo. Autenticação por JWT (Bearer) emitido em /api/v1/account/token/; chamadas entre serviços usam Api-Key."
   },
   "paths": {
@@ -16571,6 +16571,29 @@
           }
         },
         "summary": "Iniciar trial"
+      }
+    },
+    "/api/v1/subscription/switch-plan/": {
+      "post": {
+        "operationId": "api_v1_subscription_switch_plan_create",
+        "description": "Troca o plano de quem já paga.\n\nO checkout recusa quem tem assinatura em vigor na Stripe, e o cancelamento só\nagenda o fim: quem cancelou e escolheu outro plano não tinha caminho. Aqui a\nMESMA assinatura muda de preço, sem segunda cobrança correndo em paralelo.\n\n* Plano mais caro: troca na hora e cobra a diferença proporcional do ciclo.\n* Plano mais barato: só fora da fidelidade, valendo na próxima mensalidade.\n* Dentro da fidelidade também não vale compromisso que termine antes do atual.\n* Mesmo plano com cancelamento agendado: só desfaz o cancelamento.\n* A fidelidade recomeça no plano novo; o cancelamento agendado é desfeito.\n\nBody: `{\"plan_price_id\": <id interno>}` (`user_id` só para a gestão).",
+        "tags": [
+          "Assinaturas"
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Trocar plano da assinatura paga",
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ]
       }
     },
     "/api/v1/subscription/sync-stripe/": {

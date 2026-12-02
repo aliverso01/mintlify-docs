@@ -15,7 +15,7 @@ Todo comando roda com `python manage.py <comando>`. Os que alteram dados em mass
 | `notify_trial_ending` | — | Avisa quem está a 3 e a 1 dia do fim do teste |
 | `expire_trials` | — | Encerra testes vencidos (confere antes se a Stripe já converteu) e avisa o cliente |
 | `check_invoices` | — | Marca faturas vencidas como `OVERDUE` e notifica |
-| `check_subscriptions` | — | Expira assinaturas inadimplentes depois da carência `BILLING_GRACE_DAYS` |
+| `check_subscriptions` | — | Desfaz o checkout aberto há mais de 24h sem pagamento e expira assinaturas inadimplentes depois da carência `BILLING_GRACE_DAYS` |
 | `sync_stripe_billing` | — | Reespelha status e faturas das assinaturas vinculadas na Stripe |
 | `sync_asaas_billing` | — | O mesmo, no Asaas |
 | `scan_gateway_orphans` | `--days` | Lista no gateway assinaturas e cobranças sem dono na base local |

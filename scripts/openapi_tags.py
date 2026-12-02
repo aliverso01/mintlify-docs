@@ -550,6 +550,7 @@ RESUMOS_FIXOS = {
     "POST /api/v1/subscription/orphan-charges/{id}/resolve/": "Resolver cobrança órfã",
     "POST /api/v1/subscription/resolve-unmatched/": "Resolver cobranças sem vínculo",
     "GET /api/v1/subscription/retrieve/{client}/": "Obter assinatura do cliente",
+    "POST /api/v1/subscription/switch-plan/": "Trocar plano da assinatura paga",
     "POST /api/v1/subscription/start-trial/": "Iniciar trial",
     "POST /api/v1/subscription/sync-stripe/": "Sincronizar com a Stripe",
     "POST /api/v1/subscription/sync-subscription-status-invoices/": "Sincronizar status e faturas",

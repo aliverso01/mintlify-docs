@@ -24,7 +24,7 @@ icon: "clock"
 | `notify_trial_ending` | diária | Avisa quem está a 3 e a 1 dia do fim do teste; o WhatsApp usa `TRIAL_ENDING_FLOW_ID` |
 | `expire_trials` | diária | Encerra testes vencidos que não converteram, avisa o cliente (in-app e WhatsApp, `TRIAL_ENDED_FLOW_ID`) e notifica os admins |
 | `check_invoices` | diária | Marca como `OVERDUE` as faturas vencidas e notifica o cliente. Não cobra: quem tenta o cartão é a Stripe |
-| `check_subscriptions` | diária | Expira quem passou da carência (`BILLING_GRACE_DAYS`) |
+| `check_subscriptions` | diária | Desfaz o checkout aberto há mais de 24h sem pagamento (volta ao teste ou ao status anterior, ou `EXPIRED`) e expira quem passou da carência (`BILLING_GRACE_DAYS`) |
 | `scan_gateway_orphans` | diária | Procura no gateway assinaturas e cobranças sem dono na base local |
 | `disconnect_inactive_zernio_accounts` | diária | Desconecta do Zernio as contas de trials expirados há 15 dias ou mais e de inadimplentes há 40 dias ou mais. Só grava com `--apply` |
 | `sync_stripe_billing` | a cada 6 h | Relê na Stripe as assinaturas vinculadas e reespelha status e faturas: cobre webhook perdido |
