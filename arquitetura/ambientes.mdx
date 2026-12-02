@@ -69,7 +69,15 @@ Cole sem aspas, reinicie os serviços e apague os arquivos: `rm jwt.pem jwt_publ
 
 ## Hospedagem
 
-Os três softwares rodam em containers gerenciados pelo **Dokploy**. Cada repo tem o workflow `.github/workflows/docker-ecr.yml`, que no push da `main` constrói a imagem e publica no **Amazon ECR** com as tags `:<sha>` e `:latest`. A `develop` não gera imagem. O mesmo workflow sobe os apps no Dokploy, um repo depois do outro.
+Os três softwares rodam em containers gerenciados pelo **Dokploy**. Cada repo tem o workflow `.github/workflows/docker-ecr.yml`, que no push da `main` constrói a imagem e publica no **Amazon ECR** com as tags `:<sha>` e `:latest`. O mesmo workflow sobe os apps no Dokploy, um repo depois do outro.
+
+A `develop` não gera imagem no ECR: os apps de homologação buildam do GitHub (branch `develop`) no próprio Dokploy. Em cada repo, o `.github/workflows/tests.yml` roda as checagens em todo PR para a `develop`, e o push na `develop` roda as mesmas checagens e, só se passarem, o `.github/workflows/deploy-homolog.yml`, que dispara o deploy dos apps de homologação em ordem e espera cada um terminar (environment `homolog` no GitHub, com `DOKPLOY_URL`, `DOKPLOY_APP_IDS` e o secret `DOKPLOY_API_KEY`). PR nunca faz deploy.
+
+| Repo | Checagens do `tests.yml` |
+|---|---|
+| `backend-miggo` | `python manage.py test app core` em sqlite em memória (`core/settings_ci.py`), sem secret |
+| `frontend-miggo` | `npm ci`, `npm run lint` (informativo, não reprova) e `npm run build` |
+| `miggoai_v2` | `python manage.py test --exclude-tag integracao_servidor` com Postgres do runner, sem secret |
 
 A Plataforma e o MiggoAI usam a mesma imagem para a API e para o worker de fila: a variável `ROLE` (`web` ou `worker`) decide o que o container sobe. Veja [Deploy da Plataforma](/plataforma/deploy), [Deploy do MiggoAI](/miggoai/deploy) e [Build e deploy do Web app](/web/build-e-deploy).
 
@@ -84,7 +92,7 @@ flowchart LR
 ```
 
 1. Toda mudança nasce numa branch a partir da `develop` e entra por pull request.
-2. A `develop` é o que roda em homologação.
+2. A `develop` é o que roda em homologação: cada push nela passa pelos testes e, verde, sobe o homolog pelo `deploy-homolog.yml`.
 3. A release leva para a `main` as mudanças validadas em homologação; o push da `main` gera as imagens.
 4. O deploy em produção atualiza os containers no Dokploy. As releases ficam registradas no [Changelog](/releases).
 

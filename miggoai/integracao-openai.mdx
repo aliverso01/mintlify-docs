@@ -32,6 +32,19 @@ Cada `WorkflowConfig` guarda um modelo de texto e um de imagem para a OpenAI (`t
 - **Imagem no Google:** `image_size='2K'` só vai para modelos `pro-image`; os outros recusam o parâmetro e entregam em 1K. A proporção pedida é aproximada para a mais próxima entre 1:1, 4:5, 3:4, 2:3, 9:16 e 16:9, e a saída é convertida para PNG.
 - **Visão no Google:** na diagramação e nos quadros do grid, a imagem vai sem a grade e as caixas voltam em `box_2d` (`[ymin, xmin, ymax, xmax]`, de 0 a 1000), convertidas para porcentagem.
 - **Teste do painel:** `provedor_texto` e `provedor_imagem` em `variable_overrides` forçam o modelo salvo daquele provedor só naquela execução, sem reserva.
+- **Imagem do post no Gemini:** o Gemini recebe um prompt próprio, como principal ou como reserva (ver [Prompt da imagem para o Gemini](/miggoai/workflows#prompt-da-imagem-para-o-gemini)).
+
+### Provedor por cliente
+
+Para trocar de provedor aos poucos, sem virar a carteira inteira de uma vez, cada cliente pode ter provedor próprio de texto e de imagem (`ClientProviderChoice`). A escolha vale para todos os workflows do cliente e passa na frente do principal do workflow (`WorkflowConfig._principal`). Cliente sem escolha, ou com o campo vazio, segue o principal do workflow. O outro provedor continua de reserva.
+
+O cliente vem do contexto da geração em curso (`apps.custos.services.contexto`), reaberto também nas etapas que rodam em thread. Chamada fora de geração segue o workflow.
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/clients/provedores/` | Lista só os clientes com provedor próprio: `[{client_id, provedor_texto, provedor_imagem}]`. |
+| `GET /api/clients/<id>/provedores/` | Escolha de um cliente; campos vazios quando ele segue o workflow. |
+| `PUT /api/clients/<id>/provedores/` | Grava `provedor_texto` e/ou `provedor_imagem` (`openai`, `google` ou vazio). Campo ausente fica como está; os dois vazios apagam a escolha. Valor inválido dá `400`. Escrita só de superusuário. |
 
 As variáveis estão em [Variáveis do MiggoAI](/miggoai/configuracao#google-vertex-ai).
 

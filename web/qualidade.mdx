@@ -18,6 +18,8 @@ npm run build   # tsc -b (tipos) e vite build
 | `npm run lint` | Regras de hooks (dependência faltando em `useEffect`, hook condicional) e erros do `typescript-eslint`. |
 | `npm run build` | Qualquer erro de tipo em `src/`, porque `tsc -b` roda antes do Vite e o build falha se a tipagem não passar. |
 
+O PR para a `develop` roda os dois no GitHub Actions (`.github/workflows/tests.yml`). Lá o lint é informativo e não reprova o PR; o build reprova. No push da `develop`, o homolog só sobe com eles verdes ([Build e deploy do Web app](/web/build-e-deploy)).
+
 <Warning>
 Lint e build verdes não provam que a tela funciona. Confira no navegador as duas áreas (`/admin` e `/app`, e `/agency` quando a tela é compartilhada), os temas claro e escuro e os estados de carregando, vazio e erro.
 </Warning>

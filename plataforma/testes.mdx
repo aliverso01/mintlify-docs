@@ -85,3 +85,5 @@ python manage.py check
 python manage.py makemigrations --check
 python manage.py test app.<app-tocado> --settings=test_settings
 ```
+
+O PR para a `develop` roda a suíte inteira no GitHub Actions (`.github/workflows/tests.yml`): `python manage.py test app core` com `core.settings_ci`, as settings de produção com sqlite em memória. No push da `develop`, o homolog só sobe com ela verde ([Deploy da Plataforma](/plataforma/deploy)).

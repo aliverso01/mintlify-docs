@@ -98,6 +98,13 @@ erDiagram
         text value
         datetime updated_at
     }
+    ClientProviderChoice {
+        int id PK
+        int client_id "sem FK, id remoto, único"
+        string provedor_texto
+        string provedor_imagem
+        datetime updated_at
+    }
     ClientPostHistory {
         int id PK
         int client_id "sem FK, id remoto"
@@ -123,6 +130,18 @@ Resposta de uma variável de prompt já fornecida para um cliente (override manu
 | `updated_at` | `DateTimeField` | `auto_now=True`. |
 
 **Meta**: `unique_together = ('client_id', 'key')`; `ordering = ['key']`.
+
+### `ClientProviderChoice`
+
+Provedor de IA liberado para um cliente, à parte para texto e para imagem. Vazio = segue o provedor principal do workflow (ver [Provedor por cliente](/miggoai/integracao-openai#provedor-por-cliente)).
+
+| Campo | Tipo | Detalhe |
+|---|---|---|
+| `client_id` | `PositiveIntegerField` | Único. Id do cliente no backend-miggo, sem FK local. |
+| `provedor_texto`, `provedor_imagem` | `CharField(10)` | `openai`, `google` ou vazio (padrão). |
+| `updated_at` | `DateTimeField` | `auto_now=True`. |
+
+**Meta**: `ordering = ['client_id']`.
 
 ### `ClientPostHistory`
 

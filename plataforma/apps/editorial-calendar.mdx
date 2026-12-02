@@ -1,10 +1,10 @@
 ---
 title: "Calendário editorial"
-description: "Grade semanal de pautas do cliente no app editorial_calendar, com a matriz Formato x Estilo e o catálogo fechado de palavras-chave e CTAs."
+description: "Grade semanal de pautas do cliente no app editorial_calendar, com a matriz Formato x Estilo, o catálogo de palavras-chave e CTAs e o CTA personalizado."
 icon: "calendar-days"
 ---
 
-O app `editorial_calendar` guarda a grade semanal de conteúdo de cada cliente: para cada dia e horário, a pauta (`subject`), os formatos, as palavras-chave (estilos) e o tipo de CTA. Estilos e CTAs **não são texto livre**: vêm de um catálogo fechado, e a combinação formato x estilo só vale se existir na matriz `FormatStyleRule`.
+O app `editorial_calendar` guarda a grade semanal de conteúdo de cada cliente: para cada dia e horário, a pauta (`subject`), os formatos, as palavras-chave (estilos) e o tipo de CTA. Estilos **não são texto livre**: vêm de um catálogo fechado, e a combinação formato x estilo só vale se existir na matriz `FormatStyleRule`. O CTA vem do catálogo, de um CTA personalizado (`cta_custom`, texto livre) ou dos dois.
 
 O MiggoAI lê o detalhe de cada entrada para montar o prompt do post, e os `Post` gerados herdam pauta, tags, objetivo, macro-objetivo e CTA da entrada que os originou.
 
@@ -12,10 +12,10 @@ O MiggoAI lê o detalhe de cada entrada para montar o prompt do post, e os `Post
 
 | Model | Papel |
 |---|---|
-| `EditorialCalendar` | Uma entrada (dia) da grade de um cliente: `week_day`, `time`, `subject`, `formats`, `styles`, `ctas`, `objetivo`, `macro_objetivo`, `cta_required`, `active`. `tags` e `cta` são espelhos textuais dos M2M, mantidos pelo próprio model. |
+| `EditorialCalendar` | Uma entrada (dia) da grade de um cliente: `week_day`, `time`, `subject`, `formats`, `styles`, `ctas`, `objetivo`, `macro_objetivo`, `cta_required`, `cta_custom` (até 200 caracteres), `active`. `tags` e `cta` são espelhos textuais, mantidos pelo próprio model: `cta` junta as frases dos `ctas` e o `cta_custom`. |
 | `ContentStyle` | Palavra-chave do catálogo (ex.: `dica-rapida`, `storytelling`, `quiz`). `requires_client_input` marca estilos que dependem de material do cliente, como depoimento. |
 | `CTACategory` / `CTAOption` | Tipo de CTA (compartilhamento, salvamento, comentário, novo seguidor, link na bio, DM/WhatsApp, orçamento) e suas frases prontas. |
-| `FormatStyleRule` | Célula válida da matriz: formato (`stories`, `feed`, `carousel`, `reels`) x estilo, com objetivo específico, macro-objetivo, instrução de formatação, `cta_required` e categoria de CTA sugerida. |
+| `FormatStyleRule` | Célula válida da matriz: formato (`stories`, `feed`, `carousel`, `reels`) x estilo, com objetivo específico, macro-objetivo, instrução de formatação, sugestão de `cta_required` e categoria de CTA sugerida. |
 
 ## Regras de negócio
 
@@ -25,7 +25,9 @@ O MiggoAI lê o detalhe de cada entrada para montar o prompt do post, e os `Post
 2. Estilo que depende de material do cliente não pode ser o único do dia.
 3. Cada estilo precisa ser compatível com ao menos um dos formatos do dia.
 4. Estilos e CTAs inativos são recusados.
-5. CTA é obrigatório só quando alguma regra aplicável marca `cta_required`.
+5. CTA é obrigatório só quando o próprio dia está com `cta_required`. A exigência é cumprida por um CTA do catálogo ou pelo `cta_custom`.
+
+**`cta_required` é escolha da equipe.** A matriz só sugere: o dia fica obrigatório se alguma regra aplicável marcar `cta_required` (`cta_required_da_matriz`). A sugestão entra na criação sem `cta_required` no corpo e, na edição, só quando formatos ou estilos mudam e o corpo não traz `cta_required`. O valor enviado pela equipe vale, e o dia sem exigência salva sem CTA.
 
 Escolher um CTA é escolher o **tipo**: a entrada guarda todas as frases ativas da categoria, e a geração do post varia dentro delas.
 
@@ -33,7 +35,7 @@ Escolher um CTA é escolher o **tipo**: a entrada guarda todas as frases ativas 
 
 **Propagação para os posts.** Editar uma entrada atualiza os `Post` derivados que ainda não foram publicados: pauta, horário, tags, objetivo, macro-objetivo, CTA e formatos sugeridos. A legenda só é trocada se ainda for a sugestão automática; texto editado à mão é preservado.
 
-**Escrita.** Criar aceita um objeto ou uma lista. Atualizar é sempre parcial, mesmo em `PUT`; a matriz só é revalidada quando `formats`, `styles` ou `ctas` vêm no corpo. Escrita exige usuário de gestão ou Api-Key.
+**Escrita.** Criar aceita um objeto ou uma lista. Atualizar é sempre parcial, mesmo em `PUT`; a matriz só é revalidada quando `formats`, `styles`, `ctas`, `cta_custom` ou `cta_required` vêm no corpo. Escrita exige usuário de gestão ou Api-Key.
 
 ## Texto livre para catálogo
 

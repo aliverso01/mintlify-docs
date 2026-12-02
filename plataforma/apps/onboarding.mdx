@@ -17,7 +17,7 @@ Quem consome: o front do cliente (retoma o fluxo por `GET /api/v1/onboarding/sta
 O app não tem `serializers.py`: a sessão é serializada nas views (`_serialize_session`).
 
 <Warning>
-Quando a escolha chega como id de `Plan`, `services.resolve_plan_price` resolve para o preço semestral visível do plano, e não para o mais barato; o id de `PlanPrice` é respeitado como veio. `plan_choice` guarda o **id do `PlanPrice`** e aceita slugs legados (`instagram`, `linkedin`, `both`) só na leitura. Para saber a rede contratada use `services.network_type_for_session(session)`; ler o campo cru como slug devolve o plano errado.
+Quando a escolha chega como id de `Plan`, `services.resolve_plan_price` resolve para o preço anual visível do plano (sem anual, o semestral; sem nenhum dos dois, o primeiro visível), e não para o mais barato; o id de `PlanPrice` é respeitado como veio. `plan_choice` guarda o **id do `PlanPrice`** e aceita slugs legados (`instagram`, `linkedin`, `both`) só na leitura. Para saber a rede contratada use `services.network_type_for_session(session)`; ler o campo cru como slug devolve o plano errado.
 </Warning>
 
 ## Etapas
@@ -87,7 +87,7 @@ A estratégia inicial e o preenchimento automático do briefing são gerados no 
 
 ## Primeiro conteúdo
 
-Nenhum post é produzido neste backend. `ensure_week_cards` cria, a partir do calendário ativo, os `Post` com status `pending` das próximas semanas; o MiggoAI escreve título, legenda e arte e devolve o card como `scheduled`. Se o disparo falhar, o card volta a `pending` (ou fica `processing`, se a geração já começou) e a rodada seguinte do MiggoAI o atende.
+Nenhum post é produzido neste backend. `ensure_week_cards` cria (por `criar_cards_da_semana`, o mesmo serviço da rotina `distribuir_cards`), a partir do calendário ativo, os `Post` com status `pending` dos próximos 14 dias; o MiggoAI escreve título, legenda e arte e devolve o card como `scheduled`. Se o disparo falhar, o card volta a `pending` (ou fica `processing`, se a geração já começou) e a rodada seguinte do MiggoAI o atende.
 
 <Note>
 O handoff do primeiro post usa a API antiga do MiggoAI (`/api/generate/...`) com usuário e senha. Grid, peças de perfil, regeração e "criar agora" usam a v2 (`/api/generations/...`), autenticada por `MIGGOAI_V2_API_KEY` quando configurada.

@@ -39,7 +39,7 @@ O cliente passa pelas etapas de `/api/v1/onboarding/`, na ordem que o Web app co
 
 Cada dia de postagem do calendário vira um `Post` vazio, com status `pending`: é o "card" que a geração vai preencher.
 
-- `POST /api/v1/post/create-posts/` cria os cards das próximas duas semanas a partir das regras ativas do `EditorialCalendar`, sem duplicar o que já existe.
+- A rotina horária `distribuir_cards` cria os cards dos próximos 14 dias de todo cliente ativo com calendário editorial ativo, sem duplicar o que já existe e sem passar do último dia do teste. Um cliente com dado quebrado fica no log e não impede os demais. `POST /api/v1/post/create-posts/` faz o mesmo sob demanda, pela equipe; os dois usam `app/onboarding/services.py::distribuir_cards`.
 - A conclusão do onboarding registra um **pedido de geração**. A rotina `pedir_primeira_geracao` é a rede de segurança: garante o pedido para quem está em teste e ainda não tem conteúdo, e liga `Client.miggoai_workflow_enabled`.
 
 ## 3. Geração no MiggoAI

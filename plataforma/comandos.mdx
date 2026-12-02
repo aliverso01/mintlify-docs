@@ -28,6 +28,7 @@ Todo comando roda com `python manage.py <comando>`. Os que alteram dados em mass
 | `generate_pending_grids` | `--limit N` | Gera o grid das sessões com estilo aprovado e geração pendente |
 | `send_grid_approval_reminders` | — | Cobra no WhatsApp a aprovação do grid pendente |
 | `pedir_primeira_geracao` | `--dry-run`, `--client-id` | Pede ao MiggoAI a primeira geração de quem está em teste sem post gerado |
+| `distribuir_cards` | — | Cria os cards `pending` dos próximos 14 dias a partir do calendário editorial ativo de cada cliente ativo. Idempotente |
 | `reconcile_zernio_posts` | `--minutos N` (padrão 15) | Fecha publicações presas em `sending`/`pending` há pelo menos N minutos, consultando o Zernio. Não marca falha no que não conseguiu confirmar |
 | `analyze_media_library` | `--limit`, `--client-id`, `--force`, `--dry-run`, `--report`, `--workers` | Descreve por IA as imagens da galeria sem descrição (padrão: 50 por execução; `--limit 0` tira o teto) |
 

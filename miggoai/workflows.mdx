@@ -131,7 +131,7 @@ O schema de cards traz `direcao_visual` por card (usada no prompt da imagem) e o
    - **Banco de imagens da Miggo**: se a preferência do cliente tem `use_stock=True`, o pool do banco é **unido ao da galeria** e segue o mesmo funil — `_deve_consultar_banco` é irmã de `_deve_consultar_galeria` e roda depois dela, então o banco só entra quando esta geração já ia usar foto real. Detalhe em [Banco de imagens no funil](#banco-de-imagens-no-funil).
 5. `_resolver_marca` decide logo/assinatura: por padrão consulta a preferência salva no backend-miggo (`get_signature_preference`); `variable_overrides` com `marca_modo`/`assinatura_tipo`/`assinatura_texto` sobrescrevem pontualmente sem persistir. Com logo, a predefinição também diz como ela entra (`logo_placement`): `ai` manda a logo ao modelo, que a desenha; `overlay` deixa o modelo sem ver a logo, pede o espaço livre no prompt e o código a cola depois (ver [Logo colada pelo código](#logo-colada-pelo-código)).
 6. Escolhe a referência de design do post (ver [Referência de design](#referência-de-design-wireframe-e-formato)) e, para cada texto (1 por card), renderiza o prompt `imagem-post` com os blocos do sistema: papel de cada imagem enviada, especificação do wireframe, estilo da peça e paleta da marca.
-7. Gera a imagem (`_gerar`): com alguma imagem de entrada, `openai_service.generate_image` (`images/edits`); sem nenhuma, `openai_service.gerar_arte` (`images/generations`). Nos dois casos em qualidade `high` (`QUALIDADE_IMAGEM_POST`).
+7. Gera a imagem (`_gerar`): com alguma imagem de entrada, `openai_service.generate_image` (`images/edits`); sem nenhuma, `openai_service.gerar_arte` (`images/generations`). Nos dois casos em qualidade `high` (`QUALIDADE_IMAGEM_POST`). O card leva dois prompts, o da OpenAI e o do Gemini (ver [Prompt da imagem para o Gemini](#prompt-da-imagem-para-o-gemini)): cada provedor recebe o seu, seja ele o principal ou a reserva, e `rendered_prompts` registra o do provedor principal.
 8. Confere a arte no [guard](#guard-da-arte) e redimensiona (`redimensionar_para_entrega`) — normalmente um no-op porque o tamanho pedido já é o tamanho final.
 
 **Retorna**: `{prompt_slug: 'imagem-post', prompt_version_used, format_key, formato_motivo, width, height, rendered_prompts, midia_cliente, variacao, guard, images}` — `images` é uma lista de objetos `PIL.Image` (o `runner` salva em disco).
@@ -146,6 +146,16 @@ O schema de cards traz `direcao_visual` por card (usada no prompt da imagem) e o
 - **Referência grande demais:** quando a OpenAI recusa uma URL por tamanho (`file_above_max_size`), cada referência acima de 30 MB é baixada, reduzida para JPEG com lado maior de 2048 px e reenviada embutida, numa segunda tentativa. A acessória que não pôde ser reduzida sai da peça; a principal fica.
 - **Referências conferidas antes da chamada** (`openai_service.referencia_acessivel`): arquivo ausente (404) não é enviado; linha visual com slide ausente é trocada pela próxima. Endereço local/privado que a OpenAI não alcança é baixado e enviado como data URL (só em `DEBUG`; em produção é recusado), com validação de IP a cada redirect e teto de 12 MB.
 - **Erro para a tela é frase nossa** (referência, filtro de segurança ou genérica); o corpo da OpenAI fica só no log.
+
+#### Prompt da imagem para o Gemini
+
+O Gemini não recebe o prompt montado para a OpenAI, porque copiava o guia de diagramação literalmente (bloco cinza na arte, porcentagens escritas na peça, tarja atrás do texto). O prompt dele parte do mesmo template `imagem-post`, com três trocas:
+
+- **Guia como esboço:** o papel das imagens diz que a primeira é um esboço de layout a substituir pelo conteúdo real (`diagramacao.PAPEL_DO_ESBOCO`).
+- **Diagramação em palavras:** a especificação do card sai sem números (`diagramacao.instrucao_do_card(..., em_palavras=True)`), com o trecho de cada bloco entre aspas.
+- **Cores da marca:** o bloco da paleta (`_bloco_da_paleta(paleta, para_o_google=True)`) diz onde cada cor entra e que a letra fica direto sobre o fundo, sem tarja.
+
+O prompt da OpenAI não muda. A correção pedida pelo [guard](#guard-da-arte) é acrescentada aos dois.
 
 #### Logo colada pelo código
 
@@ -190,7 +200,7 @@ Com defeito, a arte é refeita com o defeito descrito no prompt, até `MAX_REGER
 `backend/apps/generations/services/caption_workflow.py`.
 
 - **Guard**: se `format_key in {'story'}`, devolve `{'skipped': True, 'reason': 'Stories não usam legenda (formato efêmero).'}` sem chamar IA.
-- Caso contrário, busca `PromptDefinition` `legenda-post`, monta `legendas_recentes` (até 10 legendas do histórico) e `cta_guard` (obrigatório vs. opcional, conforme `cta_required`/`calendario_cta`), renderiza e chama `openai_service.chat_json` com o contrato `LEGENDA`.
+- Caso contrário, busca `PromptDefinition` `legenda-post`, monta `legendas_recentes` (o `content` dos 10 posts mais recentes do histórico, cortado em 150 caracteres: é onde a Plataforma guarda o texto publicado) e `cta_guard` (obrigatório vs. opcional, conforme `cta_required`/`calendario_cta`), renderiza e chama `openai_service.chat_json` com o contrato `LEGENDA`.
 
 **Tese do post:** o prompt renderizado ganha o bloco `TESE DO POST` com o texto inteiro do título escolhido (não só o rótulo do ângulo). No carrossel, avisa que o último card já fecha com CTA, para a legenda não pedir uma segunda ação diferente. O CTA do calendário só é exigido quando não é o `CTA_PADRAO`.
 
@@ -203,7 +213,7 @@ Com defeito, a arte é refeita com o defeito descrito no prompt, até `MAX_REGER
 `backend/apps/generations/services/hashtags_workflow.py`. Mesma estrutura do de legenda:
 
 - **Guard**: `format_key in {'story'}` → `{'skipped': True, 'reason': 'Stories não usam hashtags (formato efêmero).'}`.
-- Monta `hashtags_recentes` (até 30 hashtags únicas dos últimos 10 posts do histórico), renderiza `hashtags-post`, chama a OpenAI com o contrato `HASHTAGS`.
+- Monta `hashtags_recentes` (até 30 hashtags únicas dos últimos 10 posts do histórico): usa o campo `hashtags` do post quando vem preenchido e, senão, as `#hashtags` do `content` publicado. `tags` do post guarda os estilos do calendário e nunca entra. Renderiza `hashtags-post`, chama a OpenAI com o contrato `HASHTAGS`.
 
 **Retorna**: `{prompt_slug: 'hashtags-post', prompt_version_used, format_key, hashtags, reason}` (ou `skipped`).
 

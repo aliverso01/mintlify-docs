@@ -64,6 +64,8 @@ python manage.py makemigrations --check --dry-run   # nenhuma migration pendente
 python manage.py celery_ping                         # só com Redis e worker no ar
 ```
 
+O PR para a `develop` roda a suíte no GitHub Actions (`.github/workflows/tests.yml`), com Postgres do próprio runner e sem os testes de tag `integracao_servidor`, que precisam de um servidor em `localhost:8000`. No push da `develop`, o homolog só sobe com ela verde ([Deploy do MiggoAI](/miggoai/deploy)).
+
 ## Teste manual de geração
 
 Para ver uma geração de ponta a ponta sem tocar em produção, use o ambiente `TEST` pelo [painel de IA](/web/painel-de-ia) ou pela API (`POST /api/generations/test/complete/`). As imagens de teste ficam em `generations/test/` e podem ser apagadas com `python manage.py cleanup_test_generations`.

@@ -39,6 +39,10 @@ Regras de `notify_admins`:
 - **Deduplicação:** com `dedupe_window_seconds` e `dedupe_key`, quem já recebeu uma notificação do mesmo tipo com `dedupe_key` no `message` dentro da janela não recebe outra. Útil para uploads em lote.
 - Cria em lote (`bulk_create`).
 
+## Novo cliente pagante
+
+O primeiro pagamento confirmado de uma assinatura avisa os admins no sininho com o tipo `new_paying_client` ("Novo cliente pagante") ou, para cliente antigo que voltou a pagar, `reactivated_paying_client` ("Cliente reativado"). A regra, quem dispara e a deduplicação por assinatura estão em [Assinaturas e cobrança](/plataforma/apps/subscription), seção "Aviso de novo cliente pagante".
+
 ## Alerta operacional
 
 `avisar_operacao(titulo, mensagem)` avisa os admins de um problema de operação no sininho (tipo `operational_alert`) **e** por e-mail, porque o sininho depende de alguém abrir o painel. Quem chama é um serviço, por `POST /api/v1/notification/operational-alert/` com `{title, message}`, só com Api-Key. Hoje o MiggoAI usa a rota quando a OpenAI recusa uma geração por falta de crédito (ver [Custos de IA](/miggoai/custos)).

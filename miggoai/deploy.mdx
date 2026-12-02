@@ -34,6 +34,13 @@ Usa as `vars` `DOKPLOY_URL`, `DOKPLOY_APP_IDS` e, opcional, `DOKPLOY_ESPERAR_APP
 
 Para voltar versão: copie a tag do commit anterior no ECR, troque a imagem do serviço web (e do worker) no Dokploy e faça o redeploy.
 
+### Homologação: `tests.yml` e `deploy-homolog.yml`
+
+A `develop` não passa pelo ECR: os apps de homologação buildam do GitHub no Dokploy, com o Autodeploy do Dokploy desligado para não subir duas vezes.
+
+- **`tests.yml`:** em todo PR para a `develop`, roda a suíte do backend (`python manage.py test --noinput --exclude-tag integracao_servidor`, Python 3.13, Postgres 16 do próprio runner e valores fictícios, sem secret). Testes com a tag `integracao_servidor` precisam de um servidor em `localhost:8000` e ficam fora da CI.
+- **`deploy-homolog.yml`:** no push da `develop` (ou à mão, só na `develop`), roda o `tests.yml` e, verde, dispara no environment `homolog` o deploy dos apps de `DOKPLOY_APP_IDS` (o backend antes dos workers), um por vez; erro ou 25 minutos sem terminar interrompem os seguintes. Push novo cancela o anterior.
+
 ## Imagem do backend
 
 `Dockerfile.backend`: `python:3.13-slim`, `libpq5`, `pip install -r backend/requirements.txt` e `playwright install --with-deps chromium` (o Chromium compõe o banner do LinkedIn e as capas de destaque a partir de HTML). Copia `backend/manage.py`, `backend/core` e `backend/apps` para `/app`, expõe `8000` (web) e `5555` (Flower) e usa `ENTRYPOINT ["/app/docker-entrypoint.sh"]`.

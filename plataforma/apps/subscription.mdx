@@ -97,6 +97,16 @@ O checkout reaproveita a assinatura corrente do cliente (normalmente a do teste)
 - **Estornos** — `refunds.aplicar` é a regra única para os dois gateways: nenhum deles muda o status da cobrança quando o dinheiro volta.
 - **Sync manual** — o botão de sincronizar enfileira um `SyncJob` na fila Celery `integracoes` (`tasks.py`), sem retry automático. Limites por `SYNCJOB_TASK_TIME_LIMIT` / `SYNCJOB_TASK_SOFT_TIME_LIMIT`.
 
+## Aviso de novo cliente pagante
+
+`app/subscription/novo_pagante.py` avisa os admins no sininho quando uma assinatura recebe o primeiro pagamento confirmado. O gatilho é a fatura paga, nunca o cadastro, o checkout ou o trial.
+
+- **Primeiro pagamento** (`eh_primeiro_pagamento`): fatura `PAID` com valor maior que zero e nenhuma outra fatura paga de valor maior que zero na mesma assinatura. Fatura de valor zero não conta.
+- **Tipo do aviso:** `reactivated_paying_client` ("Cliente reativado") quando o cliente já teve fatura paga de valor maior que zero em outra assinatura e não tem outra assinatura `ACTIVE` (`eh_reativacao`); senão, `new_paying_client` ("Novo cliente pagante"). Quem paga outra assinatura ativa está trocando de plano por checkout novo e conta como novo pagante. A mensagem traz cliente, plano, periodicidade e valor, com link para `/admin/clients?client_id=<id>`.
+- **Um aviso por assinatura:** a chave de dedupe leva o id da assinatura e vale para os dois tipos. Reenvio do webhook, `PAYMENT_CONFIRMED` seguido de `PAYMENT_RECEIVED` e a corrida entre sync e webhook não repetem o aviso.
+- **Quem chama:** os webhooks da Stripe (antes do retorno de fatura já paga) e do Asaas, `sync_stripe_billing`, `sync_asaas_billing`, o sync manual (`SyncJob`), a releitura de faturas do `check_invoices` e a varredura de órfãs (`scan_gateway_orphans`). As rotinas de sync anotam as faturas que passaram a `PAID` (`NovosPagantesDoSync`) e só avisam ao fim do lote da assinatura, ou da varredura, porque o gateway lista da mais nova para a mais antiga e decidir fatura a fatura tomaria a renovação por primeiro pagamento.
+- **Nunca derruba o pagamento:** `avisar_sem_derrubar` roda o aviso num savepoint; a falha fica no log e o espelhamento da fatura segue.
+
 Regras de reconciliação de fatura: o valor é o `total` da fatura Stripe; `due_date` fica nulo em cobrança automática; `OVERDUE` é preservado enquanto a Stripe reportar `open`; `created_at` recebe a data de criação no gateway.
 
 ## Rotinas agendadas
@@ -137,6 +147,7 @@ Todas em `app/subscription/cron.py`, expostas como management commands e idempot
 | `app/subscription/billing_identity.py`, `gateway_search.py` | Vínculo cliente ↔ gateway e busca por e-mail ou nome. |
 | `app/subscription/fidelity.py` | Permanência mínima e a regra de troca dentro dela. |
 | `app/subscription/checkout_aberto.py` | Checkout aberto e não pago: registro do estado anterior e volta a ele. |
+| `app/subscription/novo_pagante.py` | Aviso de novo cliente pagante e de reativação. |
 | `app/subscription/cron.py`, `management/commands/` | Rotinas agendadas. |
 | `app/subscription/sync_jobs.py`, `tasks.py` | Sync manual em fila. |
 | `app/subscription/anomalies.py` | Classificação de cliente com mais de uma assinatura (cobrança dupla, dois gateways). |

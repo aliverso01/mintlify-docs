@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "MiggoAI (backend)",
-    "version": "2.3.4",
+    "version": "2.3.6",
     "description": "API do serviço de IA da Miggo. Aceita o JWT da Plataforma (RS256) para a gestão Miggo e Api-Key para chamadas entre serviços."
   },
   "paths": {
@@ -93,6 +93,70 @@
           }
         },
         "summary": "Consultar predefinições"
+      }
+    },
+    "/api/clients/{client_id}/provedores/": {
+      "get": {
+        "operationId": "clients_provedores_retrieve_2",
+        "description": "provedor de texto e de imagem de UM cliente. Vazio devolve o cliente ao workflow;\ncampo ausente no `PUT` fica como está. Muda o custo das chamadas: escrita só de superusuário.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Clientes"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Consultar provedor do cliente"
+      },
+      "put": {
+        "operationId": "clients_provedores_update",
+        "description": "provedor de texto e de imagem de UM cliente. Vazio devolve o cliente ao workflow;\ncampo ausente no `PUT` fica como está. Muda o custo das chamadas: escrita só de superusuário.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Clientes"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Definir provedor do cliente"
       }
     },
     "/api/clients/{client_id}/variables/": {
@@ -198,6 +262,29 @@
           }
         },
         "summary": "Remover variável salva do cliente"
+      }
+    },
+    "/api/clients/provedores/": {
+      "get": {
+        "operationId": "clients_provedores_retrieve",
+        "description": "clientes com provedor de IA próprio; quem não aparece segue o workflow.",
+        "tags": [
+          "Clientes"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Listar clientes com provedor próprio"
       }
     },
     "/api/custos/chamadas/": {

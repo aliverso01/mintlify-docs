@@ -74,7 +74,7 @@ As rotinas agendadas continuam sendo management commands chamados pelos Schedule
 - Limites: `ROTINAS_TASK_TIME_LIMIT` (1800 s) e `ROTINAS_TASK_SOFT_TIME_LIMIT` (1700 s).
 - O log do schedule mostra só `[rotina] <nome> enfileirada na fila '<fila>'.`; o resumo da execução vai para o log do worker.
 
-Rotinas cobertas: `notify_trial_ending`, `expire_trials`, `check_invoices`, `check_subscriptions`, `sync_stripe_billing`, `sync_asaas_billing`, `scan_gateway_orphans`, `disconnect_inactive_zernio_accounts`, `reconcile_zernio_posts`, `send_grid_approval_reminders`, `send_marketing_emails`, `generate_pending_grids` e `pedir_primeira_geracao`. `analyze_media_library` e `sync_jira_ticket_status` rodam sempre no processo.
+Rotinas cobertas: `notify_trial_ending`, `expire_trials`, `check_invoices`, `check_subscriptions`, `sync_stripe_billing`, `sync_asaas_billing`, `scan_gateway_orphans`, `disconnect_inactive_zernio_accounts`, `reconcile_zernio_posts`, `send_grid_approval_reminders`, `send_marketing_emails`, `generate_pending_grids`, `distribuir_cards` e `pedir_primeira_geracao`. `analyze_media_library` e `sync_jira_ticket_status` rodam sempre no processo.
 
 ## Worker
 

@@ -5,34 +5,93 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.5`, publicada em 2026-12-01. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.6`, publicada em 2026-12-02. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-12-02" description="v2.3.6">
+
+Consolida o que entrou na `main` dos três repositórios desde a `v2.3.5`: a Plataforma distribui sozinha os cards do calendário, sem depender do n8n; o trial de lead novo nasce no ciclo Anual; a equipe é avisada no sino de cada novo cliente pagante e de cada reativação; o CTA obrigatório passa a ser escolha da equipe, com CTA personalizado; o grid trocado que já nasce aprovado vira referência; a listagem de trials mostra a origem do lead; o histórico de legendas e hashtags do MiggoAI passa a ler o texto publicado; e a `develop` dos três repos ganha testes em PR e deploy do homolog pelo GitHub Actions.
+
+### Migrações de banco de dados
+
+- **`backend-miggo`**:
+  - `app/editorial_calendar`: `0014_editorialcalendar_cta_custom` (MIG-713; `EditorialCalendar.cta_custom`, até 200 caracteres, padrão vazio).
+  - `app/notification`: `0009_alter_notification_notification_type` e `0010_alter_notification_notification_type` (MIG-706; só choices: `new_paying_client` e `reactivated_paying_client`).
+
+### Comandos e rotinas
+
+| Comando | Serviço | Para quê |
+| :--- | :--- | :--- |
+| `distribuir_cards` | `backend-miggo` | Cria os cards `pending` dos próximos 14 dias de todo cliente ativo com calendário editorial ativo; é deles que a rodada do MiggoAI gera. Horária, antes da rodada; coberta por `DISTRIBUIR_CARDS_ASYNC` (fila `leve`) (MIG-528). |
+
+Dependência nova no Web app: `react-colorful` 5.8.2 (MIG-718).
+
+### Contratos de API e integrações
+
+- **Distribuição dos cards (MIG-528):** `POST /api/v1/post/create-posts/` passa a usar o mesmo serviço da rotina (`distribuir_cards`). A resposta não muda.
+- **Trials (MIG-704):** cada linha de `GET /api/v1/client/trials/` ganha `referral` (canal mais o detalhe digitado pelo lead, `null` quando vazio) e `referral_channel`; `?channel=` filtra pelo canal e a resposta traz `channels`. Em `/admin/trials`, coluna Origem e filtro por canal.
+- **Ciclo do trial (MIG-705):** `resolve_plan_price` escolhe o preço anual visível do plano, com o semestral de fallback. O onboarding e `/app/plans` abrem no Anual.
+- **Calendário editorial (MIG-713):** `cta_custom` no corpo e na resposta de `/api/v1/editorial-calendar/`; entra no espelho `cta` junto das frases do catálogo, e o MiggoAI o recebe em `calendario_cta`. `cta_required` enviado pela equipe vale; a matriz só sugere na criação e quando formatos ou estilos mudam sem `cta_required` no corpo. O dia com `cta_required` aceita CTA do catálogo ou personalizado; sem exigência, salva sem CTA.
+- **Aviso de novo pagante (MIG-706):** o primeiro pagamento confirmado de uma assinatura (fatura paga de valor maior que zero) avisa os admins no sino com `new_paying_client` ou, para quem já pagou outra assinatura e não tem outra ativa, `reactivated_paying_client`. Dispara pelos webhooks da Stripe e do Asaas, por `sync_stripe_billing`, `sync_asaas_billing`, pelo sync manual, pelo `check_invoices` e pela varredura de órfãs, com um aviso por assinatura. Ícone e filtro dos dois tipos no histórico de notificações.
+- **Extração do grid (MIG-708):** a regeração concluída e o grid entregue pelo painel de IA, que mantêm a aprovação do grid anterior, agendam a extração das referências quando o grid que chega está aprovado.
+- **Histórico no MiggoAI (MIG-590, MIG-530):** `legendas_recentes` lê o `content` dos posts recentes, e `hashtags_recentes` usa `hashtags` do post ou as `#hashtags` do `content`, nunca `tags` (estilos do calendário).
+- **Quadro de conteúdos (MIG-715, MIG-716):** o filtro de clientes identifica a conta como "Marca — Responsável" e busca por marca, empresa ou responsável; a coluna do dia carrega além dos 20 primeiros cards.
+- **Onboarding (MIG-718):** a etapa de identidade usa um seletor de cores próprio (`ColorPickerField`) no lugar do nativo do navegador.
+- **CI:** nos três repos, `.github/workflows/tests.yml` roda em todo PR para a `develop`, e o push na `develop` sobe o homolog no Dokploy pelo `deploy-homolog.yml`, só com os testes verdes (environment `homolog`: `DOKPLOY_URL`, `DOKPLOY_APP_IDS` e o secret `DOKPLOY_API_KEY`). Na Plataforma, os testes rodam com `core.settings_ci` (sqlite em memória).
+
+### Ao subir
+
+- `migrate` na Plataforma (roda no start do web).
+- Cadastre o schedule horário de `python manage.py distribuir_cards` no Dokploy de cada ambiente, antes da rodada do MiggoAI: sem ele, só a conclusão do onboarding, a primeira geração e o botão da equipe criam cards.
+- Para o homolog: `vars` `DOKPLOY_URL` e `DOKPLOY_APP_IDS` e o secret `DOKPLOY_API_KEY` no environment `homolog` de cada repo, e o Autodeploy do Dokploy desligado nos apps de homologação.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-528** | Backend | Correção | Rotina `distribuir_cards` cria os cards do calendário sem depender do n8n; `create-posts/` usa o mesmo serviço. |
+| **MIG-530** | MiggoAI | Correção | Hashtags recentes vêm do texto publicado, não dos estilos do calendário. |
+| **MIG-590** | MiggoAI | Correção | `legendas_recentes` lê o `content` do post publicado. |
+| **MIG-704** | Backend, Frontend | Feature | Origem do lead na listagem de trials, com filtro por canal. |
+| **MIG-705** | Backend, Frontend | Ajuste | Trial de lead novo nasce no ciclo Anual; Anual como padrão no onboarding e em `/app/plans`. |
+| **MIG-706** | Backend, Frontend | Feature | Aviso no sino de novo cliente pagante e de reativação, pelo webhook e pelo sync com o gateway. |
+| **MIG-708** | Backend | Correção | Grid trocado que já nasce aprovado dispara a extração das referências. |
+| **MIG-713** | Backend, Frontend | Feature | CTA obrigatório por escolha da equipe e CTA personalizado no calendário editorial. |
+| **MIG-715** | Frontend | Ajuste | Quadro de conteúdos identifica a conta como "Marca — Responsável". |
+| **MIG-716** | Frontend | Correção | Coluna do quadro carrega além dos 20 primeiros cards. |
+| **MIG-718** | Frontend | Ajuste | Seletor de cores próprio na etapa de identidade do onboarding. |
+
+</Update>
 
 <Update label="2026-12-01" description="v2.3.5">
 
-Consolida o MIG-720 na `main`: quem já paga pela Stripe troca de plano na mesma assinatura, com a fidelidade recomeçando no plano novo; checkout aberto e não pago é desfeito em 24h, devolvendo a assinatura ao estado de antes; e o painel de IA ganha a escolha do cliente sem sair dele.
+Consolida o MIG-720 na `main`: quem já paga pela Stripe troca de plano na mesma assinatura, com a fidelidade recomeçando no plano novo; checkout aberto e não pago é desfeito em 24h, devolvendo a assinatura ao estado de antes; o painel de IA ganha a escolha do cliente sem sair dele; e o provedor de IA passa a ser liberado cliente a cliente, com prompt da imagem próprio para o Gemini.
 
 ### Migrações de banco de dados
 
 - **`backend-miggo`**:
   - `app/subscription`: `0029_fidelity_start` (MIG-720; `Subscription.fidelity_start`, nulo).
+- **`miggoai-2.0/miggoai_v2`**:
+  - `apps.clients`: `0004_provedor_por_cliente` (MIG-720; model `ClientProviderChoice`).
 
 ### Contratos de API e integrações
 
 - **Troca de plano (MIG-720):** `POST /api/v1/subscription/switch-plan/` (`plan_price_id`; `user_id` só para a gestão) troca o preço da assinatura Stripe existente. Plano mais caro cobra a diferença proporcional na hora (`402` se o cartão recusar, sem trocar); mais barato só fora da fidelidade, valendo na próxima mensalidade; dentro da fidelidade, preço menor ou compromisso que termine antes do atual dá `400` com `fidelity_ends_at`. Mesmo plano com cancelamento agendado só desfaz o cancelamento. Resposta: `message`, `subscription_id`, `plan_price_id` e `charged_now`.
 - **Stripe (MIG-720):** a troca grava `metadata.plan_price_id` na assinatura da Stripe. `checkout.session.async_payment_failed` deixa de marcar a assinatura `UNPAID` e desfaz o checkout.
 - **Web app (MIG-720):** em `/app/plans`, o cliente pagante vê "Trocar para este plano" (ou "Manter este plano", com cancelamento agendado) no lugar do checkout. Erro do checkout mostra o motivo devolvido pela Plataforma.
+- **Provedor por cliente (MIG-720):** no MiggoAI, `GET /api/clients/provedores/` lista os clientes com provedor próprio e `GET`/`PUT /api/clients/<id>/provedores/` lê e grava `provedor_texto` e `provedor_imagem` (`openai`, `google` ou vazio; escrita só de superusuário). A escolha do cliente passa na frente do principal do workflow em todos os workflows dele; sem escolha, vale o principal do workflow, e o outro provedor continua de reserva. No painel de IA, seção "Provedor por cliente" na tela Modelos.
+- **Imagem do post no Gemini (MIG-720):** principal ou reserva, o Gemini recebe um prompt próprio, com o guia de diagramação como esboço a substituir, a diagramação em palavras e o bloco de cores da marca. O prompt da OpenAI não muda.
 
 ### Ao subir
 
-- `migrate` na Plataforma (roda no start do web).
+- `migrate` na Plataforma e no MiggoAI (roda no start do web).
 - A partir do primeiro `check_subscriptions`, checkouts abertos antes da release ficam de fora da volta automática: a marca `checkout_opened_at` só é gravada por checkout aberto depois dela.
 
 ### Cards entregues na release
 
 | Card | Repositórios | Tipo | Resumo técnico |
 | :--- | :--- | :--- | :--- |
-| **MIG-720** | Backend, Frontend | Feature | Troca de plano na mesma assinatura da Stripe para quem já paga, com fidelidade recomeçando na troca; checkout não pago desfeito em 24h ou na falha do pagamento; escolha do cliente dentro do painel de IA (`/admin/miggoai/clients`). |
+| **MIG-720** | Backend, MiggoAI, Frontend | Feature | Troca de plano na mesma assinatura da Stripe para quem já paga, com fidelidade recomeçando na troca; checkout não pago desfeito em 24h ou na falha do pagamento; escolha do cliente dentro do painel de IA (`/admin/miggoai/clients`); provedor de IA por cliente e prompt da imagem próprio para o Gemini. |
 
 </Update>
 

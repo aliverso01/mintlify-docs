@@ -30,7 +30,8 @@ Não reimplemente botão, modal, input, tabela, toast ou skeleton na mão. Use o
 |---|---|
 | `input/InputField`, `Label`, `input/TextArea`, `input/Checkbox`, `input/Radio`, `input/FileInput` | Campos padrão; `InputField` aceita `success`, `error` e `hint`. |
 | `Select`, `MultiSelect` | Seleção com dropdown estilizado. |
-| `ClientSearchSelect`, `ClientMultiSelect` | Escolher cliente(s) com busca no servidor. É o padrão em qualquer tela de gestão que filtra por cliente. |
+| `ClientSearchSelect`, `ClientMultiSelect` | Escolher cliente(s) com busca no servidor. É o padrão em qualquer tela de gestão que filtra por cliente. Com `localOptions` (lista já carregada pela tela), `ClientSearchSelect` busca localmente por marca, empresa ou responsável, sem acento nem caixa, e rotula como "Marca — Responsável" (`utils/clientDisplay.ts::getClientBrandAndNameLabel`); é o filtro de clientes do quadro de conteúdos. |
+| `ColorPickerField` | Escolher uma cor: área de cor com barra de tonalidade (`react-colorful`), sugestões de tons de marca, campo `#HEX` e Aplicar. Igual em Android, iOS e desktop, no lugar do `<input type="color">` nativo. |
 | `date-picker` | Data com flatpickr. |
 | `switch/Switch` | Liga/desliga. |
 | `group-input/PhoneInput` | Telefone com máscara e código de país. |

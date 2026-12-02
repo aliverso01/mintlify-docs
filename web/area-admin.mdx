@@ -54,11 +54,11 @@ As telas exclusivas da equipe ficam em `src/pages/Admin/`.
 
 | Grupo | Telas | O que resolvem |
 |---|---|---|
-| Clientes | `/admin/clients`, `/admin/users`, `/admin/trials` | Carteira (com filtro de suspensos por trial e do workflow MiggoAI), usuários (inclusive de agência) e o funil de trials, com as abas Visão geral e Funil de vendas. |
+| Clientes | `/admin/clients`, `/admin/users`, `/admin/trials` | Carteira (com filtro de suspensos por trial e do workflow MiggoAI), usuários (inclusive de agência) e o funil de trials, com as abas Visão geral e Funil de vendas. A Visão geral mostra a coluna Origem (resposta do lead em "Como ficou sabendo") e filtra por canal (`?channel=`). |
 | Conteúdo | `/admin/content/parados`, `/admin/design-references` | Posts parados na esteira; referências de design, grids de clientes, grids de referência, referências de títulos e copies e o acervo de imagens, uma aba cada. |
 | Relacionamento | `/admin/conversations`, `/admin/message-flows`, `/admin/email-marketing`, `/admin/benefits`, `/admin/support` | WhatsApp (ManyChat), fluxos de mensagem, régua de e-mails do trial, benefícios de parceiros com fila de moderação e o suporte. |
 | Receita | `/admin/billing`, `/admin/plans` | Faturamento num módulo só, com abas na URL (`?aba=`): Visão geral, Faturas, Conciliação e Planos. A Conciliação junta as filas de assinaturas com anomalia, sem vínculo e cobranças órfãs do gateway. |
-| Operação | `/admin/team`, `/admin/logs`, `/admin/notifications` | Time e módulos de cada gestor, log das chamadas a APIs externas e histórico de notificações. |
+| Operação | `/admin/team`, `/admin/logs`, `/admin/notifications` | Time e módulos de cada gestor, log das chamadas a APIs externas e histórico de notificações, que filtra também os avisos de novo cliente pagante (`new_paying_client`, 💰) e de cliente reativado (`reactivated_paying_client`, 🔄). |
 | Agências | `/admin/agencies`, `/admin/agencies/:id` | Cadastro de agências, usuários, vínculo de clientes, domínios próprios e marca. Chamadas em `src/pages/Admin/agenciaApi.ts`, contra `/api/v1/agency/`. |
 | MiggoAI | `/admin/miggoai/*` | Painel de IA. Veja [Painel de IA](/web/painel-de-ia). |
 

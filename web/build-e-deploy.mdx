@@ -70,6 +70,13 @@ Usa as `vars` `DOKPLOY_URL`, `DOKPLOY_APP_IDS` e, opcional, `DOKPLOY_ESPERAR_APP
 
 `PROXY_HOST_TOKEN` **não** é variável de build: é lida pelo `docker-entrypoint.sh` em runtime (env do container no Dokploy) e vai só para a config do Nginx.
 
+### Homologação: `tests.yml` e `deploy-homolog.yml`
+
+A `develop` não passa pelo ECR: o app de homologação builda do GitHub (branch `develop`) no Dokploy.
+
+- **`tests.yml`:** em todo PR para a `develop`, roda `npm ci`, `npm run lint` e `npm run build` (Node 20, `VITE_*` fictícias). O lint é informativo (`continue-on-error`): aparece no log e não reprova o PR. O build reprova.
+- **`deploy-homolog.yml`:** no push da `develop` (ou à mão, só na `develop`), roda o `tests.yml` e, verde, dispara no environment `homolog` o deploy dos apps de `DOKPLOY_APP_IDS`, um por vez; erro ou 30 minutos sem terminar interrompem os seguintes. Push novo cancela o anterior.
+
 ## Configuração do Nginx em tempo de execução
 
 O `docker-entrypoint.sh` resolve o endereço do backend na subida do container:

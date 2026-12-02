@@ -48,7 +48,7 @@ O MiggoAI valida o token só com a chave pública, sem chamar a Plataforma:
 
 ### Escrita restrita a superusuário
 
-Configuração de modelo dos workflows (`PATCH /api/prompts/workflows/<id>/`), preços e cotação manual (`/api/custos/precos/`, `/api/custos/cotacoes/`) usam `apps.common.permissions.SuperusuarioParaEscrever`: leitura para qualquer autenticado, escrita só para superusuário. Com o token da Plataforma vale o claim `is_superuser`; com usuário local, o `is_superuser` do Django. A chave de serviço nunca é superusuário. Sem permissão: `403`.
+Configuração de modelo dos workflows (`PATCH /api/prompts/workflows/<id>/`), provedor por cliente (`PUT /api/clients/<id>/provedores/`), preços e cotação manual (`/api/custos/precos/`, `/api/custos/cotacoes/`) usam `apps.common.permissions.SuperusuarioParaEscrever`: leitura para qualquer autenticado, escrita só para superusuário. Com o token da Plataforma vale o claim `is_superuser`; com usuário local, o `is_superuser` do Django. A chave de serviço nunca é superusuário. Sem permissão: `403`.
 
 ## Chave de serviço (Api-Key)
 

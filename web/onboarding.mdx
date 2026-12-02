@@ -93,7 +93,7 @@ Verificação do WhatsApp por código de 4 dígitos (inputs individuais com auto
 
 <Accordion title="plan — PlanStep.tsx">
 
-A pergunta é sobre **presença digital** (em quais redes o cliente quer estar), não sobre pagamento — os cards não mostram preço nem "7 dias grátis". Dois cards fixos (Instagram / LinkedIn), o cliente marca um ou os dois; a combinação resolve o `Plan`/`PlanPrice` correspondente entre os planos carregados (`onboardingApi.getPlans()` → `GET /subscription/plan/list/`, filtrados aos que têm algum preço `visible`). Entre os preços visíveis do plano, a etapa escolhe o semestral; sem semestral, o primeiro visível.
+A pergunta é sobre **presença digital** (em quais redes o cliente quer estar), não sobre pagamento — os cards não mostram preço nem "7 dias grátis". Dois cards fixos (Instagram / LinkedIn), o cliente marca um ou os dois; a combinação resolve o `Plan`/`PlanPrice` correspondente entre os planos carregados (`onboardingApi.getPlans()` → `GET /subscription/plan/list/`, filtrados aos que têm algum preço `visible`). Entre os preços visíveis do plano, a etapa escolhe o anual; sem anual, o semestral; sem nenhum dos dois, o primeiro visível (mesma ordem de `_CICLOS_PADRAO_DO_TRIAL` no backend).
 
 - Envia: `onboardingApi.setPlan(planPriceId)` → `POST /onboarding/plan/`. Isso já cria o trial no plano resolvido. Se a resposta trouxer `trial_active: false`, mostra erro em vez de avançar (evita terminar o onboarding sem assinatura, o que travaria em "Acesso Restrito").
 
@@ -131,6 +131,7 @@ Tela de espera com polling (3s) em `onboardingApi.getAnalysisStatus()` → `GET 
 Revisão da identidade visual (logo, paleta de cores, tipografia, referências visuais, estilo visual). Ao montar, carrega via `onboardingApi.getReview()` → `GET /onboarding/review/`.
 
 - **Salvar sem avançar:** `onboardingApi.updateReview(data, false, 'identity')` → `PUT /onboarding/review/` com `{ review, advance: false, from_step: 'identity' }`.
+- **Cores:** cada cor da paleta é escolhida no `ColorPickerField` (`src/components/form/ColorPickerField.tsx`), não no seletor nativo do navegador.
 - **Continuar:** exige ao menos uma cor válida (regex hex) antes de `updateReview(data, true, 'identity')`.
 - **Upload de logo:** `onboardingApi.uploadLogo(file)` → `POST /onboarding/logo/` (`FormData`), recarrega a review em seguida.
 - **"Enviar depois" (sem logo):** `onboardingApi.autofillReview(true, true, 'identity')` → `POST /onboarding/review/autofill/` com `{ advance: true, fallback_palette: true, from_step: 'identity' }` — a IA deduz uma paleta provisória para não travar o fluxo; tudo continua editável depois em "Minha Marca".

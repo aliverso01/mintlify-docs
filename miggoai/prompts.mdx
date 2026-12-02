@@ -49,6 +49,8 @@ Fonte: `backend/apps/prompts/data/seed_prompts.json`, aplicado por `python manag
   (`_CHAIN_ONLY_KEYS`, ver [Workflows](/miggoai/workflows)).
 </Note>
 
+`legendas_recentes` e `hashtags_recentes` saem do texto publicado dos posts recentes (o `content` do post na Plataforma). Os estilos do calendário vão só em `calendario_tags`. Regras em `caption_workflow` e `hashtags_workflow` ([Workflows](/miggoai/workflows)).
+
 ## Renderização (`apps/prompts/services/rendering.py`)
 
 Módulo puro (sem I/O, sem chamada a IA), usado tanto pela API de preview quanto pelos workflows reais.

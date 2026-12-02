@@ -600,6 +600,9 @@ RESUMOS_FIXOS = {
     "PUT /api/clients/{client_id}/variables/": "Salvar variáveis do cliente",
     "DELETE /api/clients/{client_id}/variables/{key}/": "Remover variável salva do cliente",
     "GET /api/clients/{client_id}/variables/": "Listar variáveis salvas do cliente",
+    "GET /api/clients/provedores/": "Listar clientes com provedor próprio",
+    "GET /api/clients/{client_id}/provedores/": "Consultar provedor do cliente",
+    "PUT /api/clients/{client_id}/provedores/": "Definir provedor do cliente",
 }
 
 # Docstring de classe base: o drf-spectacular a copia para toda view filha.

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Plataforma Miggo (backend-miggo)",
-    "version": "2.3.5",
+    "version": "2.3.6",
     "description": "API REST da Plataforma Miggo. Autenticação por JWT (Bearer) emitido em /api/v1/account/token/; chamadas entre serviços usam Api-Key."
   },
   "paths": {
@@ -7421,7 +7421,7 @@
     "/api/v1/client/trials/": {
       "get": {
         "operationId": "api_v1_client_trials_retrieve",
-        "description": "Painel de gestão dos trials.\n\nResponde a pergunta que o funil por etapa do onboarding não respondia:\n**quem já está pronto para receber conteúdo?** \"Completo\" é a regra de\nnegócio do card: briefing, cores, estilo, calendário e grid gerado — pular\nlogo, fotos ou conexão de redes não impede o envio.\n\no painel é HISTÓRICO de aquisição, não fila. Quem entrou pela\nesteira de trial e assinou um plano pago continua aqui, com a faixa\n`convertido` — antes desaparecia da tela no instante da conversão, levando\ncom ele a auditoria do onboarding e a taxa de conversão do funil. Quem nunca\nfoi trial (conta criada à mão pela equipe) continua fora\n(`trials.trials_history_queryset`).\n\nQuery params (todos opcionais):\n· `days`         — 7 | 30 | 60 | 90 | all (padrão 30) — data de cadastro\n· `stage`        — novo | incompleto | completo | convertido\n· `subscription` — trial | ativa | expirada | sem_assinatura\n· `search`       — nome, e-mail ou empresa\n\nO funil e o bloco de recuperação são calculados sobre a população INTEIRA,\nnão sobre o recorte filtrado: o número do topo não pode mudar quando alguém\ndigita na busca.",
+        "description": "Painel de gestão dos trials.\n\nResponde a pergunta que o funil por etapa do onboarding não respondia:\n**quem já está pronto para receber conteúdo?** \"Completo\" é a regra de\nnegócio do card: briefing, cores, estilo, calendário e grid gerado — pular\nlogo, fotos ou conexão de redes não impede o envio.\n\no painel é HISTÓRICO de aquisição, não fila. Quem entrou pela\nesteira de trial e assinou um plano pago continua aqui, com a faixa\n`convertido` — antes desaparecia da tela no instante da conversão, levando\ncom ele a auditoria do onboarding e a taxa de conversão do funil. Quem nunca\nfoi trial (conta criada à mão pela equipe) continua fora\n(`trials.trials_history_queryset`).\n\nQuery params (todos opcionais):\n· `days`         — 7 | 30 | 60 | 90 | all (padrão 30) — data de cadastro\n· `stage`        — novo | incompleto | completo | convertido\n· `subscription` — trial | ativa | expirada | sem_assinatura\n· `search`       — nome, e-mail ou empresa\n· `channel`      — canal de origem (`referral_channel`, ex.: Instagram, Outro)\n\nO funil e o bloco de recuperação são calculados sobre a população INTEIRA,\nnão sobre o recorte filtrado: o número do topo não pode mudar quando alguém\ndigita na busca.",
         "tags": [
           "Clientes - Trials"
         ],
@@ -11990,6 +11990,7 @@
     "/api/v1/post/create-posts/": {
       "post": {
         "operationId": "api_v1_post_create_posts_create",
+        "description": "Distribui os cards do calendário sob demanda. A rotina diária\n`distribuir_cards` faz o mesmo sem depender de quem chame.",
         "tags": [
           "Posts"
         ],
@@ -16580,12 +16581,6 @@
         "tags": [
           "Assinaturas"
         ],
-        "responses": {
-          "200": {
-            "description": "No response body"
-          }
-        },
-        "summary": "Trocar plano da assinatura paga",
         "security": [
           {
             "jwtAuth": []
@@ -16593,7 +16588,13 @@
           {
             "apiKeyAuth": []
           }
-        ]
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Trocar plano da assinatura paga"
       }
     },
     "/api/v1/subscription/sync-stripe/": {
@@ -18611,6 +18612,10 @@
           },
           "cta_required": {
             "type": "boolean"
+          },
+          "cta_custom": {
+            "type": "string",
+            "maxLength": 200
           },
           "cta": {
             "readOnly": true
@@ -20678,6 +20683,10 @@
           },
           "cta_required": {
             "type": "boolean"
+          },
+          "cta_custom": {
+            "type": "string",
+            "maxLength": 200
           },
           "cta": {
             "readOnly": true

@@ -39,6 +39,13 @@ Depois do `build`, o job `deploy` publica a imagem nova no Dokploy, só na `main
 
 Usa as `vars` `DOKPLOY_URL`, `DOKPLOY_APP_IDS` e, opcional, `DOKPLOY_ESPERAR_APP_IDS`, e o secret `DOKPLOY_API_KEY`. Sem a URL, a lista de apps ou o secret, o job falha. Entre os repos, a ordem é `backend-miggo`, `frontend-miggo`, MiggoAI.
 
+### Homologação: `tests.yml` e `deploy-homolog.yml`
+
+A `develop` não passa pelo ECR: os apps de homologação buildam do GitHub no Dokploy.
+
+- **`tests.yml`:** em todo PR para a `develop` e em todo push nela, roda `python manage.py test app core --noinput` com Python 3.11, `DJANGO_SETTINGS_MODULE=core.settings_ci` (as settings de produção com sqlite em memória) e valores fictícios nas variáveis, sem secret. As URLs de serviços externos apontam para domínios `.invalid`: chamada não mockada falha em vez de sair.
+- **`deploy-homolog.yml`:** chamado pelo `tests.yml` no push da `develop`, só com os testes verdes (ou à mão, por `workflow_dispatch`, só na `develop`). No environment `homolog`, dispara o deploy dos apps de `DOKPLOY_APP_IDS` (backend e Flower, nessa ordem), um por vez; erro ou 25 minutos sem terminar interrompem os seguintes. Push novo cancela o deploy em andamento.
+
 ## Publicar uma versão
 
 <Steps>
