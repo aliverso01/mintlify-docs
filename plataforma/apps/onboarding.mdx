@@ -17,7 +17,7 @@ Quem consome: o front do cliente (retoma o fluxo por `GET /api/v1/onboarding/sta
 O app não tem `serializers.py`: a sessão é serializada nas views (`_serialize_session`).
 
 <Warning>
-Quando a escolha chega como id de `Plan`, `services.resolve_plan_price` resolve para o preço anual visível do plano (sem anual, o semestral; sem nenhum dos dois, o primeiro visível), e não para o mais barato; o id de `PlanPrice` é respeitado como veio. `plan_choice` guarda o **id do `PlanPrice`** e aceita slugs legados (`instagram`, `linkedin`, `both`) só na leitura. Para saber a rede contratada use `services.network_type_for_session(session)`; ler o campo cru como slug devolve o plano errado.
+`services.resolve_plan_price` usa a escolha só para achar **qual** plano (a rede); o ciclo é sempre o padrão do trial, lido em `PlanPrice.fidelity` (`_CICLOS_PADRAO_DO_TRIAL`): o preço visível de `12_months`, sem ele o de `6_months`, sem nenhum dos dois o visível mais barato. Vale para id de `Plan` e também para id de `PlanPrice`, que só é respeitado como veio quando o plano não tem preço visível. O texto livre de `interval` não entra na escolha. Pelos slugs, `instagram` e `linkedin` excluem o plano combinado e `both` pega o plano com as duas redes no nome. `plan_choice` guarda o **id do `PlanPrice`** e aceita slugs legados (`instagram`, `linkedin`, `both`) só na leitura. Para saber a rede contratada use `services.network_type_for_session(session)`; ler o campo cru como slug devolve o plano errado.
 </Warning>
 
 ## Etapas

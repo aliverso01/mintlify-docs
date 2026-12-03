@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Plataforma Miggo (backend-miggo)",
-    "version": "2.3.6",
+    "version": "2.3.7",
     "description": "API REST da Plataforma Miggo. Autenticação por JWT (Bearer) emitido em /api/v1/account/token/; chamadas entre serviços usam Api-Key."
   },
   "paths": {
@@ -18995,6 +18995,16 @@
           "updated_at"
         ]
       },
+      "FidelityEnum": {
+        "enum": [
+          "none",
+          "3_months",
+          "6_months",
+          "12_months"
+        ],
+        "type": "string",
+        "description": "* `none` - None\n* `3_months` - 3 Months\n* `6_months` - 6 Months\n* `12_months` - 12 Months"
+      },
       "FormatEnum": {
         "enum": [
           "story",
@@ -21211,6 +21221,9 @@
             "type": "string",
             "maxLength": 20
           },
+          "fidelity": {
+            "$ref": "#/components/schemas/FidelityEnum"
+          },
           "payment_gateway": {
             "$ref": "#/components/schemas/PaymentGatewayEnum"
           },
@@ -21788,6 +21801,9 @@
           "interval": {
             "type": "string",
             "maxLength": 20
+          },
+          "fidelity": {
+            "$ref": "#/components/schemas/FidelityEnum"
           },
           "payment_gateway": {
             "$ref": "#/components/schemas/PaymentGatewayEnum"

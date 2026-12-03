@@ -5,8 +5,36 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.6`, publicada em 2026-12-02. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.7`, publicada em 2026-12-03. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-12-03" description="v2.3.7">
+
+Consolida o MIG-724 na `main` do `backend-miggo` e do `frontend-miggo`: o trial do onboarding escolhe o ciclo pelo campo estruturado `PlanPrice.fidelity`, e não mais pelo texto do intervalo, o que faz o plano LinkedIn nascer no Anual como os demais; a escolha de uma rede só deixa de cair no plano combinado; e o formulário de preço do admin ganha o campo de ciclo. O MiggoAI não tem release.
+
+### Migrações de banco de dados
+
+- **`backend-miggo`**:
+  - `app/subscription`: `0030_backfill_planprice_fidelity_anual` (MIG-724; só dados). Preenche `PlanPrice.fidelity` dos preços de plano de cliente ainda em `none` a partir do texto de `interval` (anual ou "12 meses" → `12_months`, semestral ou "6 meses" → `6_months`, trimestral ou "3 meses" → `3_months`). Preço que já tem valor ou cujo texto não indica ciclo fica como está. Sem reverso.
+
+### Contratos de API e integrações
+
+- **Ciclo do preço (MIG-724):** `PlanPriceSerializer` expõe `fidelity` (`none`, `3_months`, `6_months`, `12_months`), para leitura e escrita, em `/api/v1/subscription/plan-price/` (`create/`, `list/`, `retrieve/`, `update/`) e no `price` de cada plano em `GET /api/v1/subscription/plan/list/`. O campo é opcional na escrita (padrão `none`).
+- **Trial do onboarding (MIG-724):** `resolve_plan_price` usa a escolha só para achar o plano e sempre entra no ciclo padrão por `fidelity`: `12_months`, depois `6_months`, depois o visível mais barato. Isso vale também quando chega id de `PlanPrice`, que antes era aceito como veio. Os slugs `instagram` e `linkedin` excluem o plano combinado. A etapa de plano do onboarding escolhe o preço pela mesma regra.
+- **Admin de planos (MIG-724):** em `/admin/plans`, o modal de preço tem o campo "Ciclo (fidelidade)"; trocar o Intervalo preenche o ciclo correspondente (Trimestral → `3_months`, Semestral → `6_months`, Anual → `12_months`).
+
+### Ao subir
+
+- `migrate` na Plataforma (roda no start do web); a `0030` preenche o `fidelity` dos preços existentes.
+- Confira em `/admin/plans` que cada preço visível de plano de cliente tem o ciclo certo: preço sem `12_months` nem `6_months` não é escolhido pelo trial.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-724** | Backend, Frontend | Correção | Trial de LinkedIn e Instagram no ciclo Anual, escolhido por `PlanPrice.fidelity`; campo de ciclo no admin de planos e backfill do campo. |
+
+</Update>
 
 <Update label="2026-12-02" description="v2.3.6">
 

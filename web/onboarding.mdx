@@ -93,7 +93,7 @@ Verificação do WhatsApp por código de 4 dígitos (inputs individuais com auto
 
 <Accordion title="plan — PlanStep.tsx">
 
-A pergunta é sobre **presença digital** (em quais redes o cliente quer estar), não sobre pagamento — os cards não mostram preço nem "7 dias grátis". Dois cards fixos (Instagram / LinkedIn), o cliente marca um ou os dois; a combinação resolve o `Plan`/`PlanPrice` correspondente entre os planos carregados (`onboardingApi.getPlans()` → `GET /subscription/plan/list/`, filtrados aos que têm algum preço `visible`). Entre os preços visíveis do plano, a etapa escolhe o anual; sem anual, o semestral; sem nenhum dos dois, o primeiro visível (mesma ordem de `_CICLOS_PADRAO_DO_TRIAL` no backend).
+A pergunta é sobre **presença digital** (em quais redes o cliente quer estar), não sobre pagamento — os cards não mostram preço nem "7 dias grátis". Dois cards fixos (Instagram / LinkedIn), o cliente marca um ou os dois; a combinação resolve o `Plan`/`PlanPrice` correspondente entre os planos carregados (`onboardingApi.getPlans()` → `GET /subscription/plan/list/`, filtrados aos que têm algum preço `visible`). Entre os preços visíveis do plano, a etapa escolhe pelo `fidelity` (não pelo texto de `interval`): `12_months`; sem ele, `6_months`; sem nenhum dos dois, o primeiro visível (mesma ordem de `_CICLOS_PADRAO_DO_TRIAL` no backend). O backend reaplica a regra ao id recebido, então essa escolha só define o valor do evento `StartTrial` do pixel (`trackFacebookEvent`).
 
 - Envia: `onboardingApi.setPlan(planPriceId)` → `POST /onboarding/plan/`. Isso já cria o trial no plano resolvido. Se a resposta trouxer `trial_active: false`, mostra erro em vez de avançar (evita terminar o onboarding sem assinatura, o que travaria em "Acesso Restrito").
 

@@ -58,6 +58,8 @@ Versões para queryset, sem N+1: `com_direito_de_publicacao(qs)` (usada pela est
 
 `PlanPrice.fidelity` (`none`, `3_months`, `6_months`, `12_months`) define a permanência mínima. Cancelamento pedido dentro dela **não encerra na hora**: `fidelity.data_de_encerramento` calcula o fim do compromisso, a Stripe recebe `cancel_at` e a assinatura local guarda `SubscriptionMeta.cancel_at`. O status vira `CANCELLED` quando a Stripe encerra e o webhook ou o sync leem `canceled`. Cancelamento imediato muda o status na hora.
 
+O mesmo campo escolhe o ciclo do trial do onboarding: `onboarding.services.resolve_plan_price` entra no preço visível de `12_months` do plano e, sem ele, no de `6_months` (veja [Onboarding](/plataforma/apps/onboarding)). `interval` é texto livre, só de exibição. Preço com ciclo novo precisa do `fidelity` certo: `PlanPriceSerializer` expõe o campo para leitura e escrita, e o formulário de preço de `/admin/plans` o preenche.
+
 O fim do compromisso (`fidelity.fim_da_fidelidade`) conta a partir do maior entre `start_date`, o fim do trial e `Subscription.fidelity_start`. O `fidelity_start` fica à parte porque o espelho da Stripe reescreve `start_date` a cada evento.
 
 ### Troca de plano
