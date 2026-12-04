@@ -5,8 +5,37 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.7`, publicada em 2026-12-03. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.8`, publicada em 2026-12-04. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-12-04" description="v2.3.8">
+
+Consolida o MIG-713 e o MIG-718 na `main` dos três repositórios: o CTA obrigatório do calendário editorial deixa de travar o salvamento da equipe e passa só a orientar a geração; a tela do calendário não sobrescreve mais com a matriz o CTA obrigatório escolhido pela equipe; o MiggoAI só põe CTA no texto da arte quando o dia exige e mantém literal o CTA personalizado; e todas as telas do Web app que escolhem cor usam o `ColorPickerField`.
+
+### Migrações de banco de dados
+
+- **`miggoai-2.0/miggoai_v2`**:
+  - `apps.prompts`: `0012_titulo_carrossel_sem_cta_fixo` (MIG-713; só dados). No `titulo-carrossel`, troca o parágrafo "ÚLTIMO CARD:" que pedia ação em todo dia (salvar, compartilhar, link na bio ou direct) pelo texto do seed (versão 5); o resto do prompt, editado ou não no CMS, fica como está. A versão anterior é arquivada como `PromptVersion` e pode ser restaurada no CMS. Prompt cujo último card já não pede ação não muda. Sem reverso.
+
+### Contratos de API e integrações
+
+- **Calendário editorial (MIG-713):** `validate_catalog_selection` não exige mais CTA. Em `/api/v1/editorial-calendar/`, o dia com `cta_required` e sem CTA do catálogo nem `cta_custom` salva e edita sem erro (antes, `400` em `ctas`), também quando a matriz sugere o CTA; `cta_required` continua gravado para a geração.
+- **Tela do calendário (MIG-713):** em `EditorialCalendar/EditorialCalendar`, o dia sem CTA não bloqueia mais o salvamento (o aviso vira uma dica cinza). A sugestão da matriz para `cta_required` deixa de ser aplicada depois que a equipe mexe no checkbox do dia, ou quando o valor salvo já difere do que a matriz sugere para a combinação salva; a marca sobrevive à recarga depois de salvar.
+- **CTA na geração (MIG-713):** o contexto ganha `cta_personalizado`, o `cta_custom` do dia lido em `editorial-calendar/detail/<id>/` (só com `cta_required`). Sem `cta_required`, o texto da arte não leva CTA em nenhum formato e o `calendario_cta` vazio vira `CTA_AUSENTE` (antes `CTA_PADRAO`, "a ação dos CTAs do briefing"). Com `cta_required`, story e último card do carrossel fecham com o CTA; o personalizado sai literal na arte e na legenda, anexado no fim quando a IA o reescreve. Detalhes em [Workflows](/miggoai/workflows).
+- **Seletor de cores (MIG-718):** `ColorPickerField` substitui o `<input type="color">` na marca da agência (`MarcaForm`, `MarcaElementos`), nos benefícios (`BenefitsAdmin` e `CreateBenefitModal`) e no editor do brandkit (`BrandkitEditor`). `Enter` no campo `#HEX` aplica a cor sem enviar o formulário. O `Modal` aninhado (o do seletor dentro de um formulário em modal) é o único a reagir a `Esc` e `Tab`, e fechar o de dentro não destrava a rolagem com o de fora aberto.
+
+### Ao subir
+
+- `migrate` no MiggoAI (roda no start do web); a `0012` ajusta o `titulo-carrossel` já semeado.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-713** | Backend, Frontend, MiggoAI | Correção | CTA obrigatório não trava o salvamento do calendário e não é sobrescrito pela matriz na tela; CTA na arte só quando o dia exige, e CTA personalizado literal. |
+| **MIG-718** | Frontend | Ajuste | `ColorPickerField` em todas as telas que escolhem cor; modal aninhado só reage no de cima. |
+
+</Update>
 
 <Update label="2026-12-03" description="v2.3.7">
 

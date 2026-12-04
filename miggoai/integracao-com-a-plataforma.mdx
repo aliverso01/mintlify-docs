@@ -37,6 +37,7 @@ Nada é sincronizado nem copiado: cada geração busca ao vivo. A exceção é o
 | Paleta da marca | `brandkit/list/?client_id=` | `get_brand_palette` |
 | Banco de imagens elegível | `media/acervo/elegiveis/?client_id=&fadiga=1` | `get_acervo_elegiveis` (token do acervo) |
 | Posts | `post/list/`, `post/detail/<id>/` | `apps.posts.services.list_posts`, `get_post_detail` |
+| Dia do calendário do post | `editorial-calendar/detail/<id>/` | `get_editorial_calendar_detail` (lê `cta_custom`, só quando o post tem `cta_required`) |
 | Formatos e status de post | `post/format/list/`, `post/status/list/` | `get_post_formats`, `get_post_statuses` |
 
 ## O que o MiggoAI escreve

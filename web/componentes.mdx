@@ -15,7 +15,7 @@ Não reimplemente botão, modal, input, tabela, toast ou skeleton na mão. Use o
 | Componente | Import | Use para |
 |---|---|---|
 | `Button` | `ui/button/Button` | Toda ação. Variantes `primary` e `outline`, tamanhos `sm` e `md`. |
-| `Modal` | `ui/modal` (export `Modal`) | Diálogos. Estado com `useModal()`; largura com `max-w-[NNNpx] m-4`. Fecha com `Esc`. |
+| `Modal` | `ui/modal` (export `Modal`) | Diálogos. Estado com `useModal()`; largura com `max-w-[NNNpx] m-4`. Fecha com `Esc`. Com um modal aberto dentro de outro (como o do `ColorPickerField` num formulário em modal), só o de cima reage a `Esc` e prende o `Tab`, e a rolagem da página só volta quando o último fecha. |
 | `useNotification` | `ui/NotificationProvider` | `toast(...)` e `confirm(...)`. Nunca `alert()` ou `window.confirm()`. |
 | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableCell` | `ui/table` | Tabelas, sempre dentro de `<div className="overflow-x-auto">`. `SortableHeader` e `TableExport` ficam na mesma pasta. |
 | `Skeleton`, `SkeletonTable` | `ui/skeleton/Skeleton` | Estado de carregamento (prefira a spinner). |
@@ -31,7 +31,7 @@ Não reimplemente botão, modal, input, tabela, toast ou skeleton na mão. Use o
 | `input/InputField`, `Label`, `input/TextArea`, `input/Checkbox`, `input/Radio`, `input/FileInput` | Campos padrão; `InputField` aceita `success`, `error` e `hint`. |
 | `Select`, `MultiSelect` | Seleção com dropdown estilizado. |
 | `ClientSearchSelect`, `ClientMultiSelect` | Escolher cliente(s) com busca no servidor. É o padrão em qualquer tela de gestão que filtra por cliente. Com `localOptions` (lista já carregada pela tela), `ClientSearchSelect` busca localmente por marca, empresa ou responsável, sem acento nem caixa, e rotula como "Marca — Responsável" (`utils/clientDisplay.ts::getClientBrandAndNameLabel`); é o filtro de clientes do quadro de conteúdos. |
-| `ColorPickerField` | Escolher uma cor: área de cor com barra de tonalidade (`react-colorful`), sugestões de tons de marca, campo `#HEX` e Aplicar. Igual em Android, iOS e desktop, no lugar do `<input type="color">` nativo. |
+| `ColorPickerField` | Escolher uma cor: área de cor com barra de tonalidade (`react-colorful`), sugestões de tons de marca, campo `#HEX` e Aplicar. Igual em Android, iOS e desktop, no lugar do `<input type="color">` nativo, que nenhuma tela usa mais. `hideHexLabel` esconde o código ao lado da amostra; `Enter` no campo `#HEX` aplica a cor sem enviar o `<form>` em volta. |
 | `date-picker` | Data com flatpickr. |
 | `switch/Switch` | Liga/desliga. |
 | `group-input/PhoneInput` | Telefone com máscara e código de país. |

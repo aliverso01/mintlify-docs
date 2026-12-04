@@ -25,9 +25,8 @@ O MiggoAI lê o detalhe de cada entrada para montar o prompt do post, e os `Post
 2. Estilo que depende de material do cliente não pode ser o único do dia.
 3. Cada estilo precisa ser compatível com ao menos um dos formatos do dia.
 4. Estilos e CTAs inativos são recusados.
-5. CTA é obrigatório só quando o próprio dia está com `cta_required`. A exigência é cumprida por um CTA do catálogo ou pelo `cta_custom`.
 
-**`cta_required` é escolha da equipe.** A matriz só sugere: o dia fica obrigatório se alguma regra aplicável marcar `cta_required` (`cta_required_da_matriz`). A sugestão entra na criação sem `cta_required` no corpo e, na edição, só quando formatos ou estilos mudam e o corpo não traz `cta_required`. O valor enviado pela equipe vale, e o dia sem exigência salva sem CTA.
+**`cta_required` é escolha da equipe.** A matriz só sugere: o dia fica obrigatório se alguma regra aplicável marcar `cta_required` (`cta_required_da_matriz`). A sugestão entra na criação sem `cta_required` no corpo e, na edição, só quando formatos ou estilos mudam e o corpo não traz `cta_required`. O valor enviado pela equipe vale. `cta_required` orienta só a geração do post e nunca trava o salvamento: a validação não exige CTA, e o dia com `cta_required` salva sem CTA do catálogo nem `cta_custom`. Na tela do calendário (`EditorialCalendar/EditorialCalendar` no `frontend-miggo`), a sugestão da matriz é reaplicada a cada mudança de formato ou estilo até a equipe mexer no checkbox do dia, ou quando o valor salvo já difere do que a matriz sugere para a combinação salva; nesses casos vale o valor da equipe.
 
 Escolher um CTA é escolher o **tipo**: a entrada guarda todas as frases ativas da categoria, e a geração do post varia dentro delas.
 

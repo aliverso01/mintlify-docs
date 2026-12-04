@@ -75,7 +75,7 @@ Passos internos:
 4. `clients_services.get_client_grid` — grid 3x3 do brandkit.
 5. `_escolher_formato(post_detail)` — resolve `format_key` (`story`/`feed`/`carrossel`/`reel`): usa o `post_format` explícito do card se houver; senão sorteia entre `suggested_formats`; sem nenhum dos dois, cai em `story`.
 
-**Retorna** (chaves principais): `client_id`, `cliente_nome`, `briefing_texto`, `negocio`, `diferenciais`, `publico_alvo`, `posts_recentes` (texto formatado), `calendario_assunto`, `calendario_objetivo`, `calendario_macro_objetivo`, `calendario_tags`, `calendario_cta`, `cta_required`, `grid_url`, `instagram_handle`, `post_format`, `format_key`, `formato_motivo`, e `_raw` (dict com os objetos brutos — removido antes de expor via API).
+**Retorna** (chaves principais): `client_id`, `cliente_nome`, `briefing_texto`, `negocio`, `diferenciais`, `publico_alvo`, `posts_recentes` (texto formatado), `calendario_assunto`, `calendario_objetivo`, `calendario_macro_objetivo`, `calendario_tags`, `calendario_cta`, `cta_required`, `cta_personalizado`, `grid_url`, `instagram_handle`, `post_format`, `format_key`, `formato_motivo`, e `_raw` (dict com os objetos brutos — removido antes de expor via API).
 
 **Briefing por seções.** Só os campos listados em `_BRIEFING_SECOES` entram no `briefing_texto`; campos técnicos/de integração do client-meta (EAV) nunca vazam para o prompt. `_formatar_briefing` monta blocos rotulados, na ordem de prioridade da copy:
 
@@ -92,7 +92,8 @@ Passos internos:
 
 - Dados pessoais (`fullname`, `email`, `nickname`) não entram no prompt.
 - `brand_knowledge` e `extra` vão numa linha só (quebra de linha não forja campo novo); `extra` é truncado em `BRIEFING_EXTRA_MAX_CARACTERES = 600`.
-- `calendario_cta` vazio vira `CTA_PADRAO` ("a ação dos CTAs do briefing"), para o prompt não montar "direcionada ao ,".
+- `calendario_cta` vazio vira `CTA_AUSENTE` ("tema do post (o dia não define CTA)"), para o prompt não montar "direcionada ao ," sem convidar a IA a pôr CTA num dia que não pede.
+- `cta_personalizado` é o `cta_custom` do dia do calendário (`get_editorial_calendar_detail` pelo `calendar_id` do post), lido só quando o post tem `cta_required`: no post, o CTA da equipe chega misturado às frases do catálogo em `cta`. Se o calendário não responde, fica vazio e a geração segue sem a garantia do texto literal.
 
 ### `output_contract.py` — contrato de saída fixo
 
@@ -111,7 +112,7 @@ Ver detalhes em [Prompts](/miggoai/prompts). Define 4 contratos (`TITULO_TEXTO`,
 
 Dois blocos do sistema são acrescentados ao prompt do CMS quando se aplicam:
 
-- **CTA no story** (`_bloco_cta_do_story`): story não tem legenda; com `cta_required`, o texto da arte fecha com o CTA do calendário.
+- **CTA no texto da arte** (`_bloco_cta`): a regra vem do dia, não do prompt do CMS. Sem `cta_required`, nenhum formato leva chamada para ação na arte (`SEM CTA NO TEXTO DA ARTE`; no carrossel, o último card fecha com a conclusão), e `calendario_cta` vai ao prompt como `CTA_AUSENTE`. Com `cta_required`, o story (que não tem legenda) e o último card do carrossel fecham com o CTA; no feed, o CTA fica na legenda. Com `cta_personalizado`, o prompt pede a cópia exata entre aspas, e `_garantir_cta_literal` anexa o texto no fim de cada opção do story ou do último card do carrossel quando a IA o reescreveu (`cta_literal.garantir`).
 - **Estrutura do texto na arte** (`_linha_visual_do_post`): em feed e story, a referência de design que a arte vai seguir é escolhida já aqui. Se ela vai à geração como wireframe, o prompt recebe os blocos de texto da peça, na ordem de leitura, com o papel de cada um e quantos caracteres cabem, para o texto nascer do tamanho deles. A chave da referência sai no resultado (`linha_visual`) e é encadeada para a imagem, que não sorteia outra. Carrossel não recebe o bloco.
 
 **Retorna**: `{prompt_slug, prompt_version_used, format_key, formato_motivo, microangles, selected_microangle, selection_reason, selection_score}`, mais `linha_visual` quando a referência foi escolhida no título.
@@ -200,9 +201,9 @@ Com defeito, a arte é refeita com o defeito descrito no prompt, até `MAX_REGER
 `backend/apps/generations/services/caption_workflow.py`.
 
 - **Guard**: se `format_key in {'story'}`, devolve `{'skipped': True, 'reason': 'Stories não usam legenda (formato efêmero).'}` sem chamar IA.
-- Caso contrário, busca `PromptDefinition` `legenda-post`, monta `legendas_recentes` (o `content` dos 10 posts mais recentes do histórico, cortado em 150 caracteres: é onde a Plataforma guarda o texto publicado) e `cta_guard` (obrigatório vs. opcional, conforme `cta_required`/`calendario_cta`), renderiza e chama `openai_service.chat_json` com o contrato `LEGENDA`.
+- Caso contrário, busca `PromptDefinition` `legenda-post`, monta `legendas_recentes` (o `content` dos 10 posts mais recentes do histórico, cortado em 150 caracteres: é onde a Plataforma guarda o texto publicado) e `cta_guard` (obrigatório vs. opcional, conforme `cta_required`/`calendario_cta`; com `cta_personalizado`, pede a cópia exata do CTA da equipe), renderiza e chama `openai_service.chat_json` com o contrato `LEGENDA`.
 
-**Tese do post:** o prompt renderizado ganha o bloco `TESE DO POST` com o texto inteiro do título escolhido (não só o rótulo do ângulo). No carrossel, avisa que o último card já fecha com CTA, para a legenda não pedir uma segunda ação diferente. O CTA do calendário só é exigido quando não é o `CTA_PADRAO`.
+**Tese do post:** o prompt renderizado ganha o bloco `TESE DO POST` com o texto inteiro do título escolhido (não só o rótulo do ângulo). No carrossel de dia com `cta_required`, avisa que o último card já fecha com CTA, para a legenda não pedir uma segunda ação diferente. O CTA do calendário só é exigido quando não é o `CTA_AUSENTE`. Com `cta_personalizado`, a legenda que não traz o CTA literal o recebe no fim, num parágrafo próprio.
 
 **Retorna**: `{prompt_slug: 'legenda-post', prompt_version_used, format_key, caption, cta_used, reason}` (ou o dict `skipped`).
 
