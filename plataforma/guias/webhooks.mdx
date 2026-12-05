@@ -99,7 +99,7 @@ O WhatsApp chega pelo ManyChat, que chama a Plataforma por *External Request* de
 |---|---|
 | `/webhooks/manychat/` | Registra a mensagem do cliente na `Conversation` e roda as automações |
 | `/webhooks/manychat/dynamic-block/continue/` | URL fixa do Dynamic Block: renderiza o passo atual do flow ou aplica o botão que o cliente tocou |
-| `/webhooks/manychat/post/aprovar/` | Aprovação de post pelas automações de aprovação de conteúdo: `{"post_id": 123, "publish": "approved"}` |
+| `/webhooks/manychat/post/aprovar/` | Aprovação de post pelas automações de aprovação de conteúdo: `{"post_id": 123, "publish": "approved"}` só aprova; `"publish": "publish"` aprova e publica ou agenda pelo Zernio |
 | `/webhooks/manychat/post/corrigir/` | Pedido de ajuste de post pelas mesmas automações: `{"post": 123, "correcao": "..."}` |
 | `/webhooks/manychat/log/` | Registro em Conversas do envio de um fluxo nativo do ManyChat (start, keywords, sequências) |
 

@@ -86,10 +86,13 @@ As automações de aprovação de conteúdo do ManyChat chamam duas rotas, com o
 
 | Rota | Corpo | Regra |
 |---|---|---|
-| `POST /webhooks/manychat/post/aprovar/` | `{"post_id": 123, "publish": "approved"}` | `actions.aprovar_post`: `Post.status` → `approved` |
+| `POST /webhooks/manychat/post/aprovar/` | `{"post_id": 123, "publish": "approved"}` (flow de cliente sem rede social conectada) | `actions.aprovar_post`: `Post.status` → `approved` |
+| `POST /webhooks/manychat/post/aprovar/` | `{"post_id": 123, "publish": "publish"}` (flow de cliente com rede social conectada) | `post.views.publicar_post`, a mesma regra da `PublishPostView`: aprova e publica ou agenda pelo Zernio |
 | `POST /webhooks/manychat/post/corrigir/` | `{"post": 123, "correcao": "texto do cliente"}` | `actions.pedir_ajuste_post`: grava o motivo em `correction_description`, muda para `rejected` e avisa a equipe |
 
-A resposta é `{"ok", "post_id", "status"}`. Post publicado responde `409` com o motivo, e a tentativa entra na conversa como falha. A ação entra na conversa do cliente como mensagem recebida (`services.log_client_action`); a chamada repetida que não muda nada não gera linha nova nem avisa a equipe de novo. Id inválido responde `400`; post inexistente, `404`.
+A resposta é `{"ok", "post_id", "status"}`. Post publicado responde `409` com o motivo, e a tentativa entra na conversa como falha. A ação entra na conversa do cliente como mensagem recebida (`services.log_client_action`); a chamada repetida que não muda nada não gera linha nova nem avisa a equipe de novo. Id inválido ou `publish` fora de `approved` e `publish` responde `400`; post inexistente, `404`.
+
+Com `publish: "publish"`, a resposta é `{"ok", "post_id", "status", "detail"}`, mais `publications` quando a publicação sai, com o código da regra de publicação: `202` publicando, `200` aprovado quando a rede do post não está conectada, ou a recusa (`402` sem assinatura em vigor, `400` sem formato ou sem mídia). Sucesso e falha entram na conversa do cliente (ação `publicar_post`). Post publicado ou peça de campanha responde `409`. Se o post já tem publicação em voo no Zernio, responde `202` sem disparar de novo nem gravar outra linha na conversa.
 
 ### Fluxos nativos
 

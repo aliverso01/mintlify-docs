@@ -17301,7 +17301,7 @@
     "/webhooks/manychat/post/aprovar/": {
       "post": {
         "operationId": "webhooks_manychat_post_aprovar_create",
-        "description": "`POST /webhooks/manychat/post/aprovar/` — body `{\"post_id\": 123, \"publish\": \"approved\"}`.",
+        "description": "`POST /webhooks/manychat/post/aprovar/` — body `{\"post_id\": 123, \"publish\": \"approved\" | \"publish\"}`.\n\nOs dois valores são os dos flows de aprovação do ManyChat:\n- `approved` (flow \"não conectado\"): só aprova;\n- `publish` (flow \"conectado\"): aprova e publica pelo Zernio (`publicar_post`, a mesma regra da PublishPostView).",
         "tags": [
           "Webhooks"
         ],
