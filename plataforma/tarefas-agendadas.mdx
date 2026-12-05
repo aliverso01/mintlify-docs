@@ -30,9 +30,11 @@ icon: "clock"
 | `sync_stripe_billing` | a cada 6 h | Relê na Stripe as assinaturas vinculadas e reespelha status e faturas: cobre webhook perdido |
 | `sync_asaas_billing` | a cada 6 h | O mesmo, no Asaas |
 | `send_marketing_emails` | horária | Dispara as campanhas de e-mail marketing elegíveis |
+| `sincronizar_insights` | diária, de madrugada | Sincroniza pelo Zernio os insights dos posts de todo cliente ativo |
 | `distribuir_cards` | horária | Cria os cards `pending` dos próximos 14 dias de todo cliente ativo com calendário editorial ativo. Sem ela, a rodada do MiggoAI não tem card para gerar |
 | `pedir_primeira_geracao` | a cada 15 min | Pede ao MiggoAI a primeira geração de quem está em teste e ainda não tem post gerado |
 | `analyze_media_library` | a cada 15 min | Descreve por IA as imagens da galeria ainda sem descrição — é isso que torna a foto encontrável pelo MiggoAI |
+| `enviar_posts_agendados` | a cada 5 min | Manda para aprovação no WhatsApp os posts `scheduled` de hoje na hora atual. Rodar de novo na mesma hora não reenvia: o post enviado sai de `scheduled` |
 | `send_grid_approval_reminders` | a cada 5 min | Cobra no WhatsApp a aprovação do grid pendente, respeitando o intervalo entre lembretes e o teto `GRID_APPROVAL_MAX_REMINDERS` |
 | `generate_pending_grids` | a cada 5 min | Gera o grid personalizado das sessões de onboarding com estilo aprovado e geração pendente |
 | `extrair_grids_aprovados --apply --limite 3 --desde <data>` | horária | Rede de segurança da extração do grid aprovado: retoma o grid de quem se cadastrou a partir da data e ainda não tem as referências. Sem `--desde`, a rotina mede o grid de toda a base |

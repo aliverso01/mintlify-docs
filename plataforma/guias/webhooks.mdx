@@ -14,6 +14,8 @@ Os webhooks ficam **fora** de `/api/v1/`, registrados direto em `core/urls.py`. 
 | `POST /webhooks/zernio/account/` | Zernio | Mesmo token do anterior; **sem token ainda é aceito** (com aviso no log) até `ZERNIO_WEBHOOK_STRICT=1` | `ZERNIO_WEBHOOK_TOKEN`, `ZERNIO_WEBHOOK_STRICT` |
 | `POST /webhooks/manychat/` | ManyChat | Token no header `X-Miggo-Token` (ou `Authorization: Bearer`) | `MANYCHAT_WEBHOOK_TOKEN` |
 | `POST /webhooks/manychat/dynamic-block/continue/` | ManyChat | Mesmo token do anterior | `MANYCHAT_WEBHOOK_TOKEN` |
+| `POST /webhooks/manychat/post/aprovar/`, `POST /webhooks/manychat/post/corrigir/` | ManyChat | Mesmo token do anterior | `MANYCHAT_WEBHOOK_TOKEN` |
+| `POST /webhooks/manychat/log/` | ManyChat | Mesmo token do anterior | `MANYCHAT_WEBHOOK_TOKEN` |
 | `POST /api/v1/account/support/jira-webhook/` | Jira | Token no header `X-Miggo-Token` (ou `Authorization: Bearer`) | `JIRA_WEBHOOK_TOKEN` |
 
 Regras comuns a todos os que validam:
@@ -34,7 +36,7 @@ Recebe os eventos de cobrança e espelha assinatura e fatura locais.
 
 | Evento | Efeito |
 |---|---|
-| `checkout.session.completed`, `checkout.session.async_payment_succeeded` | Vincula a assinatura Stripe à local, sincroniza e notifica o cliente. Checkout feito fora do app (sem `client_id` nem `subscription_id` na metadata) de um preço de plano da Miggo cria a conta do cliente pelo e-mail do checkout e envia o acesso por e-mail, uma vez por assinatura |
+| `checkout.session.completed`, `checkout.session.async_payment_succeeded` | Vincula a assinatura Stripe à local, sincroniza e notifica o cliente. Checkout feito fora do app (sem `client_id` nem `subscription_id` na metadata) de um preço de plano da Miggo cria a conta do cliente pelo e-mail do checkout e envia o acesso por e-mail, uma vez por assinatura. Com o consentimento dos termos aceito, grava o aceite com fonte `stripe` ([Termos e aceites](/plataforma/apps/legal)) |
 | `checkout.session.async_payment_failed` | Desfaz o checkout: a assinatura volta ao estado de antes dele (`checkout_aberto.desfazer`) e o cliente é notificado |
 | `customer.subscription.created`, `customer.subscription.updated` | Espelha a assinatura, inclusive a virada de trial para ativa |
 | `customer.subscription.deleted` | Assinatura `CANCELLED` |
@@ -97,10 +99,13 @@ O WhatsApp chega pelo ManyChat, que chama a Plataforma por *External Request* de
 |---|---|
 | `/webhooks/manychat/` | Registra a mensagem do cliente na `Conversation` e roda as automações |
 | `/webhooks/manychat/dynamic-block/continue/` | URL fixa do Dynamic Block: renderiza o passo atual do flow ou aplica o botão que o cliente tocou |
+| `/webhooks/manychat/post/aprovar/` | Aprovação de post pelas automações de aprovação de conteúdo: `{"post_id": 123, "publish": "approved"}` |
+| `/webhooks/manychat/post/corrigir/` | Pedido de ajuste de post pelas mesmas automações: `{"post": 123, "correcao": "..."}` |
+| `/webhooks/manychat/log/` | Registro em Conversas do envio de um fluxo nativo do ManyChat (start, keywords, sequências) |
 
 **Validação.** O ManyChat não assina o payload; o token compartilhado vai no header `X-Miggo-Token` (ou `Authorization: Bearer <token>`) e é comparado com `MANYCHAT_WEBHOOK_TOKEN`.
 
-O Dynamic Block decide o que mostrar pelo `ConversationFlowState`, nunca por parâmetro da URL. Por isso a mesma URL serve a qualquer flow criado na Plataforma. Erro de processamento no `/webhooks/manychat/` responde `200`, porque um `500` faria o ManyChat reenviar em laço. Detalhes do motor de flows em [Conversas de WhatsApp](/plataforma/apps/conversation).
+O Dynamic Block decide o que mostrar pelo `ConversationFlowState`, nunca por parâmetro da URL. Por isso a mesma URL serve a qualquer flow criado na Plataforma. Erro de processamento no `/webhooks/manychat/` responde `200`, porque um `500` faria o ManyChat reenviar em laço. As rotas de post respondem `409` quando o post já foi publicado. A de registro responde `200` mesmo quando não grava (`ignored` para variável não resolvida, `ok: false` para erro), para não travar o fluxo do cliente. Corpos, respostas e o motor de flows em [Conversas de WhatsApp](/plataforma/apps/conversation#rotas-chamadas-pelos-fluxos-do-manychat).
 
 ## Jira
 

@@ -30,6 +30,8 @@ Um refresh legado em `localStorage` (`miggo_refresh_token`) é trocado uma vez p
 
 Endpoints de autenticação (`/account/login/`, `/account/token/`, `/token/refresh/`, `/account/register/`, `/account/google/`) não passam pela renovação nem pelo retry.
 
+**Termos não aceitos.** Quando a Plataforma responde `403` com `code: terms_not_accepted` (usuário logado sem aceite da versão vigente dos termos e da política), o interceptor lê um clone da resposta e dispara um evento que abre a tela de aceite (`TermsGate`). Veja [Aceite dos termos](/web/paginas#aceite-dos-termos).
+
 O refresh vai para `VITE_JWT_REFRESH_URL` (default `/api/v1/account/token/refresh/`).
 
 ## `AuthContext` e `useAuth`

@@ -63,6 +63,10 @@ Cliente em teste grátis não recebe nem cria post com data depois do último di
 
 O flow muda conforme a rede do post estar conectada (`CONTENT_APPROVATION_CONNECTED_FLOW_ID`: a Miggo publica sozinha) ou não (`CONTENT_APPROVATION_FLOW_ID`: o cliente publica manualmente). `ScheduledReview` faz o mesmo numa data futura, pelo cron `send_scheduled_reviews`.
 
+**Posts agendados da hora** (`services.enviar_posts_agendados`, comando `enviar_posts_agendados`). A cada rodada, manda para aprovação os posts `scheduled` de hoje cuja `post_time` está na hora cheia atual (14:00 a 14:59, em 24h, no fuso local). Post com publicação já em voo no Zernio (`sending`, `scheduled` ou `published`, constante `PUBLICACAO_EM_VOO`) fica de fora, porque já foi aprovado. O post enviado vira `sent` e sai da seleção; o que falha continua `scheduled` e volta na próxima rodada da mesma hora.
+
+**Aprovação e ajuste pelo ManyChat.** As automações de aprovação de conteúdo do ManyChat chamam `/webhooks/manychat/post/aprovar/` e `/webhooks/manychat/post/corrigir/`, que aplicam as mesmas regras das ações de flow (`actions.aprovar_post` e `actions.pedir_ajuste_post`). O pedido de ajuste grava o motivo em `correction_description` e muda o post para `rejected`. Post publicado responde `409` e não muda. Detalhes em [Conversas de WhatsApp](/plataforma/apps/conversation#aprovação-e-ajuste-pelo-manychat).
+
 **Primeiro conteúdo do teste** (`services.enviar_primeiro_conteudo_do_trial`). Quando o MiggoAI entrega a geração (`geracao_status` passa a `gerado`) do card de hoje de um cliente em teste, o card vai para aprovação na própria entrega, sem esperar o calendário. Vale uma vez por cliente (`PostMetadata` `primeiro_conteudo_do_trial`) e só se ele ainda não tem card gerado de data anterior. Se o ManyChat recusa, o card fica para o envio normal. As chamadas ao ManyChat têm timeout de 15 s.
 
 ## Publicação no Zernio
@@ -103,10 +107,14 @@ A peça gerada em Produção no painel de IA chega por `POST /api/v1/post/platfo
 
 `zernio.sync_client_insights` pagina o `GET /analytics` do Zernio para cada perfil do cliente, faz upsert de `PostInsights` por `external_post_id` (post publicado fora da Miggo entra com `is_external=True`) e grava o snapshot do dia. O post local é casado por `late_post_id`, id ou URL da plataforma e, por último, pelo conteúdo.
 
+`zernio.sync_clients_insights(clients)` roda a mesma sincronização para vários clientes, sem que o erro de um pare os outros. É usada por `POST post/insights/sync/` sem `client_id` e pelo comando diário `sincronizar_insights`, sobre todo cliente ativo.
+
 ## Comandos
 
 | Comando | Para quê |
 |---|---|
+| `enviar_posts_agendados` | Manda para aprovação no WhatsApp os posts `scheduled` de hoje na hora atual. |
+| `sincronizar_insights` | Sincroniza pelo Zernio os insights de todo cliente ativo. |
 | `reconcile_zernio_posts` | Fecha publicações presas em `sending`/`pending` consultando o Zernio. |
 | `repair_platform_integrations [--apply] [--client <id>]` | Realinha `PlatformIntegration` com as contas conectadas no Zernio. |
 | `backfill_post_status_events [--dry-run]` | Reconstrói o histórico de status a partir do `History`. |
@@ -117,7 +125,7 @@ A peça gerada em Produção no painel de IA chega por `POST /api/v1/post/platfo
 |---|---|
 | `app/post/models.py` | Models do app |
 | `app/post/views.py` | Endpoints de post, publicação, integrações, insights e webhooks antigos |
-| `app/post/services.py` | Envio para aprovação |
+| `app/post/services.py` | Envio para aprovação, primeiro conteúdo do teste e posts agendados da hora |
 | `app/post/status_sync.py` | Confirmação do desfecho no Zernio |
 | `app/post/scheduling.py` | Cancelamento de agendamentos |
 | `app/post/zernio.py` | Cliente do Zernio (analytics e conexões) |

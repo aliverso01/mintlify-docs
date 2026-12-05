@@ -86,6 +86,7 @@ Uso e fluxo dos tokens: [Autenticação](/plataforma/autenticacao).
 | `STRIPE_PROD_API_KEY` | não | vazio | Outro nome para a mesma chave: definida, tem precedência sobre `STRIPE_API_KEY` (as duas diferentes geram um warning no log). Defina só uma |
 | `STRIPE_WEBHOOK_SECRET` | não | vazio | Valida a assinatura de `/webhooks/`. Vazio, o webhook responde `503` |
 | `STRIPE_TRIAL_DAYS` | não | `7` | Dias de teste grátis |
+| `STRIPE_CONSENT_TERMOS` | não | `True` | O checkout da Stripe exige o aceite dos termos (`consent_collection`). Depende da URL dos termos configurada no painel da Stripe; `False` só como emergência, se a Stripe recusar criar a sessão |
 | `BILLING_GRACE_DAYS` | não | `5` | Carência antes de cortar o acesso de quem está em atraso |
 | `ASAAS_SUSPENDE_INADIMPLENTE` | não | `False` | Com `True`, `check_subscriptions` suspende o cliente com fatura do Asaas vencida além da carência; desligada, só avisa a equipe |
 | `ASAAS_API_KEY` | não | vazio | Chave do Asaas |
@@ -136,6 +137,13 @@ Uso e fluxo dos tokens: [Autenticação](/plataforma/autenticacao).
 | `TRIAL_ENDING_FLOW_ID`, `TRIAL_ENDED_FLOW_ID` | não | vazio | Avisos de "teste acabando" e "teste terminou". Vazios, o aviso por WhatsApp não sai |
 | `WHATSAPP_SEND_FLOW_DELAY` | não | `2.0` s | Pausa antes de disparar um flow |
 | `WHATSAPP_FLOW_RETRY_ATTEMPTS`, `WHATSAPP_FLOW_RETRY_BACKOFF` | não | `8` / `10.0` s | Retentativas do disparo de flow |
+| `WELCOME_FLOW_ID` | não | vazio | Flow de boas-vindas com o vídeo, enviado na conclusão do onboarding. Vazio, não envia (só loga) e o grid e o primeiro conteúdo não esperam a janela de 5 minutos |
+| `WELCOME_VIDEO_URL` | não | vídeo padrão no S3 de mídia | URL pública do vídeo, gravada no campo `welcome_video_url` do contato |
+| `MANYCHAT_MARCACAO_ESPERA` | não | `20` s | Espera antes de marcar o contato como cliente no cadastro, no cadastro social e na troca de número |
+| `MANYCHAT_MARCACAO_TENTATIVAS`, `MANYCHAT_MARCACAO_INTERVALO` | não | `5` / `30` s | Tentativas da marcação do contato (`ClientID` e tag `miggo_cadastrado`) e o intervalo entre elas |
+| `CONVERSA_MIDIA_LIMITE_MB` | não | `25` | Tamanho máximo da mídia de conversa copiada para o storage; acima disso fica o link original |
+| `CONVERSA_MIDIA_HOSTS_EXTRA` | não | vazio | CSV de hosts, além dos do ManyChat e do WhatsApp, cujos links viram mídia e são baixados |
+| `CONVERSA_MIDIA_TASK_TIME_LIMIT`, `CONVERSA_MIDIA_TASK_SOFT_TIME_LIMIT` | não | por fluxo | Limites da task `conversation.copiar_midia_conversa` |
 
 ## Onboarding e raspagem
 
@@ -200,10 +208,10 @@ O que não vem do ambiente e só muda no código (`core/settings.py`):
 
 | Item | Valor |
 |---|---|
-| Apps | 17 apps de negócio em `app/`, mais `core` (commands de infraestrutura) — ver [Estrutura](/plataforma/estrutura) |
+| Apps | 18 apps de negócio em `app/`, mais `core` (commands de infraestrutura) — ver [Estrutura](/plataforma/estrutura) |
 | DRF | autenticação `JWTAuthentication`; permissão padrão `HasAPIKeyOrIsAuthenticated`; filtros `DjangoFilterBackend`, `SearchFilter`, `OrderingFilter`; schema `drf_spectacular` |
 | JWT | RS256, access de 30 min, refresh de 7 dias com rotação, audiência `miggo` e `miggoai` |
-| Middleware próprio | `app.history.middleware.CurrentRequestMiddleware`, depois da autenticação, expõe o autor da requisição aos signals de auditoria |
+| Middleware próprio | `app.history.middleware.CurrentRequestMiddleware`, depois da autenticação, expõe o autor da requisição aos signals de auditoria; `app.legal.middleware.AceiteTermosMiddleware`, por último, responde `403 terms_not_accepted` a quem não aceitou os termos vigentes ([Termos e aceites](/plataforma/apps/legal)) |
 | Estáticos | WhiteNoise, `STATIC_ROOT = static/`, coletados no boot do container |
 | Fuso e idioma | `TIME_ZONE='America/Sao_Paulo'`, `USE_TZ=True` (o banco guarda em UTC), `LANGUAGE_CODE='pt-br'` |
 | `CRONJOBS` | só `app.post.cron.send_scheduled_reviews`; as demais rotinas são Schedules do Dokploy ([Tarefas agendadas](/plataforma/tarefas-agendadas)) |

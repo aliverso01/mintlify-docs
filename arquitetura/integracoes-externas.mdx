@@ -14,10 +14,10 @@ As integrações externas são feitas pela **Plataforma** (`backend-miggo`); o *
 
 | Provedor | Para que serve | Onde fica o código | Variáveis |
 | --- | --- | --- | --- |
-| **Stripe** | Cobrança e assinaturas (gateway principal) | `app/subscription/`, webhook em `app/webhooks/views.py` | `STRIPE_API_KEY`, `STRIPE_PROD_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_TRIAL_DAYS` |
+| **Stripe** | Cobrança e assinaturas (gateway principal) | `app/subscription/`, webhook em `app/webhooks/views.py` | `STRIPE_API_KEY`, `STRIPE_PROD_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_TRIAL_DAYS`, `STRIPE_CONSENT_TERMOS` |
 | **Asaas** | Gateway de cobrança alternativo | `app/subscription/asaas_gateway.py` | `ASAAS_API_KEY`, `ASAAS_BASE_URL` |
 | **Zernio** | Publicação nas redes e analytics dos posts | `app/post/zernio.py`, `app/post/status_sync.py`, webhooks em `app/webhooks/views.py` | `LATE_API_KEY`, `ZERNIO_PUBLISH_TIMEOUT`, `ZERNIO_WEBHOOK_TOKEN` |
-| **ManyChat** | Conversas por WhatsApp, aprovação de conteúdo e Dynamic Block | `app/conversation/`, `app/onboarding/cron.py`, `app/onboarding/services.py`, `app/subscription/cron.py` | `MANYCHAT_API_KEY`, `MANYCHAT_WEBHOOK_TOKEN`, `CONTENT_APPROVATION_FLOW_ID`, `CONTENT_APPROVATION_CONNECTED_FLOW_ID`, `DYNAMIC_FLOW_STARTER_FLOW_ID`, `GRID_APPROVAL_FLOW_ID`, `TRIAL_ENDED_FLOW_ID` |
+| **ManyChat** | Conversas por WhatsApp, aprovação e ajuste de conteúdo, Dynamic Block, campos personalizados do contato e registro dos fluxos nativos | `app/conversation/`, `app/onboarding/cron.py`, `app/onboarding/services.py`, `app/onboarding/boas_vindas.py`, `app/post/services.py`, `app/subscription/cron.py` | `MANYCHAT_API_KEY`, `MANYCHAT_WEBHOOK_TOKEN`, `CONTENT_APPROVATION_FLOW_ID`, `CONTENT_APPROVATION_CONNECTED_FLOW_ID`, `DYNAMIC_FLOW_STARTER_FLOW_ID`, `GRID_APPROVAL_FLOW_ID`, `TRIAL_ENDING_FLOW_ID`, `TRIAL_ENDED_FLOW_ID`, `WELCOME_FLOW_ID`, `WELCOME_VIDEO_URL`, `MANYCHAT_MARCACAO_*`, `CONVERSA_MIDIA_*` |
 | **MiggoAI** | Geração de grid, título, imagem, legenda, hashtags e peças de perfil. A Plataforma dispara; o MiggoAI entrega de volta pela API da Plataforma | `app/onboarding/miggoai.py`; flag `miggoai_workflow_enabled` em `app/client` | `MIGGOAI_V2_API_URL`, `MIGGOAI_V2_API_KEY` |
 | **OpenAI** | Modelos de texto e imagem usados pelo MiggoAI; a Plataforma também chama direto no brandkit e no suporte | MiggoAI: `apps/generations/services/openai_service.py`. Plataforma: `app/brandkit/`, `app/account/support_views.py` | `OPENAI_API_KEY` (nos dois) |
 | **Apify** | Coleta do perfil do Instagram no onboarding | `app/client/instagram.py`, `app/onboarding/services.py` | `APIFY_TOKEN` |
@@ -48,6 +48,36 @@ As integrações externas são feitas pela **Plataforma** (`backend-miggo`); o *
     </Note>
 
     O serviço extrai tanto os posts publicados via Zernio (`late`) quanto os publicados diretamente na rede (`external`), e mantém histórico local em `PostInsightsSnapshot`. Veja [Posts](/plataforma/apps/post).
+  </Accordion>
+
+  <Accordion title="ManyChat — WhatsApp">
+    A Plataforma fala com o ManyChat nos dois sentidos.
+
+    **A Plataforma chama o ManyChat** (`https://api.manychat.com/fb/...`, com `MANYCHAT_API_KEY`):
+
+    | Chamada | Para quê |
+    | --- | --- |
+    | `sending/sendFlow`, `sending/sendContent` | Disparar flows (aprovação de post, grid, trial, boas-vindas, código de verificação) e mensagens livres de Conversas |
+    | `subscriber/setCustomField`, `setCustomFieldByName` | Gravar no contato o que o flow lê: post em aprovação, `welcome_video_url`, `trial_termina_em` e `trial_data_fim`, `ClientID`; e a edição dos campos pela tela de Conversas |
+    | `subscriber/getInfo` | Ler os campos personalizados do contato para Conversas |
+    | Tag `miggo_cadastrado` | Marcar o contato de quem já é cliente, para o flow de entrada não oferecer teste grátis |
+
+    **O ManyChat chama a Plataforma** por *External Request*, com o token `X-Miggo-Token` (`MANYCHAT_WEBHOOK_TOKEN`):
+
+    | Rota | Quem chama |
+    | --- | --- |
+    | `/webhooks/manychat/` | Mensagem do cliente |
+    | `/webhooks/manychat/dynamic-block/continue/` | Flow casca do Dynamic Block |
+    | `/webhooks/manychat/post/aprovar/`, `/webhooks/manychat/post/corrigir/` | Automações de aprovação de conteúdo |
+    | `/webhooks/manychat/log/` | Fluxos nativos (start, resposta padrão, keywords, sequências), para aparecerem em Conversas |
+
+    As rotinas `enviar_posts_agendados` (posts da hora para aprovação) e `sincronizar_insights` (insights pelo Zernio) também rodam na Plataforma ([Tarefas agendadas](/plataforma/tarefas-agendadas)).
+
+    <Warning>
+      O ManyChat responde HTTP `200` mesmo quando falha: o veredito é o `status` do corpo. A mídia que ele manda só é baixada de hosts do ManyChat e do WhatsApp (ou de `CONVERSA_MIDIA_HOSTS_EXTRA`), sem seguir redirect.
+    </Warning>
+
+    Regras e contratos em [Conversas de WhatsApp](/plataforma/apps/conversation) e [Webhooks](/plataforma/guias/webhooks).
   </Accordion>
 
   <Accordion title="Apify — coleta do Instagram">

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Plataforma Miggo (backend-miggo)",
-    "version": "2.3.7",
+    "version": "2.3.9",
     "description": "API REST da Plataforma Miggo. Autenticação por JWT (Bearer) emitido em /api/v1/account/token/; chamadas entre serviços usam Api-Key."
   },
   "paths": {
@@ -7259,6 +7259,39 @@
         "summary": "Atualizar etapa do onboarding"
       }
     },
+    "/api/v1/client/onboarding-video-seen/{id}/": {
+      "post": {
+        "operationId": "api_v1_client_onboarding_video_seen_create",
+        "description": "registra que o cliente fechou ou assistiu o vídeo de onboarding do\ndashboard. Idempotente: a primeira marcação é a que fica.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Clientes - Preferências e onboarding"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Marcar vídeo de onboarding como visto"
+      }
+    },
     "/api/v1/client/retrieve/{id}/": {
       "get": {
         "operationId": "api_v1_client_retrieve_retrieve",
@@ -7671,7 +7704,7 @@
     "/api/v1/conversation/{id}/": {
       "get": {
         "operationId": "api_v1_conversation_retrieve",
-        "description": "Dados do contato e da janela de 24h.",
+        "description": "Dados do contato, da janela de 24h e a trilha de status.\nCada campo é opcional e só o que veio é aplicado:\n{\"client_id\": <id> | null} — vínculo manual;\n{\"status\": \"aberta\"|\"fechada\"} — fecha/reabre;\n{\"assignee_id\": <id> | null} — assumir, atribuir, transferir ou tirar o\nresponsável. Só Admin ativo; outro dá 400.\n\nO vínculo automático (telefone, e-mail ou `manychat_id` da integração de\nWhatsApp, `services.resolve_client`) só roda enquanto a conversa está solta;\ndepois de vinculada à mão, o webhook não desfaz. `null` desvincula.\nMandar o status que a conversa já tem não é erro e não gera linha na trilha.",
         "parameters": [
           {
             "in": "path",
@@ -7699,6 +7732,37 @@
           }
         },
         "summary": "Obter conversa"
+      },
+      "patch": {
+        "operationId": "api_v1_conversation_partial_update",
+        "description": "Dados do contato, da janela de 24h e a trilha de status.\nCada campo é opcional e só o que veio é aplicado:\n{\"client_id\": <id> | null} — vínculo manual;\n{\"status\": \"aberta\"|\"fechada\"} — fecha/reabre;\n{\"assignee_id\": <id> | null} — assumir, atribuir, transferir ou tirar o\nresponsável. Só Admin ativo; outro dá 400.\n\nO vínculo automático (telefone, e-mail ou `manychat_id` da integração de\nWhatsApp, `services.resolve_client`) só roda enquanto a conversa está solta;\ndepois de vinculada à mão, o webhook não desfaz. `null` desvincula.\nMandar o status que a conversa já tem não é erro e não gera linha na trilha.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Conversas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Atualizar vínculo, status ou responsável da conversa"
       }
     },
     "/api/v1/conversation/{id}/automation/": {
@@ -7732,6 +7796,70 @@
           }
         },
         "summary": "Disparar automação na conversa"
+      }
+    },
+    "/api/v1/conversation/{id}/custom-fields/": {
+      "get": {
+        "operationId": "api_v1_conversation_custom_fields_retrieve",
+        "description": "{\"field_id\": 123, \"value\": ...}\n\nCampos personalizados do contato no ManyChat: lê do ManyChat\n(`getInfo`) e grava lá (`setCustomField`), respeitando o tipo do campo. Toda\nalteração bem-sucedida entra no histórico (`history`), com quem e quando.\n\nLer é da equipe com o módulo de conversas; editar é só do Admin (a API key\nnão edita: o histórico precisa de uma pessoa em \"quem\").\n\nErro do ManyChat → 502 com a mensagem dele, e nada é gravado (a API responde\nHTTP 200 até em falha; o veredito é o `status` do corpo).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Conversas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Listar campos personalizados do contato"
+      },
+      "patch": {
+        "operationId": "api_v1_conversation_custom_fields_partial_update",
+        "description": "{\"field_id\": 123, \"value\": ...}\n\nCampos personalizados do contato no ManyChat: lê do ManyChat\n(`getInfo`) e grava lá (`setCustomField`), respeitando o tipo do campo. Toda\nalteração bem-sucedida entra no histórico (`history`), com quem e quando.\n\nLer é da equipe com o módulo de conversas; editar é só do Admin (a API key\nnão edita: o histórico precisa de uma pessoa em \"quem\").\n\nErro do ManyChat → 502 com a mensagem dele, e nada é gravado (a API responde\nHTTP 200 até em falha; o veredito é o `status` do corpo).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Conversas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Alterar campo personalizado do contato"
       }
     },
     "/api/v1/conversation/{id}/messages/": {
@@ -7770,7 +7898,7 @@
     "/api/v1/conversation/{id}/posts/": {
       "get": {
         "operationId": "api_v1_conversation_posts_retrieve",
-        "description": "Posts recentes do cliente da conversa, só o necessário para o seletor da\nautomação de aprovação (a listagem completa de posts vive em app.post).",
+        "description": "Posts recentes do cliente da conversa, só o necessário para o seletor da\nautomação de aprovação (a listagem completa de posts vive em app.post).\nSem `status__name__in`, traz só os status que podem ir para o cliente pela\nautomação (`STATUS_ENVIAVEIS`).",
         "parameters": [
           {
             "in": "path",
@@ -7864,6 +7992,29 @@
           }
         },
         "summary": "Enviar mensagem na conversa"
+      }
+    },
+    "/api/v1/conversation/assignees/": {
+      "get": {
+        "operationId": "api_v1_conversation_assignees_retrieve",
+        "description": "Quem pode ser responsável (só Admin ativo).",
+        "tags": [
+          "Conversas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Listar responsáveis possíveis"
       }
     },
     "/api/v1/conversation/automations/": {
@@ -8074,7 +8225,7 @@
     "/api/v1/conversation/list/": {
       "get": {
         "operationId": "api_v1_conversation_list_retrieve",
-        "description": "?search=<nome|telefone|email|manychat_id>&client_id=<id>&unread_only=true\n&since=<iso8601>&page=1&page_size=30\n\n`since` é o modo de polling da lista: devolve apenas as threads atualizadas\ndepois daquele instante (sem paginação), para o front atualizar a barra\nlateral sem recarregar tudo.",
+        "description": "?search=<nome|telefone|email|manychat_id>&client_id=<id>&unread_only=true\n&status=aberta|fechada|todas&assignee=me|none|<id>\n&subscription_status=lead|trial|active|expired|delinquent|unlinked\n&plan=<id>&agency=<id|none>&since=<iso8601>&page=1&page_size=30\n\nOs filtros moram em e combinam entre si (todos em AND). A\nsituação da assinatura sai de `subscription.access`, a mesma\nregra da lista e da ficha de clientes.\n\n`since` é o modo de polling da lista: devolve apenas as threads atualizadas\ndepois daquele instante (sem paginação), para o front atualizar a barra\nlateral sem recarregar tudo.\n\n`status`: sem o parâmetro, a lista mostra as **abertas** — é a\nfila de atendimento. `todas` desliga o filtro. No modo `since` o padrão não\nse aplica: o delta traz toda thread que mudou, com o `status` de cada uma,\npara o front tirar da tela a que acabou de ser fechada. `open_total` é o\ncontador de abertas, global (não respeita busca nem filtro).",
         "tags": [
           "Conversas"
         ],
@@ -9873,6 +10024,211 @@
           }
         },
         "summary": "Listar registros de integração"
+      }
+    },
+    "/api/v1/legal/aceites/": {
+      "post": {
+        "operationId": "api_v1_legal_aceites_create",
+        "description": "Registra o aceite do usuário logado. Recebe documento + versão; o backend confere que é a\nvigente e grava o hash do texto que ele próprio guarda, a hora do servidor, o IP real e o user agent.",
+        "tags": [
+          "Termos e aceites"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarAceite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarAceite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarAceite"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Registrar aceite"
+      }
+    },
+    "/api/v1/legal/aceites/status/": {
+      "get": {
+        "operationId": "api_v1_legal_aceites_status_retrieve",
+        "tags": [
+          "Termos e aceites"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Consultar status do aceite"
+      }
+    },
+    "/api/v1/legal/clientes/{client_id}/aceites/": {
+      "get": {
+        "operationId": "api_v1_legal_clientes_aceites_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Termos e aceites"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Listar aceites do cliente"
+      }
+    },
+    "/api/v1/legal/clientes/{client_id}/aceites/csv/": {
+      "get": {
+        "operationId": "api_v1_legal_clientes_aceites_csv_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Termos e aceites"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Exportar aceites do cliente em CSV"
+      }
+    },
+    "/api/v1/legal/clientes/{client_id}/aceites/pdf/": {
+      "get": {
+        "operationId": "api_v1_legal_clientes_aceites_pdf_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Termos e aceites"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Exportar aceites do cliente em PDF"
+      }
+    },
+    "/api/v1/legal/documentos/": {
+      "get": {
+        "operationId": "api_v1_legal_documentos_list",
+        "description": "Texto vigente dos termos e da política. Público: as páginas /terms e /privacy também leem daqui.",
+        "tags": [
+          "Termos e aceites"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Documento"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Listar documentos vigentes"
       }
     },
     "/api/v1/media/{id}/": {
@@ -16924,6 +17280,60 @@
         ]
       }
     },
+    "/webhooks/manychat/log/": {
+      "post": {
+        "operationId": "webhooks_manychat_log_create",
+        "description": "`POST /webhooks/manychat/log/` — registro de envio de um fluxo nativo do ManyChat.\n\nOs fluxos que rodam só no ManyChat (start, resposta padrão, keywords,\nsequências) chamam esta rota por External Request logo depois de mandar a\nmensagem, para ela aparecer em Conversas. Mesmo token das rotas\n`/webhooks/manychat/post/*` (header `X-Miggo-Token`).\n\nCorpo (JSON):\n\n{\n\"subscriber_id\": \"{{user_id}}\",          # ou \"contact_id\" / \"user_id\"\n\"automation\": \"start\",                    # nome da automação (obrigatório)\n\"flow_ns\": \"content20261204...\",          # opcional\n\"text\": \"Oiê, para se cadastrar...\",      # texto ou nome do template\n\"media_url\": \"https://...\",               # opcional\n\"media_type\": \"image|video|audio|file\"    # opcional\n}\n\nRespostas: 200 `{\"ok\": true, \"message_id\", \"conversation_id\", \"duplicate\"}`;\n200 `{\"ok\": true, \"ignored\": true}` quando a variável do subscriber veio sem\nresolver; 400 sem subscriber, sem automação ou sem conteúdo.",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Registrar envio de fluxo nativo do ManyChat",
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/webhooks/manychat/post/aprovar/": {
+      "post": {
+        "operationId": "webhooks_manychat_post_aprovar_create",
+        "description": "`POST /webhooks/manychat/post/aprovar/` — body `{\"post_id\": 123, \"publish\": \"approved\"}`.",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Aprovar post pelo ManyChat",
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/webhooks/manychat/post/corrigir/": {
+      "post": {
+        "operationId": "webhooks_manychat_post_corrigir_create",
+        "description": "`POST /webhooks/manychat/post/corrigir/` — body `{\"post\": 123, \"correcao\": \"texto do cliente\"}`.",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Pedir ajuste de post pelo ManyChat",
+        "security": [
+          {}
+        ]
+      }
+    },
     "/webhooks/zernio/account/": {
       "post": {
         "operationId": "webhooks_zernio_account_create",
@@ -18092,6 +18502,10 @@
           "has_editorial_calendar": {
             "type": "string",
             "readOnly": true
+          },
+          "subscription_situation": {
+            "type": "string",
+            "readOnly": true
           }
         },
         "required": [
@@ -18112,6 +18526,7 @@
           "name",
           "onboarding",
           "subscription",
+          "subscription_situation",
           "suspenso_por_trial",
           "trial_expires_at",
           "user"
@@ -18487,6 +18902,10 @@
             "type": "string",
             "readOnly": true
           },
+          "formatos": {
+            "type": "string",
+            "readOnly": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -18508,6 +18927,7 @@
           "diagramacao",
           "extraida_do_grid",
           "formato",
+          "formatos",
           "id",
           "image_url",
           "ordem",
@@ -18547,6 +18967,46 @@
         "required": [
           "id"
         ]
+      },
+      "Documento": {
+        "type": "object",
+        "properties": {
+          "documento": {
+            "type": "string"
+          },
+          "versao": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "hash_sha256": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string",
+            "description": "Markdown: é sobre este texto que o hash é calculado."
+          },
+          "html": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "documento",
+          "hash_sha256",
+          "html",
+          "texto",
+          "titulo",
+          "versao"
+        ]
+      },
+      "DocumentoEnum": {
+        "enum": [
+          "termos_de_uso",
+          "politica_de_privacidade"
+        ],
+        "type": "string",
+        "description": "* `termos_de_uso` - termos_de_uso\n* `politica_de_privacidade` - politica_de_privacidade"
       },
       "EditorialCalendar": {
         "type": "object",
@@ -19320,6 +19780,22 @@
         "type": "string",
         "description": "* `PAID` - Paid\n* `UNPAID` - Unpaid\n* `PENDING` - Pending\n* `OVERDUE` - Overdue\n* `CANCELLED` - Cancelled"
       },
+      "ItemAceite": {
+        "type": "object",
+        "properties": {
+          "documento": {
+            "$ref": "#/components/schemas/DocumentoEnum"
+          },
+          "versao": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "documento",
+          "versao"
+        ]
+      },
       "LogoTypeEnum": {
         "enum": [
           "primary",
@@ -19541,6 +20017,15 @@
         ],
         "type": "integer",
         "description": "* `0` - Não iniciado\n* `1` - Conta verificada\n* `2` - Plano escolhido\n* `3` - Redes sociais conectadas\n* `4` - Brandkit enviado\n* `5` - Briefing preenchido (Completo)"
+      },
+      "OrigemEnum": {
+        "enum": [
+          "primeiro_acesso",
+          "checkout",
+          "cadastro"
+        ],
+        "type": "string",
+        "description": "* `primeiro_acesso` - primeiro_acesso\n* `checkout` - checkout\n* `cadastro` - cadastro"
       },
       "OriginEnum": {
         "enum": [
@@ -20420,6 +20905,10 @@
             "readOnly": true
           },
           "has_editorial_calendar": {
+            "type": "string",
+            "readOnly": true
+          },
+          "subscription_situation": {
             "type": "string",
             "readOnly": true
           }
@@ -22363,6 +22852,28 @@
         "type": "string",
         "description": "* `curitiba` - Curitiba\n* `sul` - Sul\n* `sudeste` - Sudeste\n* `nordeste` - Nordeste\n* `norte` - Norte\n* `centro_oeste` - Centro-Oeste\n* `brasil` - Brasil\n* `internacional` - Internacional"
       },
+      "RegistrarAceite": {
+        "type": "object",
+        "properties": {
+          "documentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemAceite"
+            }
+          },
+          "origem": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrigemEnum"
+              }
+            ],
+            "default": "primeiro_acesso"
+          }
+        },
+        "required": [
+          "documentos"
+        ]
+      },
       "RelationshipEnum": {
         "enum": [
           "parceiro_oficial",
@@ -22975,6 +23486,10 @@
     {
       "name": "Posts - Status",
       "description": "Status de post."
+    },
+    {
+      "name": "Termos e aceites",
+      "description": "Versão vigente dos termos de uso e da política de privacidade, registro do aceite e histórico de aceites do cliente."
     },
     {
       "name": "Webhooks",

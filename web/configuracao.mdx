@@ -18,6 +18,8 @@ Tudo que começa com `VITE_` é embutido no bundle e fica **público** no navega
 | `VITE_GOOGLE_CLIENT_ID` | Não | Client ID do login com Google. Sem ele, o botão "Entrar com Google" some. |
 | `VITE_HELP_CENTER_URL` | Não | Link da central de ajuda no menu. Default `https://ajuda.miggomkt.com.br`. |
 | `VITE_CLARITY_PROJECT_ID` | Não | Projeto do Microsoft Clarity. Só carrega em build de produção. |
+| `VITE_ONBOARDING_VIDEO_URL` | Não | Vídeo do popup de onboarding do dashboard. Sem ela, usa o arquivo no S3 de mídia. |
+| `VITE_ONBOARDING_VIDEO_POSTER_URL` | Não | Capa (poster) do mesmo vídeo. Sem ela, usa a capa no S3 de mídia. |
 | `PROXY_HOST_TOKEN` | Não | Lida pelo `vite.config.ts` **sem** o prefixo `VITE_` (não vai para o bundle). O proxy a envia como `X-Miggo-Proxy-Token` junto com `X-Miggo-Host`, para a Plataforma confiar no host de domínio de agência. |
 
 <Tip>

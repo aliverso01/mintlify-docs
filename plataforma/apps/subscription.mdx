@@ -111,13 +111,35 @@ O checkout reaproveita a assinatura corrente do cliente (normalmente a do teste)
 
 Regras de reconciliação de fatura: o valor é o `total` da fatura Stripe; `due_date` fica nulo em cobrança automática; `OVERDUE` é preservado enquanto a Stripe reportar `open`; `created_at` recebe a data de criação no gateway.
 
+### Situação da assinatura
+
+A mesma etiqueta aparece em Conversas, na lista e na ficha de clientes: `anotar_situacao_da_assinatura(qs)` anota `subscription_situation` sem N+1 e `situacao_da_assinatura(client)` responde para um cliente só. Basta uma assinatura casar, nesta ordem de precedência:
+
+| Situação | Regra |
+|---|---|
+| `active` | Tem assinatura `ACTIVE`, sem olhar data. |
+| `trial` | `TRIAL` com `expires_at` no futuro. |
+| `delinquent` | `UNPAID`: cobrança em retentativa, dentro ou fora da carência. |
+| `expired` | `EXPIRED`, `CANCELLED`, `PAUSED` ou `TRIAL` vencido. |
+| `lead` | Sem assinatura, ou só checkout aberto (`PENDING` nunca pago). |
+
+Cliente de agência lê só a `AssinaturaAgencia` da agência, com `fim_periodo` no papel de `expires_at`; a assinatura própria dele é ignorada, como em `pode_publicar`. O plano mostrado ao lado segue a prioridade `ACTIVE`, `TRIAL`, `UNPAID`, `PAUSED`. `validar_situacoes` recusa valor fora da lista.
+
+## Aceite dos termos no checkout
+
+`create_checkout_session` manda `consent_collection.terms_of_service = required` e um texto com os links de `/terms` e `/privacy` do `FRONTEND_URL` (`consentimento_dos_termos()` em `stripe_gateway.py`). O webhook `checkout.session.completed` com o consentimento aceito grava o registro com fonte `stripe`; o checkout da agência faz o mesmo pelo `usuario_id` da metadata. O registro e as regras estão em [Termos e aceites](/plataforma/apps/legal).
+
+<Warning>
+A Stripe recusa criar a sessão sem a URL dos termos configurada no painel da conta (dados públicos da empresa). `STRIPE_CONSENT_TERMOS=False` desliga o consentimento, só como emergência. Links de pagamento criados no painel da Stripe precisam ter a opção de exigir o aceite dos termos ligada link a link.
+</Warning>
+
 ## Rotinas agendadas
 
 Todas em `app/subscription/cron.py`, expostas como management commands e idempotentes. Agendamento: veja [Tarefas agendadas](/plataforma/tarefas-agendadas).
 
 | Comando | O que faz |
 |---|---|
-| `notify_trial_ending` | Avisa trial local em D-3 e D-1 (in-app + flow ManyChat). |
+| `notify_trial_ending` | Avisa trial local em D-3 e D-1 (in-app + flow ManyChat). Antes do `sendFlow`, grava no contato os campos personalizados `trial_termina_em` ("amanhã" ou "em N dias") e `trial_data_fim`, que o template do flow cita; se a gravação falhar, o flow não sai e a falha fica na conversa. |
 | `expire_trials` | Expira trial vencido depois de reconferir na Stripe. Notifica os admins e dispara o flow de fim de teste (`TRIAL_ENDED_FLOW_ID`; vazio = não envia). |
 | `check_invoices` | Marca `OVERDUE` a fatura vencida depois de reler o gateway, e avisa o cliente no máximo a cada 48h. |
 | `check_subscriptions` | Desfaz o checkout aberto há mais de 24h sem pagamento (`expire_unpaid_checkouts`), depois expira `UNPAID` após a carência e `ACTIVE` vencida sem assinatura no gateway. |
@@ -144,7 +166,7 @@ Todas em `app/subscription/cron.py`, expostas como management commands e idempot
 | Caminho | Conteúdo |
 |---|---|
 | `app/subscription/models.py` | Todos os models acima. |
-| `app/subscription/access.py` | `pode_publicar`, `e_pagante_ativo` e versões de queryset. |
+| `app/subscription/access.py` | `pode_publicar`, `e_pagante_ativo`, situação da assinatura e versões de queryset. |
 | `app/subscription/stripe_gateway.py`, `asaas_gateway.py` | Acesso aos gateways e espelhamento. |
 | `app/subscription/billing_identity.py`, `gateway_search.py` | Vínculo cliente ↔ gateway e busca por e-mail ou nome. |
 | `app/subscription/fidelity.py` | Permanência mínima e a regra de troca dentro dela. |

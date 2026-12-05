@@ -100,6 +100,23 @@ O handoff do primeiro post usa a API antiga do MiggoAI (`/api/generate/...`) com
 - O lembrete de aprovação do grid vai a cada `GRID_APPROVAL_REMINDER_INTERVAL_HOURS` (24 por padrão), até `GRID_APPROVAL_MAX_REMINDERS` (3; `0` desliga). Pagantes não recebem. Pedido de ajuste reinicia a régua.
 - Toda chamada externa é auditada em `Integration`, com payload truncado acima de 4.000 caracteres.
 
+### Boas-vindas na conclusão
+
+Na primeira conclusão do onboarding, `boas_vindas.enviar_boas_vindas` grava a URL do vídeo da rotina no campo personalizado `welcome_video_url` do contato e dispara o flow `WELCOME_FLOW_ID`; o envio fica registrado em `OnboardingSession.data['welcome_message']` e na conversa do cliente. Sem `WELCOME_FLOW_ID`, nada é enviado (só log) e nada atrasa. `WELCOME_VIDEO_URL` troca o vídeo; vazia, vale o arquivo padrão no S3 de mídia. Falha nas boas-vindas não derruba a conclusão.
+
+O grid e o primeiro conteúdo que ficarem prontos até 5 minutos depois das boas-vindas não chegam colados nelas: com fila ativa, viram `onboarding.cobrar_grid_apos_boas_vindas(client_id)` e `post.enviar_primeiro_conteudo_apos_boas_vindas(post_id)` com `countdown` até a janela fechar. Sem fila, a entrega sai na hora. As tasks releem o grid e o post, e a guarda da cobrança pendente e a marca de primeiro conteúdo tornam a repetição inócua.
+
+### Contato marcado como cliente
+
+O contato do ManyChat de quem se cadastra recebe o campo `ClientID` e a tag `miggo_cadastrado`, para o flow de entrada não oferecer 7 dias grátis a quem já é cliente. Os pontos de cadastro só agendam (`services.agendar_marcacao_no_manychat`, no `on_commit`), nenhuma requisição chama o ManyChat para isso:
+
+| Onde | Espera inicial |
+|---|---|
+| Cadastro, cadastro social e troca de número | `MANYCHAT_MARCACAO_ESPERA` (20 s): o subscriber recém-criado ainda está sendo provisionado |
+| Criação e verificação da integração de WhatsApp, conclusão do onboarding | nenhuma |
+
+Com `MANYCHAT_ASYNC=1` e fila ativa, vira a task `onboarding.marcar_cliente_manychat(client_id)` na fila `integracoes`; sem isso, uma thread com a mesma cadência. São até `MANYCHAT_MARCACAO_TENTATIVAS` (5) tentativas a cada `MANYCHAT_MARCACAO_INTERVALO` (30 s), idempotentes pelo `UserMeta` `manychat_cadastrado_subscriber`; só a falha da última tentativa entra na conversa. A base que já existia é marcada pelo comando `marcar_clientes_manychat`.
+
 ## Filas
 
 Com `ONBOARDING_ASYNC=1` e a fila ativa, análise, estratégia, primeiro post e grid rodam como tasks Celery na fila `interativo`; o veredito do Instagram (`APIFY_ASYNC=1`) e o reenvio do flow de verificação (`MANYCHAT_ASYNC=1`) vão para `integracoes`. As tasks recebem só ids, sem texto do cliente. Os limites de tempo se ajustam por `ONBOARDING_<ETAPA>_TIME_LIMIT` e `ONBOARDING_<ETAPA>_SOFT_TIME_LIMIT`. Veja [Filas e Celery](/plataforma/filas-e-celery).
@@ -110,6 +127,7 @@ Com `ONBOARDING_ASYNC=1` e a fila ativa, análise, estratégia, primeiro post e 
 |---|---|
 | `generate_pending_grids --limit 20` | Gera os grids pendentes e reconcilia o espelho em `SocialNetworkGrid`. |
 | `send_grid_approval_reminders` | Cobra a aprovação do grid por WhatsApp. |
+| `marcar_clientes_manychat` | Backfill da marcação do contato no ManyChat para quem já é cliente. Só lista sem `--apply`; síncrono, com pausa entre clientes. |
 | `pedir_primeira_geracao` | Rede de segurança: pede a primeira geração para quem está em trial, tem calendário ativo com ao menos um dia ativo, grid com imagem e nenhum conteúdo gerado, e liga o workflow do MiggoAI. Etapa bloqueante pendente não tira o cliente da lista. |
 
 Agendamento em [Tarefas agendadas](/plataforma/tarefas-agendadas).
@@ -126,6 +144,8 @@ Agendamento em [Tarefas agendadas](/plataforma/tarefas-agendadas).
 | `ONBOARDING_IG_MIN_POSTS`, `ONBOARDING_WEBSITE_BUDGET`, `ONBOARDING_ANALYSIS_STALL`, `ONBOARDING_GRID_STALL` | Validação do perfil e guardas de tempo. |
 | `ONBOARDING_GRID_BACKOFF_1..3`, `ONBOARDING_GRID_PAID_MAX` | Retentativa e teto do grid. |
 | `GRID_APPROVAL_REMINDER_INTERVAL_HOURS`, `GRID_APPROVAL_MAX_REMINDERS` | Régua de lembretes. |
+| `WELCOME_FLOW_ID`, `WELCOME_VIDEO_URL` | Boas-vindas com o vídeo na conclusão. |
+| `MANYCHAT_MARCACAO_ESPERA`, `MANYCHAT_MARCACAO_TENTATIVAS`, `MANYCHAT_MARCACAO_INTERVALO` | Marcação do contato como cliente. |
 
 Lista completa em [Variáveis de ambiente da Plataforma](/plataforma/configuracao).
 

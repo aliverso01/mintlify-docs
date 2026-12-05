@@ -40,6 +40,7 @@ O app `brandkit` (na interface, "Minha marca") guarda a identidade visual de cad
 **Referências**
 
 - `DesignReference` de tipo `grid` alimenta a escolha de estilo do [Onboarding na Plataforma](/plataforma/apps/onboarding); as de tipo `post` orientam a arte. A descrição técnica é gerada em segundo plano pelo MiggoAI (`POST /api/generations/referencia/analise/`), com o modelo de texto do workflow de diagramação.
+- A imagem enviada para a análise sai reduzida a JPEG de até 1024 px no lado maior (`views.py::_imagem_para_analise`, transparência vira branco). O post recriado do grid chega em PNG de 2048 px, e em base64 passava do limite de corpo do MiggoAI.
 - Referência com dono (`client`) só vale para ele; a listagem com `client_id` devolve as globais e as daquele cliente, e a chamada de serviço sem `client_id` só recebe as globais.
 - A listagem (`design-reference/list/`) devolve o `formato` de cada referência de post e filtra por `reference_type`, `formato`, `origem` (`globais`, `grid`), `dono_id`, `tom_fundo` (`claro`, `escuro`, `sem_tom`) e `diagramacao` (`aprovada`, `reprovada`, `pendente`, `erro`). Valor fora da lista responde `400`.
 
@@ -49,8 +50,9 @@ O app `brandkit` (na interface, "Minha marca") guarda a identidade visual de cad
 - Do body a Plataforma desenha dois wireframes em tons de cinza, com e sem o bloco de corpo. São eles que vão ao modelo de imagem, no lugar do print da referência.
 - O `estado` do body é o parecer do juiz do MiggoAI (`aprovado` ou `reprovado`). A equipe pode decidir por cima em `design-reference/diagramacao/<id>/revisao/`; refazer a extração (`design-reference/diagramacao/<id>/`) zera a revisão.
 - **Só a referência com diagramação aprovada entra no sorteio da geração.** Sem diagramação, com erro ou reprovada, ela fica fora até ser refeita ou aprovada pela equipe.
+- **A referência do cliente serve a todos os formatos.** Para a referência de post com dono e diagramação válida, a listagem traz `formatos`: `{feed, story}`, cada um com o body adaptado à proporção (`adaptar_body`; fundo, foto e forma esticam, texto, selo e ícones mantêm a altura real com o mesmo centro) e as URLs dos dois wireframes. Na proporção da própria referência valem os arquivos de sempre; nas outras, o wireframe é desenhado na hora em `GET /api/v1/brandkit/design-reference/wireframe/<token>.png`, rota sem login para o modelo de imagem baixar, com token assinado que só sai na listagem (token adulterado responde `404`). A referência global continua presa ao próprio formato. O MiggoAI escolhe a versão pelo formato do card (ver [Workflows](/miggoai/workflows)).
 - `formato` (`diagramacao.formato`): `carrossel` para o slide de um link com mais de um slide (`par_id`); senão `story` quando a peça é em pé (largura/altura abaixo de `PROPORCAO_MAXIMA_DO_VERTICAL`) e `feed` nos demais casos. `None` para grid e para o post ainda sem diagramação.
-- Falha do MiggoAI não levanta erro: a referência fica com `{"erro": ...}` e é retomada pelo comando `extrair_diagramacao_referencias`.
+- Falha do MiggoAI não levanta erro: a referência fica com `{"erro": ...}` e é retomada pelo comando `extrair_diagramacao_referencias`. O comando `reprocessar_referencias --desde AAAA-MM-DD` retoma as referências de post criadas desde a data que ficaram sem análise (analisa e diagrama) ou sem diagramação (só diagrama), uma por vez e no próprio processo; sem `--apply`, só lista.
 - A equipe remove elementos da diagramação, menos o título (`design-reference/diagramacao/<id>/remove-items/`), inclusive em diagramação já aprovada. O que saiu fica em `diagramacao.edicao` (`removidos`, `por`, `em`) e os wireframes são redesenhados sem ele; a geração cria livre naquele espaço.
 
 **Referências extraídas do grid do cliente** (`grid_extraction.py`)

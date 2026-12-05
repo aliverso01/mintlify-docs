@@ -5,8 +5,86 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.8`, publicada em 2026-12-04. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.9`, publicada em 2026-12-05. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-12-05" description="v2.3.9">
+
+Release de mensageria na `main` dos três repositórios. Conversas vira fila de atendimento, com status aberta/fechada, responsável, filtros por situação da assinatura, plano e agência, vínculo manual, mídia, horário de Brasília e os campos personalizados do contato no ManyChat. O envio dos posts agendados para aprovação e a sincronização de insights passam a ser rotinas da Plataforma, e as automações de aprovação do ManyChat chamam a Plataforma direto. O app exige o aceite dos termos de uso e da política de privacidade, com registro imutável. Quem conclui o onboarding recebe as boas-vindas com o vídeo no WhatsApp e vê o vídeo no primeiro acesso ao dashboard. As referências do grid voltam a ser analisadas e diagramadas e passam a servir a todos os formatos.
+
+### Migrações de banco de dados
+
+- **`backend-miggo`**:
+  - `app/client`: `0031_client_onboarding_video_seen_at` (MIG-717; `Client.onboarding_video_seen_at`, nulo). Marca como já visto todo cliente existente, menos quem está no meio do onboarding (sessão aberta, sem `done` e sem `completed_at`). Sem reverso dos dados.
+  - `app/conversation`: `0010_mig729_midia_das_mensagens` (MIG-729; `Message.media_name`, `media_mime` e `media_original_url`).
+  - `app/conversation`: `0011_conversation_status` (MIG-737; `Conversation.status`, padrão `fechada`, `status_changed_at`, `status_changed_by` e o model `ConversationEvent`). Abre as conversas cuja última mensagem do cliente não teve resposta da equipe, sem linha na trilha.
+  - `app/conversation`: `0012_conversation_assignee` (MIG-738; `Conversation.assignee` e `assigned_at`, `ConversationEvent.assignee`, choices `assignment` e origem `resposta`).
+  - `app/conversation`: `0013_mig740_evento_campo_personalizado` (MIG-740; só choices: `custom_field` em `ConversationEvent.kind`).
+  - `app/legal` (app novo): `0001_initial` (MIG-731; model `AceiteTermo`) e `0002_aceite_imutavel_no_banco` (trigger no Postgres que recusa `UPDATE` e `DELETE` em `legal_aceitetermo`). Nenhuma migração marca aceite para quem já é cliente: todos caem na tela de aceite no próximo acesso.
+
+### Comandos e rotinas
+
+| Comando | Serviço | Para quê |
+| :--- | :--- | :--- |
+| `enviar_posts_agendados` | `backend-miggo` | A cada 5 minutos. Manda para aprovação no WhatsApp os posts `scheduled` de hoje na hora atual (hora cheia, em 24h), fora os que já têm publicação em voo no Zernio. Coberta por `ENVIAR_POSTS_AGENDADOS_ASYNC` (fila `integracoes`) (MIG-729). |
+| `sincronizar_insights` | `backend-miggo` | Diária, de madrugada. Sincroniza pelo Zernio os insights de todo cliente ativo. Coberta por `SINCRONIZAR_INSIGHTS_ASYNC` (fila `integracoes`) (MIG-729). |
+| `reprocessar_referencias --desde AAAA-MM-DD [--apply]` | `backend-miggo` | Sob demanda. Analisa e diagrama as referências de post criadas desde a data que ficaram sem análise ou sem diagramação (MIG-734). |
+| `marcar_clientes_manychat [--apply]` | `backend-miggo` | Sob demanda. Marca no ManyChat o contato de quem já é cliente (`ClientID` e tag `miggo_cadastrado`) (MIG-687). |
+
+Dependência nova na Plataforma: `reportlab` 5.0.0, para o PDF do histórico de aceites (MIG-731).
+
+### Variáveis de ambiente novas
+
+| Variável | Serviço | Para quê |
+| :--- | :--- | :--- |
+| `WELCOME_FLOW_ID` | `backend-miggo` | Flow de boas-vindas com o vídeo na conclusão do onboarding. Vazio, não envia e não atrasa o grid nem o primeiro conteúdo (MIG-717). |
+| `WELCOME_VIDEO_URL` | `backend-miggo` | URL do vídeo gravada no contato. Vazia, vídeo padrão no S3 de mídia (MIG-717). |
+| `STRIPE_CONSENT_TERMOS` | `backend-miggo` | Padrão `True`. O checkout da Stripe exige o aceite dos termos; `False` só em emergência (MIG-731). |
+| `MANYCHAT_MARCACAO_ESPERA`, `MANYCHAT_MARCACAO_TENTATIVAS`, `MANYCHAT_MARCACAO_INTERVALO` | `backend-miggo` | Padrões `20` s, `5` e `30` s. Espera inicial, tentativas e intervalo da marcação do contato no ManyChat (MIG-687). |
+| `CONVERSA_MIDIA_LIMITE_MB`, `CONVERSA_MIDIA_HOSTS_EXTRA` | `backend-miggo` | Padrões `25` e vazio. Teto da cópia da mídia de conversa e hosts extras cujos links viram mídia (MIG-729). |
+| `CONVERSA_MIDIA_TASK_TIME_LIMIT`, `CONVERSA_MIDIA_TASK_SOFT_TIME_LIMIT` | `backend-miggo` | Limites da task de cópia da mídia (MIG-729). |
+| `VITE_ONBOARDING_VIDEO_URL`, `VITE_ONBOARDING_VIDEO_POSTER_URL` | `frontend-miggo` (build) | Vídeo e capa do popup de onboarding. Vazias, os arquivos do S3 de mídia (MIG-717). |
+| `DATA_UPLOAD_MAX_MEMORY_SIZE` | `miggoai_v2` | Padrão 20 MB. Corpo máximo da requisição; a análise do post recriado do grid em 2K passava do padrão do Django (MIG-734). |
+
+### Contratos de API e integrações
+
+- **Conversas (MIG-737, MIG-738, MIG-739):** `PATCH /api/v1/conversation/<id>/` aceita `status` (`aberta`/`fechada`), `assignee_id` (Admin ativo ou `null`) e `client_id` (vínculo manual ou `null`), cada um opcional. `GET /api/v1/conversation/list/` filtra por `status` (padrão `aberta`; `todas` desliga), `assignee` (`me`, `none`, id), `subscription_status` (`lead`, `trial`, `active`, `expired`, `delinquent`, `unlinked`), `plan` e `agency` (id ou `none`), em AND, e devolve `open_total`. `GET /api/v1/conversation/assignees/` lista os Admins que podem ser responsáveis. A mensagem do cliente reabre a conversa; responder uma conversa sem responsável a atribui a quem respondeu. Lista e detalhe trazem `subscription_situation` e o plano.
+- **Campos do ManyChat (MIG-740):** `GET`/`PATCH /api/v1/conversation/<id>/custom-fields/` lê e grava os campos personalizados do contato no ManyChat (`text`, `number`, `date`, `datetime`, `boolean`). Editar é só do Admin; erro do ManyChat responde `502` sem gravar nada, e cada alteração entra na trilha `ConversationEvent`.
+- **ManyChat (MIG-729):** rotas novas com o token `X-Miggo-Token`: `POST /webhooks/manychat/post/aprovar/` (`{"post_id", "publish": "approved"}`), `POST /webhooks/manychat/post/corrigir/` (`{"post", "correcao"}`, muda o post para `rejected`) e `POST /webhooks/manychat/log/` (registro dos fluxos nativos em Conversas, idempotente em 60 s). Post publicado responde `409`. As ações do cliente e o código de ativação do WhatsApp aparecem na conversa.
+- **Mídia e horário em Conversas (MIG-729):** mensagens com imagem, vídeo, áudio ou documento trazem `media_url`, `media_name` e `media_mime`; a mídia é copiada para o storage em `conversas/<client_id>/` e o link do ManyChat fica em `media_original_url`. Só hosts do ManyChat e do WhatsApp são baixados. A hora de toda linha é a do registro no backend, serializada em `-03:00`. `GET /api/v1/conversation/<id>/posts/` traz por padrão só `sent`, `scheduled` e `in_review` (`status__name__in` troca o recorte).
+- **Aceite dos termos (MIG-731):** app novo `legal`, com `GET /api/v1/legal/documentos/`, `GET /api/v1/legal/aceites/status/`, `POST /api/v1/legal/aceites/` e o histórico do cliente para a equipe (`/api/v1/legal/clientes/<id>/aceites/`, `csv/`, `pdf/`). `POST /api/v1/account/register/` aceita `aceites`. Usuário logado sem aceite da versão vigente recebe `403 terms_not_accepted` em `/api/v1/` (equipe Miggo, Api-Key e webhooks passam). O checkout da Stripe exige o consentimento dos termos e o webhook grava o aceite com fonte `stripe`. O nginx do Web app manda o IP real em `X-Miggo-Client-IP`. Detalhes em [Termos e aceites](/plataforma/apps/legal).
+- **Vídeo de onboarding (MIG-717):** o status do onboarding traz `onboarding_video_seen` e `POST /api/v1/client/onboarding-video-seen/<id>/` grava o "já viu". Na primeira conclusão do onboarding, o cliente recebe no WhatsApp o flow de boas-vindas com o vídeo, e o grid e o primeiro conteúdo prontos nos 5 minutos seguintes esperam a janela fechar.
+- **Situação da assinatura na carteira (MIG-739):** `GET /api/v1/client/list/` traz `subscription_situation` e filtra por `?subscription_status=`, com a mesma regra de Conversas.
+- **Aviso de trial acabando (MIG-735):** antes do flow, `notify_trial_ending` grava no contato `trial_termina_em` ("amanhã" ou "em N dias") e `trial_data_fim`; se a gravação falhar, o flow não sai.
+- **Contato marcado como cliente (MIG-687):** cadastro, troca de número, conexão do WhatsApp e conclusão do onboarding agendam, fora da requisição, a gravação de `ClientID` e da tag `miggo_cadastrado` no contato (task `onboarding.marcar_cliente_manychat` com `MANYCHAT_ASYNC=1`, thread sem ela).
+- **Referências do grid (MIG-734):** a análise manda a imagem reduzida a 1024 px, e o MiggoAI aceita corpos de até 20 MB. A referência do cliente traz `formatos` (body e wireframes em feed e story) e serve a todos os formatos; o wireframe adaptado sai em `GET /api/v1/brandkit/design-reference/wireframe/<token>.png`. Na diagramação, sem bloco de título o maior texto é promovido (`titulo_promovido`) em vez de descartar a referência.
+- **Web app:** telas de Conversas e Suporte com abas Abertas · Fechadas · Todas; responsável, filtros, vínculo, campos do ManyChat e mídia em Conversas; tela de aceite dos termos (`TermsGate`) e aceite antes do checkout; popup do vídeo no dashboard; histórico de aceites e filtro por situação na lista de clientes do `/admin`; seletor de post da automação com o `Select` padrão. Veja [Área administrativa](/web/area-admin#conversas-e-suporte) e [Telas e rotas](/web/paginas#aceite-dos-termos).
+
+### Ao subir
+
+- `migrate` na Plataforma (roda no start do web): cria o app `legal` com o trigger e as colunas de Conversas, e abre as conversas sem resposta.
+- Cadastre no Dokploy de cada ambiente os schedules de `python manage.py enviar_posts_agendados` (a cada 5 minutos) e `python manage.py sincronizar_insights` (diário, de madrugada).
+- Configure a URL dos termos no painel da Stripe antes do deploy, senão a Stripe recusa criar o checkout; ligue o aceite dos termos nos links de pagamento criados no painel.
+- `WELCOME_FLOW_ID` na env da Plataforma para as boas-vindas saírem.
+- No ManyChat: as automações de aprovação de conteúdo apontando para `/webhooks/manychat/post/aprovar/` e `/corrigir/`, e uma External Request para `/webhooks/manychat/log/` em cada fluxo nativo que deve aparecer em Conversas.
+- Para retomar as referências que ficaram sem análise: `python manage.py reprocessar_referencias --desde <data> --apply`. Para marcar a base atual no ManyChat: `python manage.py marcar_clientes_manychat --apply`.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-687** | Backend | Feature | Contato do ManyChat marcado como cliente (`ClientID` e tag `miggo_cadastrado`), em task fora da requisição, e backfill da base. |
+| **MIG-717** | Backend, Frontend | Feature | Popup com o vídeo de onboarding no primeiro acesso ao dashboard, "já viu" no `Client` e boas-vindas com o vídeo no WhatsApp ao concluir o onboarding. |
+| **MIG-729** | Backend, Frontend | Feature | `enviar_posts_agendados` e `sincronizar_insights` como rotinas da Plataforma; rotas do ManyChat para aprovar, corrigir e registrar fluxos nativos; mídia e horário de Brasília em Conversas. |
+| **MIG-731** | Backend, Frontend | Feature | Tela de aceite dos termos que bloqueia o app, registro imutável do aceite, consentimento no checkout da Stripe e histórico exportável. |
+| **MIG-734** | Backend, MiggoAI | Correção | Referências do grid voltam a ser analisadas e diagramadas; a do cliente serve a todos os formatos. |
+| **MIG-735** | Backend | Ajuste | Aviso de trial acabando no WhatsApp cita os dias que faltam e a data. |
+| **MIG-737** | Backend, Frontend | Feature | Status aberta/fechada em Conversas e no Suporte, com trilha de eventos. |
+| **MIG-738** | Backend, Frontend | Feature | Responsável pela conversa: assumir, atribuir, transferir e filtrar. |
+| **MIG-739** | Backend, Frontend | Feature | Filtros por situação da assinatura, plano e agência em Conversas e na lista de clientes; vínculo manual da conversa. |
+| **MIG-740** | Backend, Frontend | Feature | Campos personalizados do ManyChat na conversa, com edição pelo Admin e histórico. |
+
+</Update>
 
 <Update label="2026-12-04" description="v2.3.8">
 

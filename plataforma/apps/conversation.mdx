@@ -4,7 +4,7 @@ description: "Histórico das conversas com o cliente via ManyChat e o motor de f
 icon: "messages-square"
 ---
 
-O app `conversation` guarda as duas pontas da conversa de WhatsApp com o cliente: o que chega pelo webhook do ManyChat (`inbound`) e o que a Miggo envia (`outbound`, manual ou automático). Também é dono de um **motor de flows com decisão**, que monta conversas ramificadas ("Aprovar" / "Pedir ajuste") decidindo o próximo passo no backend, não no builder do ManyChat.
+O app `conversation` guarda as duas pontas da conversa de WhatsApp com o cliente: o que chega pelo webhook do ManyChat (`inbound`) e o que a Miggo envia (`outbound`, manual, automático ou por um fluxo nativo do ManyChat). Também controla o atendimento (status aberta/fechada, responsável e a trilha de eventos), os campos personalizados do contato e um **motor de flows com decisão**, que monta conversas ramificadas ("Aprovar" / "Pedir ajuste") decidindo o próximo passo no backend, não no builder do ManyChat.
 
 <Note>
 WhatsApp é **canal de comunicação**, não rede de publicação. Ele aparece como `SocialNetwork` só porque compartilha a tabela de plataformas. Listas de "publicar em" precisam filtrá-lo.
@@ -16,8 +16,9 @@ Endpoints: veja a [Referência de API](/plataforma/api-referencia) (grupo *Conve
 
 | Model | Papel |
 |---|---|
-| `Conversation` | Uma thread por subscriber do ManyChat, ligada ao `Client`. Guarda `last_inbound_at`, que define a janela de 24h, e `unread_count`. |
-| `Message` | Cada mensagem: `direction` (`inbound`/`outbound`), `kind` (texto, mídia, flow), `source`, `status` e `delivery_status`. |
+| `Conversation` | Uma thread por subscriber do ManyChat, ligada ao `Client`. Guarda `last_inbound_at`, que define a janela de 24h, e `unread_count`. O atendimento mora aqui: `status` (`aberta`/`fechada`, com `status_changed_at` e `status_changed_by`) e `assignee` (o Admin responsável, com `assigned_at`). |
+| `ConversationEvent` | Trilha única do atendimento: um fato por linha, com `kind` (`status`, `assignment`, `custom_field`), `origin` (`manual`, `cliente`, `resposta`), `actor` (nulo quando não foi a equipe), `at` e as colunas do tipo (`status`, `assignee`; o resto em `data`). |
+| `Message` | Cada mensagem: `direction` (`inbound`/`outbound`), `message_type` (texto, mídia, flow), `source`, `status` e `delivery_status`. Mídia em `media_url`, `media_name`, `media_mime` e `media_original_url`. |
 | `MessageFlow` | Um disparo que a equipe aciona numa conversa. `kind='manychat'` dispara um flow pronto do ManyChat; `kind='dynamic'` monta o conteúdo aqui. |
 | `MessageFlowStep` | Um passo de um flow dinâmico: blocos de mensagem, `options` de resposta e o próximo passo de cada uma. |
 | `ConversationFlowState` | Em qual passo de qual flow a conversa está. Um por conversa, apagado ao chegar num passo terminal ou ao expirar. |
@@ -42,6 +43,73 @@ O ManyChat responde `200` mesmo quando falha. O veredito está em `response_data
 </Warning>
 
 **Origem do flow.** `MessageFlow.flow_ns_key` aceita só nomes de variável de ambiente no formato `*_FLOW_ID`; o valor da env ganha do `flow_ns` gravado. Isso impede que o painel leia um segredo arbitrário do ambiente.
+
+## Atendimento
+
+**Status.** Conversa nova nasce `fechada`. Só a mensagem que o cliente escreve pelo webhook do ManyChat a reabre (`origin='cliente'`); toque em botão de flow e ação de aprovação são atendidos pela automação e não reabrem. A equipe fecha e reabre com `PATCH /api/v1/conversation/<id>/ {"status": ...}`. `services.set_status` troca o status com um `UPDATE` condicional, então duas mudanças simultâneas geram uma linha só na trilha, e mandar o status que a conversa já tem não é erro nem gera evento. A migration `0011` abriu as conversas cuja última mensagem do cliente não teve resposta da equipe, sem linha na trilha (`status_changed_at` nulo).
+
+**Responsável.** Só Admin ativo pode ser responsável (`services.responsaveis_possiveis`, exposto em `GET /api/v1/conversation/assignees/`). `PATCH` com `{"assignee_id": <id> | null}` assume, atribui, transfere ou tira o responsável; outro usuário responde `400`. Quando um Admin responde uma conversa sem responsável, ela fica com ele (`origin='resposta'`), com a condição no próprio `UPDATE` para dois Admins respondendo juntos não se sobrescreverem. Fechar e reabrir não mexe no responsável.
+
+**Vínculo manual.** `PATCH` com `{"client_id": <id> | null}` liga a conversa a um cliente ou desfaz o vínculo. O vínculo automático (telefone, e-mail ou `manychat_id` da integração de WhatsApp, `services.resolve_client`) só roda enquanto a conversa está solta: depois do vínculo manual, o webhook não o desfaz.
+
+### Filtros da lista
+
+`GET /api/v1/conversation/list/` passa o queryset por todas as funções de `filters.py`, em AND. Um filtro novo é mais uma função na lista `FILTROS`; parâmetro inválido responde `400`.
+
+| Parâmetro | Valores |
+|---|---|
+| `status` | `aberta` (padrão), `fechada`, `todas`. Sem o parâmetro, a lista é a fila de atendimento; no polling (`since`), o padrão não se aplica e o delta traz o `status` de cada thread |
+| `assignee` | `me`, `none` ou o id de um usuário |
+| `subscription_status` | `lead`, `trial`, `active`, `expired`, `delinquent`, `unlinked` (conversa sem cliente); vários separados por vírgula |
+| `plan` | Id do `Plan` vigente do cliente |
+| `agency` | Id da agência, ou `none` para os clientes diretos da Miggo |
+| `search`, `client_id`, `unread_only`, `unconfirmed_only`, `since` | Busca, cliente, não lidas, sem confirmação e polling |
+
+A lista e o detalhe saem anotados com `subscription_situation`, `subscription_plan_id` e `subscription_plan_name`, pela mesma regra da lista de clientes ([Assinaturas e cobrança](/plataforma/apps/subscription#situação-da-assinatura)). `open_total` é o total de abertas, global (não respeita busca nem filtro).
+
+### Campos personalizados do contato
+
+`GET /api/v1/conversation/<id>/custom-fields/` lê os campos do contato no ManyChat (`subscriber/getInfo`) e devolve `{fields, history}`. `PATCH` com `{"field_id": ..., "value": ...}` grava pelo `subscriber/setCustomField`, convertendo o valor para o tipo do campo (`text`, `number`, `date`, `datetime`, `boolean`; `null` limpa). Ler é da equipe com o módulo de conversas; editar é só do Admin, e a Api-Key não edita. Cada alteração vira um `ConversationEvent` de `kind='custom_field'` com o valor anterior e o novo. Erro do ManyChat responde `502` com a mensagem dele e nada é gravado; valor fora do tipo responde `400`.
+
+## Mídia e horário
+
+- Imagem, vídeo, áudio e documento viram mensagem de mídia em qualquer origem (webhook, automações, fluxos nativos): `message_type` certo e `media_url`, `media_name` e `media_mime` na API de mensagens. O link solto que o ManyChat põe no `last_input_text` quando o cliente manda arquivo deixa de aparecer como texto.
+- Depois do commit, a mídia é copiada para o storage padrão em `conversas/<client_id>/` (`midia.agendar_copia`): task `conversation.copiar_midia_conversa` na fila `integracoes` quando há fila ativa, thread quando não. Com a cópia, `media_url` aponta para ela e o link do ManyChat, que expira, fica em `media_original_url`. Acima de `CONVERSA_MIDIA_LIMITE_MB` (25) ou com falha de rede ou de storage, fica o link original.
+- Só links https de hosts do ManyChat e do WhatsApp (`manybot-files` no S3, `manychat.com`, `fbsbx.com`, `whatsapp.net`, `fbcdn.net`, por host exato ou sufixo) viram mídia no webhook e são baixados, sem seguir redirect. Outros hosts entram em `CONVERSA_MIDIA_HOSTS_EXTRA`; link de host fora da lista continua texto.
+- Toda linha usa a hora em que o backend registrou a mensagem. O webhook não usa o `last_interaction` do ManyChat (vem sem fuso e pode ser a interação anterior); `sent_at` explícito no corpo só vale com fuso. A API serializa em `America/Sao_Paulo` (`-03:00`).
+
+## Rotas chamadas pelos fluxos do ManyChat
+
+### Aprovação e ajuste pelo ManyChat
+
+As automações de aprovação de conteúdo do ManyChat chamam duas rotas, com o mesmo token dos outros webhooks (`X-Miggo-Token`):
+
+| Rota | Corpo | Regra |
+|---|---|---|
+| `POST /webhooks/manychat/post/aprovar/` | `{"post_id": 123, "publish": "approved"}` | `actions.aprovar_post`: `Post.status` → `approved` |
+| `POST /webhooks/manychat/post/corrigir/` | `{"post": 123, "correcao": "texto do cliente"}` | `actions.pedir_ajuste_post`: grava o motivo em `correction_description`, muda para `rejected` e avisa a equipe |
+
+A resposta é `{"ok", "post_id", "status"}`. Post publicado responde `409` com o motivo, e a tentativa entra na conversa como falha. A ação entra na conversa do cliente como mensagem recebida (`services.log_client_action`); a chamada repetida que não muda nada não gera linha nova nem avisa a equipe de novo. Id inválido responde `400`; post inexistente, `404`.
+
+### Fluxos nativos
+
+Start, resposta padrão, keywords e sequências rodam só no ManyChat. Para aparecerem em Conversas, cada fluxo chama `POST /webhooks/manychat/log/` por External Request logo depois do envio, com o header `X-Miggo-Token`:
+
+```json
+{
+  "subscriber_id": "{{user_id}}",
+  "automation": "start",
+  "flow_ns": "<id do flow>",
+  "text": "texto enviado ou nome do template",
+  "media_url": "",
+  "media_type": ""
+}
+```
+
+- `subscriber_id` também é aceito como `contact_id` ou `user_id`. `automation` e um de `text`/`media_url` são obrigatórios (sem eles, `400`). `media_type`: `image`, `video`, `audio` ou `file`; sem ele, o tipo sai da extensão ou do Content-Type.
+- A linha entra como saída de automação (`source='manychat_send_flow'`) na thread do subscriber, criada na hora se não existir (`services.log_manychat_native`).
+- O mesmo subscriber, automação e conteúdo em até 60 s devolvem a linha já gravada (`duplicate: true`): o ManyChat reenvia quando a resposta demora.
+- Variável não resolvida (`{{user_id}}` literal) responde `200` com `ignored: true`. Erro ao gravar responde `200` com `ok: false`, para não travar o fluxo do cliente.
 
 ## O motor de flows com decisão
 
@@ -91,7 +159,7 @@ Textos aceitam interpolação `{{nome}}`, `{{primeiro_nome}}`, `{{cliente}}`, `{
 | ManyChat | `sendContent`, `sendFlow` e Dynamic Block. Cada chamada grava um `Integration` de auditoria. |
 | [`post`](/plataforma/apps/post) | `post_save` de `PlatformIntegration` do WhatsApp cria a `Conversation` do cliente (`signals.py`). |
 | [`post`](/plataforma/apps/post) | Ações de aprovação e envio de post. |
-| Outros módulos | `services.log_automation` registra na thread disparos feitos fora daqui (ex.: aviso de fim de teste do app `subscription`). |
+| Outros módulos | `services.log_automation` registra na thread disparos feitos fora daqui (ex.: aviso de fim de teste do app `subscription`, boas-vindas do onboarding, código de ativação do WhatsApp). Aceita `media_url`/`media_type` quando a automação entrega mídia. |
 
 Resolução do cliente de uma mensagem nova: `PlatformIntegration.profile_id`, depois e-mail, depois os últimos 10 dígitos do telefone.
 
@@ -111,8 +179,11 @@ python manage.py trigger_manychat_webhook --subscriber-id 123 --continue --optio
 | Caminho | Conteúdo |
 |---|---|
 | `app/conversation/models.py` | Models e choices de status. |
-| `app/conversation/webhooks.py` | `webhook_manychat` e `manychat_dynamic_block_continue`. |
+| `app/conversation/webhooks.py` | `webhook_manychat`, `manychat_dynamic_block_continue`, `manychat_aprovar_post`, `manychat_corrigir_post` e `manychat_log_envio`. |
+| `app/conversation/filters.py` | Filtros da lista de conversas e anotação da situação da assinatura. |
+| `app/conversation/midia.py`, `tasks.py` | Classificação da mídia, allowlist de hosts e cópia para o storage. |
+| `app/conversation/custom_fields.py` | Leitura e escrita dos campos personalizados no ManyChat. |
 | `app/conversation/engine.py` | Estado da conversa, ramificação e envio pelo flow casca. |
 | `app/conversation/flows.py` | Validação de blocos e montagem do `content` v2. |
 | `app/conversation/actions.py` | Catálogo de ações. |
-| `app/conversation/services.py` | Gravação de mensagem e chamadas ao ManyChat (`dispatch_flow`, `send_content`, `send_flow`). |
+| `app/conversation/services.py` | Gravação de mensagem, status e responsável (`set_status`, `assign`) e chamadas ao ManyChat (`dispatch_flow`, `send_content`, `send_flow`). |

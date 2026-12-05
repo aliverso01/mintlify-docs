@@ -23,6 +23,7 @@ As variáveis vêm do `.env` (dev) ou do serviço no Dokploy (homologação e pr
 | `THROTTLE_ANON` | Não | `60/min` | Limite do DRF para requisição anônima, por IP. |
 | `THROTTLE_USER` | Não | `600/min` | Limite por usuário autenticado. A Api-Key do `backend-miggo` fica fora dele. |
 | `THROTTLE_TOKEN` | Não | `10/min` | Limite por IP em `/api/token/` e `/api/token/refresh/`. |
+| `DATA_UPLOAD_MAX_MEMORY_SIZE` | Não | `20971520` (20 MB) | Tamanho máximo do corpo de uma requisição. A análise de referência recebe a imagem em base64 no corpo, e o padrão do Django (2,5 MB) recusava com `400` o post recriado do grid. |
 
 ## Integração com a Plataforma
 

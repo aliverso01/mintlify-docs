@@ -83,6 +83,7 @@
                   "plataforma/apps/subscription",
                   "plataforma/apps/benefits",
                   "plataforma/apps/conversation",
+                  "plataforma/apps/legal",
                   "plataforma/apps/emailmarketing",
                   "plataforma/apps/notification",
                   "plataforma/apps/history",
@@ -247,7 +248,7 @@
   "navbar": {
     "links": [
       {
-        "label": "v2.3.8",
+        "label": "v2.3.9",
         "href": "/releases"
       },
       {

@@ -1,0 +1,89 @@
+---
+title: "Termos e aceites"
+description: "Versões dos termos de uso e da política de privacidade, registro imutável do aceite e bloqueio de quem não aceitou, no app legal."
+icon: "scale"
+---
+
+O app `legal` guarda a prova de quem aceitou qual versão dos **Termos de Uso** e da **Política de Privacidade**, quando e de onde. Também bloqueia o acesso à plataforma de quem ainda não aceitou a versão vigente dos dois documentos. Na interface, é a tela de aceite que aparece no login, no cadastro e antes do checkout (ver [Telas e rotas do Web app](/web/paginas#aceite-dos-termos)).
+
+Endpoints: veja a [Referência de API](/plataforma/api-referencia) (grupo *Termos e aceites*).
+
+## Textos e versões
+
+| Item | Onde |
+|---|---|
+| Texto de cada versão | `app/legal/textos/<documento>/<versao>.md`, com `documento` igual a `termos_de_uso` ou `politica_de_privacidade` |
+| Versão que exige aceite | `VERSOES_VIGENTES` em `app/legal/documentos.py` |
+| Hash do aceite | SHA-256 calculado pelo backend sobre o texto do arquivo, com quebras de linha normalizadas para LF |
+
+O texto exibido no Web app vem sempre de `GET /api/v1/legal/documentos/` (markdown e HTML), porque é sobre ele que o hash é calculado. O `.gitattributes` fixa LF em `app/legal/textos/**`.
+
+<Warning>
+Para trocar a versão, crie o arquivo da versão nova e aponte `VERSOES_VIGENTES` para ela. **Nunca edite um arquivo já publicado:** o hash dos aceites antigos deixaria de bater com o texto. No deploy, todo usuário sem aceite da versão nova cai na tela de aceite, e o novo registro sai com origem `reaceite`.
+</Warning>
+
+## Models principais
+
+| Model | Papel |
+|---|---|
+| `AceiteTermo` | Um aceite de um documento numa versão: `usuario`, `cliente`, cópia de `email_usuario` e `nome_usuario`, `documento`, `versao`, `hash_sha256`, `aceito_em` (hora do servidor, em UTC), `ip`, `user_agent`, `origem`, `fonte` e `referencia_externa`. |
+
+| Campo | Valores |
+|---|---|
+| `origem` | `cadastro`, `checkout`, `primeiro_acesso`, `reaceite` |
+| `fonte` | `app` (clique na plataforma) ou `stripe` (consentimento no checkout) |
+| `referencia_externa` | Id da Checkout Session da Stripe, quando a fonte é `stripe` |
+
+**Só de inserção.** `save()` de um registro já gravado, `delete()`, `QuerySet.update()`, `delete()` e `bulk_update()` levantam `RegistroImutavel`; o admin do Django só lê. No Postgres, a migration `0002_aceite_imutavel_no_banco` cria um trigger que recusa `UPDATE` e `DELETE` na tabela `legal_aceitetermo`, inclusive por SQL direto. Usuário e cliente são referências sem constraint (`db_constraint=False`): apagar a conta não apaga nem altera a prova.
+
+## Bloqueio sem aceite
+
+`app.legal.middleware.AceiteTermosMiddleware` responde `403` a toda requisição com `Bearer` em `/api/v1/` de quem precisa aceitar e não aceitou, com um clique na plataforma, a versão vigente dos dois documentos:
+
+```json
+{"code": "terms_not_accepted", "detail": "...", "pendentes": [{"documento": "termos_de_uso", "versao": "1"}]}
+```
+
+- **Precisam aceitar:** cliente direto, cliente de agência (inclusive white-label) e usuário de agência.
+- **Passam direto:** equipe Miggo (`is_management_user`), requisição sem `Bearer` (Api-Key de serviço, webhooks, rotas públicas) e token inválido, que segue para a view e recebe o `401` de sempre.
+- **Rotas liberadas:** `/api/v1/legal/`, login, logout, `token/` e `token/refresh/`, Google, cadastro, redefinição de senha, verificação de e-mail e as rotas de marca da agência (`agency/context/`, `agency/meta-tags/`, `agency/manifest.webmanifest`).
+- A checagem existe só nesse middleware, nunca em serviço, rotina, comando ou task. Envio de post para aprovação, aprovação e ajuste pelo WhatsApp, publicação agendada e webhooks seguem funcionando para cliente sem aceite.
+- Só o clique na plataforma (`fonte=app`) libera o acesso. O consentimento do checkout da Stripe fica gravado como prova do pagamento, mas não dispensa a tela de aceite.
+
+É middleware, e não permission do DRF, porque muitas views declaram `permission_classes` próprias. O positivo de `servico.aceitou_vigentes` fica em cache.
+
+## Onde o aceite é gravado
+
+| Momento | Como | Origem |
+|---|---|---|
+| Cadastro | `POST /api/v1/account/register/` aceita `"aceites": [{documento, versao}]` e grava junto com a conta | `cadastro` |
+| Tela de aceite | `POST /api/v1/legal/aceites/` com `{"documentos": [...], "origem": ...}` | `primeiro_acesso`, `checkout` ou `cadastro` |
+| Checkout da Stripe | Webhook `checkout.session.completed` com o consentimento aceito, sem IP nem user agent (a Stripe não informa) | `checkout`, fonte `stripe` |
+
+Versão que não é a vigente responde `400` com `code: versao_nao_vigente`. O checkout criado pelo app grava os dois documentos; o link de pagamento do painel da Stripe grava só os termos, porque o texto padrão do checkbox cita só eles. Configuração do consentimento na Stripe em [Assinaturas e cobrança](/plataforma/apps/subscription#aceite-dos-termos-no-checkout).
+
+## IP real
+
+`app/legal/ip.py` decide o IP gravado, nesta ordem:
+
+1. Requisição que passou pelo nginx do Web app (traz `X-Miggo-Proxy-Token` igual a `PROXY_HOST_TOKEN`): vale `X-Miggo-Client-IP`, que o nginx sobrescreve com o `CF-Connecting-IP` recebido da Cloudflare.
+2. Senão, `CF-Connecting-IP` só vale se quem entregou a requisição é IP da Cloudflare.
+3. Senão, o par da conexão: a última entrada do `X-Forwarded-For` quando o `REMOTE_ADDR` é proxy interno, ou o próprio `REMOTE_ADDR`. As entradas anteriores do `X-Forwarded-For` nunca são lidas.
+
+As faixas de IP da Cloudflare estão no backend e no `nginx.conf.template` do `frontend-miggo`: atualize os dois juntos.
+
+## Histórico para a equipe
+
+`GET /api/v1/legal/clientes/<id>/aceites/` lista os aceites do cliente, e `.../csv/` (separador `;`, UTF-8 com BOM) e `.../pdf/` (gerado com `reportlab`) exportam o mesmo histórico. Só a equipe Miggo acessa; agência e Api-Key são recusadas.
+
+## Onde fica no código
+
+| Caminho | Conteúdo |
+|---|---|
+| `app/legal/documentos.py`, `textos/` | Documentos, versões vigentes, texto e hash |
+| `app/legal/models.py` | `AceiteTermo` e a recusa de edição |
+| `app/legal/servico.py` | Quem precisa aceitar, pendências, validação e gravação (inclusive o consentimento da Stripe) |
+| `app/legal/middleware.py` | Bloqueio com `403 terms_not_accepted` |
+| `app/legal/ip.py` | IP real do aceite |
+| `app/legal/exportacao.py` | CSV e PDF do histórico |
+| `app/legal/views.py`, `urls.py` | Endpoints em `/api/v1/legal/` |

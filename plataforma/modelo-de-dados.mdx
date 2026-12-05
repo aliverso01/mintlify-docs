@@ -51,6 +51,9 @@ erDiagram
 
     Conversation ||--o{ Message : contém
     Conversation ||--o| ConversationFlowState : estado
+    Conversation ||--o{ ConversationEvent : "trilha do atendimento"
+    CustomUser ||--o{ Conversation : "responsável"
+    CustomUser ||--o{ AceiteTermo : aceita
     MessageFlow ||--o{ MessageFlowStep : tem
 
     EmailCampaign ||--o{ EmailDispatch : gera
@@ -74,7 +77,8 @@ erDiagram
 | `agenda` | `AgendaSuggestion`, `AgendaSuggestionMedia` | [Sugestões de pauta](/plataforma/apps/agenda) |
 | `subscription` | `Plan`, `PlanPrice`, `PlanFeature`, `PlanMeta`, `Subscription`, `SubscriptionMeta`, `Invoice`, `BillingIdentity`, `OrphanCharge`, `StripeEvent`, `AsaasEvent`, `SyncJob` | [Assinaturas e cobrança](/plataforma/apps/subscription) |
 | `benefits` | `Benefit` | [Benefícios de parceiros](/plataforma/apps/benefits) |
-| `conversation` | `Conversation`, `Message`, `MessageFlow`, `MessageFlowStep`, `ConversationFlowState` | [Conversas de WhatsApp](/plataforma/apps/conversation) |
+| `conversation` | `Conversation`, `ConversationEvent`, `Message`, `MessageFlow`, `MessageFlowStep`, `ConversationFlowState` | [Conversas de WhatsApp](/plataforma/apps/conversation) |
+| `legal` | `AceiteTermo` | [Termos e aceites](/plataforma/apps/legal) |
 | `emailmarketing` | `EmailCampaign`, `EmailSegment`, `EmailDispatch`, `EmailAsset`, `EmailMarketingSettings` | [E-mail marketing](/plataforma/apps/emailmarketing) |
 | `notification` | `Notification` | [Notificações in-app](/plataforma/apps/notification) |
 | `history` | `History` | [Histórico e relatórios](/plataforma/apps/history) |
@@ -86,5 +90,6 @@ O app `webhooks` não define models: grava nos models de `subscription`, `post` 
 
 - **Tabelas chave/valor** (`UserMeta`, `ClientMeta`, `PlanMeta`, `SubscriptionMeta`, `PostMetadata`) guardam atributos opcionais sem migration. Em `SubscriptionMeta`, o par `(subscription, key)` é único.
 - **Catálogos** (`SocialNetwork`, `PostFormat`, `PostStatus`, `ContentStyle`, `CTACategory`) são dados cadastrados, não choices. Código que compara por nome (`status__name='draft'`) depende do valor cadastrado.
-- **Logs** têm papéis separados: `History` (ações de clientes), `PostStatusEvent` (status de post), `Integration` (chamadas externas), `StripeEvent`/`AsaasEvent` (idempotência de webhook).
+- **Logs** têm papéis separados: `History` (ações de clientes), `PostStatusEvent` (status de post), `ConversationEvent` (atendimento das conversas), `Integration` (chamadas externas), `StripeEvent`/`AsaasEvent` (idempotência de webhook).
+- **Registro imutável:** `AceiteTermo` é só de inserção; o model, o queryset, o admin e, no Postgres, um trigger recusam edição e exclusão.
 - Toda alteração de model exige migration (`python manage.py makemigrations` + `migrate`).

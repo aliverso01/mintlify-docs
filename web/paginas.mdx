@@ -134,6 +134,25 @@ Tela: `OtherPage/SupportPage`.
 
 </AccordionGroup>
 
+## Aceite dos termos
+
+`TermsGate` (`src/components/legal/TermsGate.tsx`), montado em `App.tsx`, cobre o app inteiro (web, PWA, painel da agência e white-label) para quem está logado e ainda não aceitou a versão vigente dos Termos de Uso e da Política de Privacidade. Entra por dois caminhos: a consulta `GET /api/v1/legal/aceites/status/` quando há sessão, e o `403 terms_not_accepted` que o interceptor do `fetch` transforma em evento. O texto vem de `GET /api/v1/legal/documentos/` (`LegalDocumentsReader`), nunca do bundle, porque o hash do aceite é calculado sobre ele. Aceitar grava em `POST /api/v1/legal/aceites/` e recarrega a página para refazer as chamadas recusadas. Sem status (rede fora, sessão expirada), o app segue e o próximo `403` traz a tela de volta.
+
+| Momento | Onde | Origem gravada |
+|---|---|---|
+| Cadastro com formulário (`SignUpForm`) | Checkbox; o aceite vai em `aceites` no `register/` | `cadastro` |
+| Cadastro do onboarding (`SignupStep`) | Sem checkbox: a tela de aceite que abre em seguida grava como cadastro (marca em `sessionStorage`) | `cadastro` |
+| Primeiro acesso ou versão nova | `TermsGate` | `primeiro_acesso` |
+| Antes do checkout da Stripe | `TermsAcceptModal`, em `Subscription/Checkout` e `Agencia/Plano`; segue para a Stripe só depois do aceite gravado | `checkout` |
+
+As páginas públicas `/terms` e `/privacy` também leem o texto da Plataforma. Regras do backend em [Termos e aceites](/plataforma/apps/legal).
+
+## Vídeo de onboarding no dashboard
+
+`DashboardClient` abre o popup do vídeo de onboarding (`OnboardingVideoModal`, controlado por `useOnboardingVideo`) no primeiro acesso ao dashboard, antes do tour e da gamificação, que só começam depois que ele fecha. O "já viu" mora no `Client` (`onboarding_video_seen` no status do onboarding), não no navegador: fechar (X, `Esc`, fundo ou botão) grava em `POST /api/v1/client/onboarding-video-seen/<id>/` e some; assistir até o fim grava e deixa o popup aberto. Se a gravação falhar, o popup volta na próxima carga. Campo ausente na resposta conta como visto.
+
+O vídeo tenta começar com som; se o navegador recusar, toca mudo (tem legenda embutida) com o botão "Ativar som"; se nem mudo tocar, mostra a capa com o play. Os arquivos ficam no S3 de mídia e podem ser trocados no build por `VITE_ONBOARDING_VIDEO_URL` e `VITE_ONBOARDING_VIDEO_POSTER_URL` ([Variáveis](/web/configuracao)).
+
 ## Uma tela, várias áreas
 
 A maioria das telas de operação é montada em mais de uma área com **o mesmo componente**. O componente de rota é um container que escolhe a visão pelo papel do usuário. Exemplos: `Dashboard/Home` renderiza `DashboardAdmin` ou `DashboardClient`; `Content/ContentKanban`, `Agenda/AgendaSugestao` e `Brandkit/BrandkitPage` seguem o mesmo padrão. Por isso nenhum componente escreve o prefixo da área à mão (use `useRoleArea().path()`).
@@ -147,7 +166,7 @@ A maioria das telas de operação é montada em mais de uma área com **o mesmo 
 | `/reset-password` | `AuthPages/ResetPassword` | Pública |
 | `/onboarding` | `Onboarding/OnboardingShell` | Pública (a etapa 1 cria a conta). Veja [Onboarding no Web app](/web/onboarding). |
 | `/midia/:token` | `Media/MediaDownloadPage` | Pública. Quem autoriza é o token assinado do link enviado por WhatsApp. |
-| `/terms`, `/privacy` | `Legal/TermsOfUse`, `Legal/PrivacyPolicy` | Pública |
+| `/terms`, `/privacy` | `Legal/TermsOfUse`, `Legal/PrivacyPolicy` | Pública. O texto vem de `GET /api/v1/legal/documentos/`. |
 | `/grid/aprovar` | `Grid/GridApprovalPage` | Login, fora dos guards de onboarding e assinatura (aprovação do grid por link). |
 | `/onboarding/conectado/:platform/:clientId/*` | `Onboarding/SocialConnected` | Login. Retorno do OAuth de rede social iniciado no onboarding. |
 | `/` | `RoleHomeRedirect` | Login. Manda para a home da área. |
