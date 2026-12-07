@@ -76,7 +76,7 @@ Resposta vazia cortada por `finish_reason == "length"` vira erro explícito. JSO
 generate_image(prompt, principal_url, gen_size, model='gpt-image-2.5-flare', extra_reference_urls=None) -> bytes
 ```
 
-- **Imagens de entrada:** `principal_url` vai em `images[0]`: o guia de diagramação (wireframe ou esqueleto) ou, sem ele, a foto. Foto da galeria ou do banco de imagens e logo entram como extras. O grid do cliente não é enviado.
+- **Imagens de entrada:** `principal_url` vai em `images[0]`: o guia de diagramação (wireframe ou esqueleto) ou, sem ele, a foto. Foto da galeria ou do banco de imagens e logo entram como extras; a logo nunca é a principal. Sem guia nem foto, a peça do post não passa por aqui: sai por `gerar_arte` (`images/generations`), sem imagem de entrada. O grid do cliente não é enviado.
 - **Payload:** `quality: "high"`, `output_format: "png"`, `n: 1`, `size` pelo formato.
 - **Tamanhos**, já na proporção de entrega (sem corte nem reamostragem):
 

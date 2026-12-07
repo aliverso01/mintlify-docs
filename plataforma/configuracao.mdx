@@ -138,6 +138,7 @@ Uso e fluxo dos tokens: [Autenticação](/plataforma/autenticacao).
 | `WHATSAPP_SEND_FLOW_DELAY` | não | `2.0` s | Pausa antes de disparar um flow |
 | `WHATSAPP_FLOW_RETRY_ATTEMPTS`, `WHATSAPP_FLOW_RETRY_BACKOFF` | não | `8` / `10.0` s | Retentativas do disparo de flow |
 | `WELCOME_FLOW_ID` | não | vazio | Flow de boas-vindas com o vídeo, enviado na conclusão do onboarding. Vazio, não envia (só loga) e o grid e o primeiro conteúdo não esperam a janela de 5 minutos |
+| `POST_CHANGE_REQUEST_FLOW_ID` | não | vazio | Flow que confirma no WhatsApp do cliente o pedido de alteração de post feito na plataforma. Vazio, a confirmação não sai (só loga) e o pedido segue normal |
 | `WELCOME_VIDEO_URL` | não | vídeo padrão no S3 de mídia | URL pública do vídeo, gravada no campo `welcome_video_url` do contato |
 | `MANYCHAT_MARCACAO_ESPERA` | não | `20` s | Espera antes de marcar o contato como cliente no cadastro, no cadastro social e na troca de número |
 | `MANYCHAT_MARCACAO_TENTATIVAS`, `MANYCHAT_MARCACAO_INTERVALO` | não | `5` / `30` s | Tentativas da marcação do contato (`ClientID` e tag `miggo_cadastrado`) e o intervalo entre elas |

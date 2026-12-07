@@ -269,7 +269,7 @@ Registro de auditoria de cada execução de workflow — criado como `RUNNING` e
 | `execucao` | `ForeignKey(Execucao)` | `null=True`, `on_delete=SET_NULL`, `related_name='passos'`. Nulo = geração avulsa. |
 | `post_title` / `post_date` | `TextField` / `DateField` | Snapshot da entrega ao card; vazio enquanto não entregue. |
 | `finished_at` | `DateTimeField` | `null=True, blank=True`. |
-| `entregue_em` | `DateTimeField` | `null=True, blank=True`. Marca a entrega ao backend-miggo (upload de mídia + `PATCH` do card) na geração de imagem do card. Como a reentrega da fila acrescenta mídia, é ele que impede a mesma arte de subir duas vezes. Nulo = ainda não entregue. |
+| `entregue_em` | `DateTimeField` | `null=True, blank=True`. Marca a entrega ao backend-miggo (upload de mídia + `PATCH` do card) na geração de imagem do card. Como a reentrega da fila acrescenta mídia, é ele que impede a mesma arte de subir duas vezes. Na regeração, é gravado quando o resultado chega ao card, e o `regenerate/status/` só responde `success` com ele preenchido. Nulo = ainda não entregue. |
 
 **Meta**: `ordering = ['-created_at']`.
 

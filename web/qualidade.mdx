@@ -45,6 +45,7 @@ Não introduza `any` novo: tipe a resposta da API ou use `unknown` com narrowing
 - `js.configs.recommended` + `tseslint.configs.recommended`;
 - todas as regras recomendadas de `eslint-plugin-react-hooks`;
 - `react-refresh/only-export-components` como aviso (`allowConstantExport: true`);
+- as regras do design system, como **erro**, em `src/**/*.{ts,tsx}`: `<select>` e `<table>` nativos, cor fora dos tokens (paletas padrão do Tailwind como `red-*`, `blue-*`, `slate-*` e hex em classe arbitrária), `<button>` com fundo de ação pintado à mão (`bg-brand-500`, `bg-error-600`…), `animate-spin`/`animate-pulse` soltos, o texto "Carregando..." e `alert()`/`confirm()` nativos (`no-alert`). Ficam isentos os próprios componentes do design system e as telas anteriores a ele, listadas em `eslint.legacy-ui.js`. Ao migrar uma tela, tire a linha dela da lista; arquivo novo nunca entra nela;
 - ignora `dist/`.
 
 ## Vite

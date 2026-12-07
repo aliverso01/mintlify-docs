@@ -139,6 +139,9 @@ O schema de cards traz `direcao_visual` por card (usada no prompt da imagem) e o
 
 **Imagens enviadas ao modelo** (`_ordenar_imagens`), nesta ordem: o guia de diagramação (wireframe ou esqueleto), a foto do cliente ou do banco, o logo. A primeira da lista é `images[0]`. **O grid do cliente não vai à geração de imagem.**
 
+- **A logo nunca é a imagem principal.** Ela só vai como apoio de um guia de diagramação ou de uma foto. Sem nenhum dos dois, não há imagem de entrada: a peça sai por `images/generations`, a logo não vai e a instrução da logo sai do prompt daquele card (a auditoria registra `Logo não enviada`).
+- **Formato que a `images/edits` não lê** (`.gif`, `.svg`, `.avif`, `.tif`…) é descartado antes do envio (`_se_utilizavel`), com registro `imagem_descartada` na auditoria: a foto recusada não vira `images[0]` nem derruba a peça, que segue sem ela; a logo recusada também sai, junto com a instrução dela.
+
 - **Paleta** (`_bloco_da_paleta`): os hex do brandkit entram como regra do sistema; branco e preto são liberados para contraste e as cores da foto do cliente ficam como estão. Cliente sem paleta segue sem o bloco.
 - **Foto real** (`PAPEL_DA_FOTO`): a foto do cliente ou do banco entra literal na peça, sem redesenhar pessoa nem produto. Peça pronta (arquivo `template_*` ou descrição que abre com "Post") não vale como foto real (`media_matcher.e_peca_pronta`).
 - **Tela do produto** (`PAPEL_DA_TELA_DO_PRODUTO`): quando a foto escolhida para o card tem `image_type: tela_do_produto` na análise da galeria, ela entra inteira dentro de um aparelho, sem recorte nem recoloração, e o texto do card fica fora dele. A regra é da foto escolhida, não do cliente.

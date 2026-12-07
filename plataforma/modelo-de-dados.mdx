@@ -44,6 +44,13 @@ erDiagram
     Post ||--o{ MediaPost : contém
     MediaPost }o--|| Media : referencia
     Post ||--o{ PostInsights : métricas
+    CustomUser ||--o{ PostStatusEvent : "autor da mudança"
+
+    Campaign ||--o{ CampaignItem : tem
+    CampaignItem ||--o{ CampaignPost : "uma peça por cliente"
+    Client ||--o{ CampaignPost : recebe
+    CampaignPost ||--|| Post : "é um"
+    CampaignPost ||--o{ CampaignPostVersion : versões
 
     EditorialCalendar }o--o{ ContentStyle : usa
     EditorialCalendar }o--o{ CTAOption : usa
@@ -72,7 +79,9 @@ erDiagram
 | `onboarding` | `OnboardingSession` | [Onboarding na Plataforma](/plataforma/apps/onboarding) |
 | `brandkit` | `Brandkit`, `BrandLogo`, `BrandColor`, `BrandTypography`, `BrandAsset`, `SocialNetworkGrid`, `DesignReference`, `CopyReference`, `IngestionJob`, `ReferenceImportJob`, `ReferenceImportImagem` | [Brandkit](/plataforma/apps/brandkit) |
 | `post` | `Post`, `PostStatus`, `PostFormat`, `SocialNetwork`, `PostStatusEvent`, `MediaPost`, `PlatformIntegration`, `PlatformProfileConfig`, `ProfileCorrectionJob`, `PostMetadata`, `PostPublication`, `ScheduledReview`, `PostInsights`, `PostInsightsSnapshot` | [Posts](/plataforma/apps/post) |
+| `campaign` | `Campaign`, `CampaignItem`, `CampaignPost`, `CampaignPostVersion` | [Campanhas](/plataforma/apps/campaign) |
 | `editorial_calendar` | `EditorialCalendar`, `ContentStyle`, `CTACategory`, `CTAOption`, `FormatStyleRule` | [Calendário editorial](/plataforma/apps/editorial-calendar) |
+| `operational_calendar` | `NonOperatingDay` | [Calendário operacional](/plataforma/apps/operational-calendar) |
 | `media` | `Media`, `StockPhoto`, `StockPhotoUsage` | [Mídia e acervo](/plataforma/apps/media) |
 | `agenda` | `AgendaSuggestion`, `AgendaSuggestionMedia` | [Sugestões de pauta](/plataforma/apps/agenda) |
 | `subscription` | `Plan`, `PlanPrice`, `PlanFeature`, `PlanMeta`, `Subscription`, `SubscriptionMeta`, `Invoice`, `BillingIdentity`, `OrphanCharge`, `StripeEvent`, `AsaasEvent`, `SyncJob` | [Assinaturas e cobrança](/plataforma/apps/subscription) |

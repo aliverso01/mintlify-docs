@@ -7,17 +7,19 @@ icon: "component"
 O Web app nasceu do template TailAdmin (React 19 + Tailwind 4). O design system vive em `src/components/ui/` e `src/components/form/`, e o catálogo com a API de cada componente é o `design.md` na raiz do repositório. As props ficam no próprio código; esta página diz **o que existe** e **quando usar**.
 
 <Warning>
-Não reimplemente botão, modal, input, tabela, toast ou skeleton na mão. Use os componentes abaixo.
+Não reimplemente botão, select, modal, input, tabela, toast ou skeleton na mão. Use os componentes abaixo. Em todo arquivo fora da lista de legado, o lint recusa `<select>` e `<table>` nativos, cor fora dos tokens, botão pintado à mão e carregamento solto ([Qualidade do Web app](/web/qualidade#eslint)).
 </Warning>
 
 ## Interface (`src/components/ui/`)
 
 | Componente | Import | Use para |
 |---|---|---|
-| `Button` | `ui/button/Button` | Toda ação. Variantes `primary` e `outline`, tamanhos `sm` e `md`. |
+| `Button` | `ui/button/Button` | Toda ação. Variantes `primary` (a ação principal, uma por contexto), `outline` (secundária), `ghost` (terciária, sem borda) e `danger` (destrutiva, sempre com `confirm`); tamanhos `sm` e `md`. `iconOnly` exige `ariaLabel`; `loading` mostra o `Spinner` e bloqueia o clique. Variante que falta entra no `Button`, nunca num `<button>` pintado à mão. |
+| `Spinner` | `ui/spinner/Spinner` | Carregamento de uma ação, dentro de botão ou pontual (`size` 16, 20 ou 24). Conteúdo carregando usa `Skeleton`. |
 | `Modal` | `ui/modal` (export `Modal`) | Diálogos. Estado com `useModal()`; largura com `max-w-[NNNpx] m-4`. Fecha com `Esc`. Com um modal aberto dentro de outro (como o do `ColorPickerField` num formulário em modal), só o de cima reage a `Esc` e prende o `Tab`, e a rolagem da página só volta quando o último fecha. |
 | `useNotification` | `ui/NotificationProvider` | `toast(...)` e `confirm(...)`. Nunca `alert()` ou `window.confirm()`. |
-| `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableCell` | `ui/table` | Tabelas, sempre dentro de `<div className="overflow-x-auto">`. `SortableHeader` e `TableExport` ficam na mesma pasta. |
+| `DataTable`, `DataTableColumnChooser` | `ui/table/DataTable` | **Toda tabela nova.** Colunas com `key`, `header`, `cell`, `sortField` (toda coluna de dado ordena; cada clique alterna crescente, decrescente e a ordem padrão) e `locked` (a que identifica a linha e a de ações). Lista paginada ordena no servidor (`sortMode="server"`, padrão: a tela manda a ordenação em `ordering`, e o campo precisa estar no `ordering_fields` da view); lista carregada inteira usa `sortMode="client"` com `sortValue`. A preferência de cada tabela (`useTablePreferences("<id>")`: colunas escondidas, ordenação e itens por página) fica no `localStorage` em `miggo:tabela:<id>:v1`. |
+| `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableCell` | `ui/table` | Tabela antiga, só nas telas que ainda não migraram. Sempre dentro de `<div className="overflow-x-auto">`. `SortableHeader` e `TableExport` ficam na mesma pasta. |
 | `Skeleton`, `SkeletonTable` | `ui/skeleton/Skeleton` | Estado de carregamento (prefira a spinner). |
 | `Badge`, `Alert`, `Avatar` | `ui/badge`, `ui/alert`, `ui/avatar` | Status, avisos e foto de perfil. |
 | `Dropdown`, `DropdownItem` | `ui/dropdown` | Menus suspensos. |
@@ -29,7 +31,7 @@ Não reimplemente botão, modal, input, tabela, toast ou skeleton na mão. Use o
 | Componente | Use para |
 |---|---|
 | `input/InputField`, `Label`, `input/TextArea`, `input/Checkbox`, `input/Radio`, `input/FileInput` | Campos padrão; `InputField` aceita `success`, `error` e `hint`. |
-| `Select`, `MultiSelect` | Seleção com dropdown estilizado. |
+| `Select`, `MultiSelect` | Seleção com dropdown estilizado. `Select` é o único select do sistema: `options` (`value`, `label`, `disabled`, `hint`), `onChange(value)`, `searchable` (desligue em listas curtas) e `ariaLabel` quando não há `Label`. |
 | `ClientSearchSelect`, `ClientMultiSelect` | Escolher cliente(s) com busca no servidor. É o padrão em qualquer tela de gestão que filtra por cliente. Com `localOptions` (lista já carregada pela tela), `ClientSearchSelect` busca localmente por marca, empresa ou responsável, sem acento nem caixa, e rotula como "Marca — Responsável" (`utils/clientDisplay.ts::getClientBrandAndNameLabel`); é o filtro de clientes do quadro de conteúdos. |
 | `ColorPickerField` | Escolher uma cor: área de cor com barra de tonalidade (`react-colorful`), sugestões de tons de marca, campo `#HEX` e Aplicar. Igual em Android, iOS e desktop, no lugar do `<input type="color">` nativo, que nenhuma tela usa mais. `hideHexLabel` esconde o código ao lado da amostra; `Enter` no campo `#HEX` aplica a cor sem enviar o `<form>` em volta. |
 | `date-picker` | Data com flatpickr. |
@@ -41,7 +43,7 @@ Não reimplemente botão, modal, input, tabela, toast ou skeleton na mão. Use o
 | Componente | Papel |
 |---|---|
 | `PageMeta` | Título da aba e descrição por página (`react-helmet-async`). |
-| `PageBreadCrumb` | Cabeçalho e breadcrumb da tela. |
+| `PageBreadCrumb` (default `PageBreadcrumb`) | Cabeçalho da tela: caminho acima do título e `actions` à direita, na altura do título. Tela de lista passa só `pageTitle` (e `subtitle` para a linha de resumo); tela de detalhe passa `trail` com os níveis acima e ganha o botão de voltar. O início leva à home da área (`/admin`, `/agency` ou `/app`). No celular, o caminho vira um "voltar" para o nível de cima. |
 | `ComponentCard`, `StatsCard`, `ChartTab` | Blocos de dashboard. |
 | `MarcaLogo` | Logo da marca do host (Miggo ou agência). Use no lugar de um `<img>` com o logo fixo. |
 | `RouteLoader` | Carregamento usado pelos guards. |
