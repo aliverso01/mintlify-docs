@@ -39,7 +39,8 @@ O cliente passa pelas etapas de `/api/v1/onboarding/`, na ordem que o Web app co
 
 Cada dia de postagem do calendário vira um `Post` vazio, com status `pending`: é o "card" que a geração vai preencher.
 
-- A rotina horária `distribuir_cards` cria os cards dos próximos 14 dias de todo cliente ativo com calendário editorial ativo, sem duplicar o que já existe e sem passar do último dia do teste. Um cliente com dado quebrado fica no log e não impede os demais. `POST /api/v1/post/create-posts/` faz o mesmo sob demanda, pela equipe; os dois usam `app/onboarding/services.py::distribuir_cards`.
+- A rotina horária `distribuir_cards` cria os cards dos próximos 14 dias de todo cliente ativo com calendário editorial ativo, sem duplicar o que já existe, sem passar do último dia do teste e pulando os dias sem operação ([Calendário operacional](/plataforma/apps/operational-calendar)); card que já existia num dia sem operação não é apagado. Um cliente com dado quebrado fica no log e não impede os demais. `POST /api/v1/post/create-posts/` faz o mesmo sob demanda, pela equipe; os dois usam `app/onboarding/services.py::distribuir_cards`.
+- Peças de [campanha](/plataforma/apps/campaign) também são `Post` `pending`, mas nascem da abertura da campanha, sem calendário, e ficam fora deste ciclo: não entram na lista de posts, na rodada do MiggoAI nem na aprovação por WhatsApp.
 - A conclusão do onboarding registra um **pedido de geração**. A rotina `pedir_primeira_geracao` é a rede de segurança: garante o pedido para quem está em teste e ainda não tem conteúdo, e liga `Client.miggoai_workflow_enabled`.
 
 ## 3. Geração no MiggoAI
@@ -58,7 +59,7 @@ Três caminhos disparam a geração:
 
 | Caminho | Como |
 |---|---|
-| Rodada diária | Rotina do MiggoAI (`generate_daily_contents`), que atende os clientes com `miggoai_workflow_enabled` e direito de receber conteúdo |
+| Rodada diária | Rotina do MiggoAI (`generate_daily_contents`), que atende os clientes com `miggoai_workflow_enabled` e direito de receber conteúdo. Em dia sem operação ela não gera nada |
 | Gerar agora | `POST /api/v1/client/miggoai-generate-now/<id>/` grava o pedido; o backend chama `POST /api/generations/gerar-agora/` no MiggoAI |
 | Regerar uma parte | `POST /api/v1/post/miggoai/regenerate/` (título, imagem, legenda ou hashtags, com instrução opcional) e `GET .../regenerate/status/` para acompanhar |
 
@@ -79,7 +80,7 @@ O conteúdo vai para o cliente aprovar, no app ou no WhatsApp.
 - **Envio agendado:** `POST /api/v1/post/schedule-review/` agenda o envio para uma data e hora; a rotina `send_scheduled_reviews` dispara quando a hora chega. Hora sem fuso é lida como `America/Sao_Paulo`.
 - **No app:** o cliente só enxerga os posts em `sent`, `in_review`, `approved` e `published`. Os status internos (`pending`, `processing`, `scheduled`, `error`) nunca aparecem para ele.
 
-Cada mudança de status gera um `PostStatusEvent` e, conforme a transição, uma notificação (por exemplo, `in_review` pedido pelo cliente avisa a equipe).
+Cada mudança de status gera um `PostStatusEvent`, com o canal (plataforma do cliente, equipe, WhatsApp ou automático) e o autor, e, conforme a transição, uma notificação (por exemplo, `in_review` pedido pelo cliente avisa a equipe).
 
 ## 5. Publicação
 

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Plataforma Miggo (backend-miggo)",
-    "version": "2.3.9",
+    "version": "2.3.10",
     "description": "API REST da Plataforma Miggo. Autenticação por JWT (Bearer) emitido em /api/v1/account/token/; chamadas entre serviços usam Api-Key."
   },
   "paths": {
@@ -6199,6 +6199,1089 @@
         "summary": "Atualizar brandkit"
       }
     },
+    "/api/v1/campaigns/": {
+      "get": {
+        "operationId": "api_v1_campaigns_list",
+        "parameters": [
+          {
+            "name": "ordering",
+            "required": false,
+            "in": "query",
+            "description": "Which field to use when ordering the results.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A search term.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Campaign"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Listar campanhas"
+      },
+      "post": {
+        "operationId": "api_v1_campaigns_create",
+        "tags": [
+          "Campanhas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Campaign"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Campaign"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Campaign"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Criar campanha"
+      }
+    },
+    "/api/v1/campaigns/{id}/": {
+      "get": {
+        "operationId": "api_v1_campaigns_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Consultar campanha"
+      },
+      "put": {
+        "operationId": "api_v1_campaigns_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Campaign"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Campaign"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Campaign"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Atualizar campanha"
+      },
+      "patch": {
+        "operationId": "api_v1_campaigns_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedCampaign"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedCampaign"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedCampaign"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Atualizar campanha parcialmente"
+      },
+      "delete": {
+        "operationId": "api_v1_campaigns_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Remover campanha em rascunho"
+      }
+    },
+    "/api/v1/campaigns/{id}/close/": {
+      "post": {
+        "operationId": "api_v1_campaigns_close_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Encerrar campanha"
+      }
+    },
+    "/api/v1/campaigns/{id}/generate/": {
+      "post": {
+        "operationId": "api_v1_campaigns_generate_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Gerar as peças pendentes da campanha"
+      }
+    },
+    "/api/v1/campaigns/{id}/items/": {
+      "post": {
+        "operationId": "api_v1_campaigns_items_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignItem"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignItem"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignItem"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Criar item da campanha"
+      }
+    },
+    "/api/v1/campaigns/{id}/items/{item_id}/": {
+      "put": {
+        "operationId": "api_v1_campaigns_items_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignItem"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignItem"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignItem"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Atualizar item da campanha"
+      },
+      "patch": {
+        "operationId": "api_v1_campaigns_items_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedCampaignItem"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedCampaignItem"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedCampaignItem"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignItem"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Atualizar item da campanha parcialmente"
+      },
+      "delete": {
+        "operationId": "api_v1_campaigns_items_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Remover item da campanha"
+      }
+    },
+    "/api/v1/campaigns/{id}/open/": {
+      "post": {
+        "operationId": "api_v1_campaigns_open_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Abrir campanha e criar as peças"
+      }
+    },
+    "/api/v1/campaigns/{id}/posts/": {
+      "get": {
+        "operationId": "api_v1_campaigns_posts_list",
+        "description": "Painel da campanha. Filtros opcionais: `item`, `client` (ids) e `status` (o derivado).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "name": "ordering",
+            "required": false,
+            "in": "query",
+            "description": "Which field to use when ordering the results.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A search term.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignPost"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Listar peças da campanha"
+      }
+    },
+    "/api/v1/campaigns/mine/": {
+      "get": {
+        "operationId": "api_v1_campaigns_mine_retrieve",
+        "description": "Campanhas abertas com as peças do cliente.",
+        "tags": [
+          "Campanhas - Área do cliente"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Listar campanhas do cliente"
+      }
+    },
+    "/api/v1/campaigns/mine/posts/{id}/": {
+      "get": {
+        "operationId": "api_v1_campaigns_mine_posts_retrieve",
+        "description": "Só usuário logado (JWT); a API key de serviço não entra.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas - Área do cliente"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Consultar peça do cliente"
+      }
+    },
+    "/api/v1/campaigns/mine/posts/{id}/adjustments/": {
+      "post": {
+        "operationId": "api_v1_campaigns_mine_posts_adjustments_create",
+        "description": "Só usuário logado (JWT); a API key de serviço não entra.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas - Área do cliente"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeAjuste"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeAjuste"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeAjuste"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Pedir ajuste da peça"
+      }
+    },
+    "/api/v1/campaigns/mine/posts/{id}/adjustments/status/": {
+      "get": {
+        "operationId": "api_v1_campaigns_mine_posts_adjustments_status_retrieve",
+        "description": "Fecha o ajuste em andamento (se o MiggoAI já terminou) e devolve a peça.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas - Área do cliente"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Consultar andamento do ajuste"
+      }
+    },
+    "/api/v1/campaigns/mine/posts/{id}/approve/": {
+      "post": {
+        "operationId": "api_v1_campaigns_mine_posts_approve_create",
+        "description": "Só usuário logado (JWT); a API key de serviço não entra.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas - Área do cliente"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Aprovar peça"
+      }
+    },
+    "/api/v1/campaigns/mine/posts/{id}/schedule/": {
+      "post": {
+        "operationId": "api_v1_campaigns_mine_posts_schedule_create",
+        "description": "Programa a peça aprovada (202, em segundo plano): rede e formato são resolvidos no servidor; o cliente só informa a data.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas - Área do cliente"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Programacao"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Programacao"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Programacao"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Programar postagem da peça"
+      }
+    },
+    "/api/v1/campaigns/mine/posts/{id}/undo-approval/": {
+      "post": {
+        "operationId": "api_v1_campaigns_mine_posts_undo_approval_create",
+        "description": "Só usuário logado (JWT); a API key de serviço não entra.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas - Área do cliente"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Desfazer aprovação da peça"
+      }
+    },
+    "/api/v1/campaigns/mine/posts/{id}/unschedule/": {
+      "post": {
+        "operationId": "api_v1_campaigns_mine_posts_unschedule_create",
+        "description": "Só usuário logado (JWT); a API key de serviço não entra.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas - Área do cliente"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Cancelar programação da peça"
+      }
+    },
+    "/api/v1/campaigns/posts/{id}/generate/": {
+      "post": {
+        "operationId": "api_v1_campaigns_posts_generate_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Gerar uma peça"
+      }
+    },
+    "/api/v1/campaigns/posts/{id}/unlock/": {
+      "post": {
+        "operationId": "api_v1_campaigns_posts_unlock_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Liberar peça bloqueada"
+      }
+    },
+    "/api/v1/campaigns/posts/{id}/versions/": {
+      "get": {
+        "operationId": "api_v1_campaigns_posts_versions_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "name": "ordering",
+            "required": false,
+            "in": "query",
+            "description": "Which field to use when ordering the results.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A search term.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignPostVersion"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Listar versões da peça"
+      }
+    },
     "/api/v1/client/activate-account/{id}/": {
       "post": {
         "operationId": "api_v1_client_activate_account_create",
@@ -8243,6 +9326,29 @@
           }
         },
         "summary": "Listar conversas"
+      }
+    },
+    "/api/v1/conversation/metrics/": {
+      "get": {
+        "operationId": "api_v1_conversation_metrics_retrieve",
+        "description": "`GET metrics/?days=30` — painel de atendimento.",
+        "tags": [
+          "Conversas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Consultar painel de atendimento"
       }
     },
     "/api/v1/editorial-calendar/content-styles/": {
@@ -12266,10 +13372,242 @@
         "summary": "Reenviar código do WhatsApp"
       }
     },
+    "/api/v1/operational-calendar/days/": {
+      "get": {
+        "operationId": "api_v1_operational_calendar_days_list",
+        "description": "Leitura para qualquer autenticado ou API key; escrita só da equipe, sem API key.",
+        "parameters": [
+          {
+            "name": "ordering",
+            "required": false,
+            "in": "query",
+            "description": "Which field to use when ordering the results.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A search term.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Calendário operacional"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NonOperatingDay"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Listar dias sem operação"
+      },
+      "post": {
+        "operationId": "api_v1_operational_calendar_days_create",
+        "description": "Leitura para qualquer autenticado ou API key; escrita só da equipe, sem API key.",
+        "tags": [
+          "Calendário operacional"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NonOperatingDay"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/NonOperatingDay"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/NonOperatingDay"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonOperatingDay"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Cadastrar dia sem operação"
+      }
+    },
+    "/api/v1/operational-calendar/days/{id}/": {
+      "get": {
+        "operationId": "api_v1_operational_calendar_days_retrieve",
+        "description": "Leitura para qualquer autenticado ou API key; escrita só da equipe, sem API key.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "A unique integer value identifying this non operating day.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Calendário operacional"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonOperatingDay"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Consultar dia sem operação"
+      },
+      "patch": {
+        "operationId": "api_v1_operational_calendar_days_partial_update",
+        "description": "Leitura para qualquer autenticado ou API key; escrita só da equipe, sem API key.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "A unique integer value identifying this non operating day.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Calendário operacional"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedNonOperatingDay"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedNonOperatingDay"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedNonOperatingDay"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonOperatingDay"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Atualizar dia sem operação"
+      },
+      "delete": {
+        "operationId": "api_v1_operational_calendar_days_destroy",
+        "description": "Leitura para qualquer autenticado ou API key; escrita só da equipe, sem API key.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "A unique integer value identifying this non operating day.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Calendário operacional"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Remover dia sem operação"
+      }
+    },
     "/api/v1/post/{post_id}/media-link/": {
       "get": {
         "operationId": "api_v1_post_media_link_retrieve",
-        "description": "O ManyChat só recebe o `post_id` — ele não tem como\ngerar sozinho o token assinado do link de mídia. Esse endpoint é o que o\nflow do ManyChat chama (External Request) pra montar a mensagem do\nWhatsApp com o link permanente (`post-media-view`).\n\nProtegido pelo mesmo token compartilhado do webhook do ManyChat\n(`MANYCHAT_WEBHOOK_TOKEN`, ver `app.conversation.webhooks`) — sem isso,\nqualquer um poderia enumerar `post_id` e pegar o link de mídia de posts de\noutros clientes.",
+        "description": "O ManyChat só recebe o `post_id` — ele não tem como\ngerar sozinho o token assinado do link de mídia. Esse endpoint é o que o\nflow do ManyChat chama (External Request) pra montar a mensagem do\nWhatsApp com o link permanente (`post-media-view`).\n\nDevolve link para o vídeo do reel e para o carrossel/post misto (todas as\nmídias); post de imagem única não tem link (404).\n\nProtegido pelo mesmo token compartilhado do webhook do ManyChat\n(`MANYCHAT_WEBHOOK_TOKEN`, ver `app.conversation.webhooks`) — sem isso,\nqualquer um poderia enumerar `post_id` e pegar o link de mídia de posts de\noutros clientes.",
         "parameters": [
           {
             "in": "path",
@@ -13207,7 +14545,7 @@
     "/api/v1/post/media-view/{token}/download/": {
       "get": {
         "operationId": "api_v1_post_media_view_download_retrieve",
-        "description": "Força o download do arquivo (Content-Disposition: attachment), independente\ndo navegador/dispositivo — resolve o caso em que o player nativo do\n<video> não expõe opção de download em alguns celulares.",
+        "description": "Força o download do arquivo (Content-Disposition: attachment), independente\ndo navegador/dispositivo — resolve o caso em que o player nativo do\n<video> não expõe opção de download em alguns celulares. `?index=` é a\nposição da mídia em `items` do `/info/` (imagem ou vídeo).",
         "parameters": [
           {
             "in": "path",
@@ -17283,7 +18621,7 @@
     "/webhooks/manychat/log/": {
       "post": {
         "operationId": "webhooks_manychat_log_create",
-        "description": "`POST /webhooks/manychat/log/` — registro de envio de um fluxo nativo do ManyChat.\n\nOs fluxos que rodam só no ManyChat (start, resposta padrão, keywords,\nsequências) chamam esta rota por External Request logo depois de mandar a\nmensagem, para ela aparecer em Conversas. Mesmo token das rotas\n`/webhooks/manychat/post/*` (header `X-Miggo-Token`).\n\nCorpo (JSON):\n\n{\n\"subscriber_id\": \"{{user_id}}\",          # ou \"contact_id\" / \"user_id\"\n\"automation\": \"start\",                    # nome da automação (obrigatório)\n\"flow_ns\": \"content20261204...\",          # opcional\n\"text\": \"Oiê, para se cadastrar...\",      # texto ou nome do template\n\"media_url\": \"https://...\",               # opcional\n\"media_type\": \"image|video|audio|file\"    # opcional\n}\n\nRespostas: 200 `{\"ok\": true, \"message_id\", \"conversation_id\", \"duplicate\"}`;\n200 `{\"ok\": true, \"ignored\": true}` quando a variável do subscriber veio sem\nresolver; 400 sem subscriber, sem automação ou sem conteúdo.",
+        "description": "`POST /webhooks/manychat/log/` — registro de um fluxo nativo do ManyChat.\n\nOs fluxos que rodam só no ManyChat (start, resposta padrão, keywords,\nsequências) chamam esta rota por External Request para o que acontece neles\naparecer em Conversas. Mesmo token das rotas `/webhooks/manychat/post/*`\n(header `X-Miggo-Token`).\n\nCorpo (JSON):\n\n{\n\"event\": \"bot_message|user_reply|field_update|agent_message\",  # sem event = bot_message\n\"subscriber_id\": \"{{user_id}}\",          # ou \"contact_id\" / \"user_id\"\n\"automation\": \"start\",                    # obrigatório em bot_message\n\"flow_ns\": \"content20261204...\",          # opcional\n\"step\": \"pergunta_nome\",                  # opcional (passo do fluxo)\n\"text\": \"Oiê, para se cadastrar...\",      # texto, nome do template ou rótulo do botão\n\"field\": \"cidade\",                        # user_reply (opcional) e field_update (obrigatório)\n\"value\": \"Natal\",                         # resposta/valor gravado\n\"reply_type\": \"button|quick_reply|text|media\",  # só user_reply; ausente = text\n\"media_url\": \"https://...\",               # opcional\n\"media_type\": \"image|video|audio|file\",   # opcional\n\"occurred_at\": \"2026-12-05T09:30:00-03:00\", # opcional; vazio/inválido = agora\n\"buttons\": [\"Quero testar\", \"Agora não\"], # opcional; ou \"Quero testar, Agora não\"\n\"template_name\": \"boas_vindas_v2\",        # opcional\n\"template_vars\": {\"1\": \"Maria\"},          # opcional; objeto ou lista\n\"reply_to\": \"Quer começar?\",              # só user_reply; texto ou id da pergunta\n\"old_value\": \"Recife\",                    # só field_update; ausente/null = o do espelho\n\"source\": \"manychat\",                     # manychat | miggo_sistema | usuário da equipe\n\"agent_name\": \"Ana\"                       # agent_message: quem respondeu\n}\n\nEm `bot_message`, `text` é a mensagem inteira já com as variáveis\npreenchidas; com `media_url`/`buttons`/`template_*` a equipe vê a mensagem\ncomo o cliente viu.\n\n- `bot_message`: saída do bot (mensagem `outbound`); automation, flow_ns e\nstep vão para o `raw`. É o corpo de hoje, que segue valendo sem `event`.\n- `user_reply`: entrada do cliente (`inbound`, source `manychat_log`) com o\ntexto (ou `value`) e o `reply_type`; field e step no `raw`. A mesma\nresposta que chega pelo webhook `/webhooks/manychat/` não duplica.\n- `agent_message`: resposta da equipe pela caixa do ManyChat — saída\n(`outbound`, source `manychat_agent`) com `agent_name`; não exige automação.\n- `field_update`: evento da conversa (`ConversationEvent` kind\n`field_update`), não mensagem; atualiza o espelho local quando o campo é\num dos campos personalizados que Conversas mostra. Usa o helper único\n`eventos_de_campo.registrar`, o mesmo das alterações feitas pelo backend.\n\nNa mensagem gravada ficam também `log_event`, `step`, `origin` (o `source`\ndo corpo; vazio = `manychat`) e `agent_name`, expostos na API de mensagens.\n\nCampos desconhecidos são ignorados. Respostas: 200 `{\"ok\": true,\n\"message_id\", \"conversation_id\", \"duplicate\"}` (ou `event_id` e `mirrored`\nno field_update); 200 `{\"ok\": true, \"ignored\": true}` quando a variável do\nsubscriber veio sem resolver; 400 com `event` ou `reply_type` inválido,\nsem subscriber, sem automação (bot_message), sem conteúdo ou sem `field`.",
         "tags": [
           "Webhooks"
         ],
@@ -17301,7 +18639,7 @@
     "/webhooks/manychat/post/aprovar/": {
       "post": {
         "operationId": "webhooks_manychat_post_aprovar_create",
-        "description": "`POST /webhooks/manychat/post/aprovar/` — body `{\"post_id\": 123, \"publish\": \"approved\" | \"publish\"}`.\n\nOs dois valores são os dos flows de aprovação do ManyChat:\n- `approved` (flow \"não conectado\"): só aprova;\n- `publish` (flow \"conectado\"): aprova e publica pelo Zernio (`publicar_post`, a mesma regra da PublishPostView).",
+        "description": "`POST /webhooks/manychat/post/aprovar/` — body `{\"post_id\": 123, \"publish\": \"approved\" | \"publish\"}`.\n\nOs dois valores são os dos flows de aprovação do ManyChat e repetem o que o\nn8n (`/webhook/publish`) fazia:\n- `approved` (flow \"não conectado\"): só aprova — era o `PATCH status=approved`;\n- `publish` (flow \"conectado\"): aprova e publica pelo Zernio — era o\n`POST /api/v1/post/publish/` (`publicar_post`, a mesma regra da PublishPostView).",
         "tags": [
           "Webhooks"
         ],
@@ -18378,6 +19716,261 @@
           "text"
         ]
       },
+      "Campaign": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "slug": {
+            "type": "string",
+            "readOnly": true,
+            "pattern": "^[-a-zA-Z0-9_]+$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignStatusEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status_label": {
+            "type": "string",
+            "readOnly": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignItem"
+            }
+          },
+          "pieces_total": {
+            "type": "string",
+            "readOnly": true
+          },
+          "pieces_by_status": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created_at",
+          "id",
+          "name",
+          "pieces_by_status",
+          "pieces_total",
+          "slug",
+          "status",
+          "status_label",
+          "updated_at"
+        ]
+      },
+      "CampaignItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "subject": {
+            "type": "string"
+          },
+          "post_format": {
+            "type": "integer",
+            "nullable": true
+          },
+          "suggested_publish_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "order": {
+            "type": "integer",
+            "maximum": 32767,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "suggested_publish_at",
+          "title"
+        ]
+      },
+      "CampaignPost": {
+        "type": "object",
+        "description": "Peça no painel. Espera o queryset de `CampaignPostsView` (select/prefetch e `versions_count`).",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "client": {
+            "type": "string",
+            "readOnly": true
+          },
+          "item": {
+            "type": "string",
+            "readOnly": true
+          },
+          "post_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "status": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status_label": {
+            "type": "string",
+            "readOnly": true
+          },
+          "adjustments_requested": {
+            "type": "integer",
+            "maximum": 32767,
+            "minimum": 0
+          },
+          "max_adjustments": {
+            "type": "string",
+            "readOnly": true
+          },
+          "scheduled_at": {
+            "type": "string",
+            "readOnly": true
+          },
+          "scheduled_networks": {
+            "type": "string",
+            "readOnly": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "escalated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "image_url": {
+            "type": "string",
+            "readOnly": true
+          },
+          "versions_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "failure_reason": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "client",
+          "failure_reason",
+          "id",
+          "image_url",
+          "item",
+          "max_adjustments",
+          "post_id",
+          "scheduled_at",
+          "scheduled_networks",
+          "status",
+          "status_label",
+          "versions_count"
+        ]
+      },
+      "CampaignPostVersion": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "maximum": 32767,
+            "minimum": 0
+          },
+          "target": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TargetEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/CampaignPostVersionStatusEnum"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "media_url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 1000
+          },
+          "instruction": {
+            "type": "string"
+          },
+          "failure_reason": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created_at",
+          "failure_reason",
+          "number"
+        ]
+      },
+      "CampaignPostVersionStatusEnum": {
+        "enum": [
+          "done",
+          "pending",
+          "failed"
+        ],
+        "type": "string",
+        "description": "* `done` - Pronta\n* `pending` - Em andamento\n* `failed` - Falhou"
+      },
+      "CampaignStatusEnum": {
+        "enum": [
+          "draft",
+          "open",
+          "closed"
+        ],
+        "type": "string",
+        "description": "* `draft` - Rascunho\n* `open` - Aberta\n* `closed` - Encerrada"
+      },
       "Category8c9Enum": {
         "enum": [
           "marketing_influencia",
@@ -18506,6 +20099,14 @@
           "subscription_situation": {
             "type": "string",
             "readOnly": true
+          },
+          "conversation_phone": {
+            "type": "string",
+            "readOnly": true
+          },
+          "has_conversation": {
+            "type": "string",
+            "readOnly": true
           }
         },
         "required": [
@@ -18515,9 +20116,11 @@
           "allowed_social_network_ids",
           "billing_email",
           "brand_name",
+          "conversation_phone",
           "created_at",
           "email",
           "generation_requested_at",
+          "has_conversation",
           "has_editorial_calendar",
           "hash",
           "id",
@@ -19796,6 +21399,14 @@
           "versao"
         ]
       },
+      "KindEnum": {
+        "enum": [
+          "holiday",
+          "recess"
+        ],
+        "type": "string",
+        "description": "* `holiday` - Feriado\n* `recess` - Recesso / Emenda"
+      },
       "LogoTypeEnum": {
         "enum": [
           "primary",
@@ -20000,6 +21611,37 @@
         ],
         "type": "string",
         "description": "* `manual` - Seleção manual\n* `filters` - Segmentação por parâmetros"
+      },
+      "NonOperatingDay": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/KindEnum"
+          },
+          "kind_label": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "date",
+          "id",
+          "kind",
+          "kind_label",
+          "name"
+        ]
       },
       "NullEnum": {
         "enum": [
@@ -20798,6 +22440,92 @@
           }
         }
       },
+      "PatchedCampaign": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "slug": {
+            "type": "string",
+            "readOnly": true,
+            "pattern": "^[-a-zA-Z0-9_]+$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignStatusEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status_label": {
+            "type": "string",
+            "readOnly": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignItem"
+            }
+          },
+          "pieces_total": {
+            "type": "string",
+            "readOnly": true
+          },
+          "pieces_by_status": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "PatchedCampaignItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "subject": {
+            "type": "string"
+          },
+          "post_format": {
+            "type": "integer",
+            "nullable": true
+          },
+          "suggested_publish_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "order": {
+            "type": "integer",
+            "maximum": 32767,
+            "minimum": 0
+          }
+        }
+      },
       "PatchedClient": {
         "type": "object",
         "properties": {
@@ -20909,6 +22637,14 @@
             "readOnly": true
           },
           "subscription_situation": {
+            "type": "string",
+            "readOnly": true
+          },
+          "conversation_phone": {
+            "type": "string",
+            "readOnly": true
+          },
+          "has_conversation": {
             "type": "string",
             "readOnly": true
           }
@@ -21611,6 +23347,30 @@
           }
         }
       },
+      "PatchedNonOperatingDay": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/KindEnum"
+          },
+          "kind_label": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
       "PatchedPlan": {
         "type": "object",
         "properties": {
@@ -22172,6 +23932,27 @@
         ],
         "type": "string",
         "description": "* `stripe` - Stripe\n* `asaas` - Asaas"
+      },
+      "PedidoDeAjuste": {
+        "type": "object",
+        "description": "Entrada do pedido de ajuste. O anexo é validado pelo conteúdo no service, não aqui.",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/TargetEnum"
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "attachment": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "instruction",
+          "target"
+        ]
       },
       "Plan": {
         "type": "object",
@@ -22822,6 +24603,16 @@
           "name"
         ]
       },
+      "Programacao": {
+        "type": "object",
+        "description": "Entrada de \"programar postagem\". Sem `scheduled_at`, vale a data sugerida do item; a regra da data mora no service.",
+        "properties": {
+          "scheduled_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PublicoEnum": {
         "enum": [
           "cliente",
@@ -23062,6 +24853,14 @@
         ],
         "type": "string",
         "description": "* `ACTIVE` - Active\n* `TRIAL` - Trial\n* `PENDING` - Pending\n* `UNPAID` - Unpaid\n* `PAUSED` - Paused\n* `EXPIRED` - Expired\n* `CANCELLED` - Cancelled"
+      },
+      "TargetEnum": {
+        "enum": [
+          "image",
+          "caption"
+        ],
+        "type": "string",
+        "description": "* `image` - Arte\n* `caption` - Legenda"
       },
       "TeamMember": {
         "type": "object",
@@ -23358,6 +25157,18 @@
     {
       "name": "Calendário editorial - Catálogo",
       "description": "Catálogos usados para montar o calendário: estilos, CTAs e regras por formato."
+    },
+    {
+      "name": "Calendário operacional",
+      "description": "Dias sem operação da Miggo (feriados e recessos), em que não nasce card nem geração de conteúdo."
+    },
+    {
+      "name": "Campanhas",
+      "description": "Campanhas de aprovação antecipada pela equipe: cadastro, itens, abertura, geração das peças e painel."
+    },
+    {
+      "name": "Campanhas - Área do cliente",
+      "description": "Peças de campanha do cliente: ajuste, aprovação, desfazer a aprovação e programação da postagem."
     },
     {
       "name": "Clientes",

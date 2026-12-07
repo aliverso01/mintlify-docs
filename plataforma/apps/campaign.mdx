@@ -1,0 +1,85 @@
+---
+title: "Campanhas"
+description: "Campanhas de aprovação antecipada no app campaign: a equipe cadastra o tema e os itens, cada cliente recebe a sua peça e a aprova, ajusta e programa dentro da plataforma."
+icon: "megaphone"
+---
+
+O app `campaign` cuida das **campanhas de aprovação antecipada**: a equipe cadastra uma campanha (tema e itens, cada um com pauta e data sugerida), e ao abri-la nasce um `Post` comum por cliente elegível e por item. O cliente vê as peças na área de campanhas do Web app, pede até dois ajustes, aprova e programa a postagem. A campanha é dado, não código: campanha nova não exige deploy.
+
+Na interface, a equipe usa **Campanhas** no `/admin` (`/admin/campaigns`) e o cliente usa **Campanhas** no `/app` (`/app/campaigns`). Veja [Área administrativa](/web/area-admin#campanhas) e [Telas e rotas](/web/paginas#campanhas-do-cliente).
+
+Endpoints: veja a [Referência de API](/plataforma/api-referencia) (grupos *Campanhas* e *Campanhas - Área do cliente*).
+
+## Models principais
+
+| Model | Papel |
+|---|---|
+| `Campaign` | A campanha: `name`, `slug` (único, gerado do nome), `description`, `status` (`draft`, `open`, `closed`) e `created_by`. |
+| `CampaignItem` | Um item da campanha: `title` (único na campanha), `subject` (a pauta que vai para a IA), `post_format` (opcional), `suggested_publish_at` e `order`. |
+| `CampaignPost` | A peça de um cliente para um item (única por item e cliente). Liga ao `Post` por `post` (um para um): o `Post` não ganha campo. Guarda `adjustments_requested`, `escalated_at` (bloqueada para atendimento), `approved_at` e `approval_undone_at`. |
+| `CampaignPostVersion` | Cada versão da peça, numerada (`number`): título, legenda (`content`) e `media_url`. A geração inicial tem `target` vazio; o ajuste do cliente grava `target` (`image` ou `caption`), `instruction`, `requested_by`, `status` (`done`, `pending`, `failed`), `job_ref` (o `since_id` devolvido pelo MiggoAI) e `failure_reason`. |
+
+## Ciclo da campanha
+
+As rotas da equipe (tudo em `/api/v1/campaigns/` fora de `mine/`) exigem usuário da equipe Miggo logado, com o módulo `conteudo`; Api-Key de serviço e agência não entram.
+
+| Ação | Regra |
+|---|---|
+| Criar e editar | Campanha nasce `draft`. Itens entram e saem pela API da equipe; item com peça já criada não pode ser apagado. Só campanha em rascunho pode ser apagada. |
+| Abrir (`POST /api/v1/campaigns/<id>/open/`) | Exige ao menos um item e recusa campanha encerrada. Muda para `open` e cria a peça de cada cliente elegível para cada item: `Post` `pending`, sem calendário (`calendar_id` nulo), com a pauta do item e a data e hora sugeridas. Elegível é cliente ativo, com papel `client` e com direito de publicar agora. É idempotente: abrir de novo só cria o que falta (cliente novo, item novo), e o erro de um cliente não derruba os demais. Responde `{"created": n}`. |
+| Gerar | `POST /api/v1/campaigns/posts/<id>/generate/` gera uma peça pelo mesmo caminho do botão de gerar do card (`post.services.pedir_geracao_do_card`). `POST /api/v1/campaigns/<id>/generate/` dispara as peças ainda sem conteúdo (`nao_gerado` ou `falhou`) com um token só e responde `202 {accepted, refused, skipped}`: a recusa de uma peça não para o lote, o `503` (MiggoAI fora) para. |
+| Encerrar | `POST /api/v1/campaigns/<id>/close/` muda para `closed`. Campanha encerrada some da área do cliente e não abre de novo. |
+
+Cada entrega do MiggoAI numa peça (o `PATCH` do post que muda `geracao_status` para `gerado`) vira uma `CampaignPostVersion` (`services.registrar_versao_da_entrega`). Falha ao gravar a versão é registrada e não derruba a entrega.
+
+## Status da peça
+
+O status mostrado no painel e na área do cliente é **derivado** do post e da `CampaignPost` (`services.status_da_peca`); nada é gravado. Vale o primeiro que casar:
+
+| Status | Quando |
+|---|---|
+| `not_generated`, `generating`, `failed` | `Post.geracao_status` `nao_gerado`, `gerando` ou `falhou`. A falha traz o motivo resumido, sem link, e-mail nem token. |
+| `published` | Alguma publicação do post está `published`. |
+| `scheduled` | Alguma publicação está agendada no Zernio. |
+| `scheduling` | Publicação `sending`, ou `pending` há menos de 15 minutos. |
+| `approved` | `approved_at` preenchido. |
+| `escalated` | `escalated_at` preenchido: bloqueada para atendimento. |
+| `adjusting` | O cliente já pediu algum ajuste. |
+| `pending_review` | Entregue e esperando o cliente. |
+
+O painel da equipe (`GET /api/v1/campaigns/<id>/posts/`) filtra por `item`, `client` e `status` (um destes valores).
+
+## Ações do cliente
+
+As rotas de `/api/v1/campaigns/mine/` exigem usuário logado (JWT, sem Api-Key) e mostram só peças de campanha `open` dos clientes visíveis ao usuário; peça de outro cliente responde `404`. Agir na peça é do cliente dono ou da agência que o gere: a equipe Miggo vê, mas não age por estas rotas. As recusas respondem `{"message"}` com `409` (estado da peça) ou `400` (dado inválido).
+
+| Ação | Regra |
+|---|---|
+| Pedir ajuste (`adjustments/`) | `target` `image` ou `caption`, `instruction` (mesmo teto de caracteres da regeração do MiggoAI) e, só para a arte, `attachment`: uma imagem como referência (validada pelo conteúdo, com o teto de foto do upload de mídia, e gravada como mídia do cliente). São até **dois** pedidos por peça: o segundo bloqueia a peça para atendimento (`escalated_at`). O pedido é gravado como versão `pending` antes de chamar o MiggoAI (`pedir_regeracao_do_card`); se o disparo falhar, ele é desfeito por inteiro (versão, contador, bloqueio e anexo) e responde `503`. |
+| Acompanhar (`adjustments/status/`) | Consulta o `regenerate/status/` do MiggoAI e fecha a versão pendente: `success` guarda o estado atual do post; `failed`, ou 15 minutos sem sucesso, marca `failed`, grava o motivo e devolve o pedido ao cliente. O ajuste não avisa quando termina: quem fecha a versão é esta consulta, feita pela tela do cliente ou quando a equipe abre o histórico ou libera a peça. |
+| Aprovar (`approve/`) | Aceita peça `pending_review`, `adjusting` ou `escalated`, sem ajuste em andamento. Grava `approved_at` e muda o post para `approved`. Não publica nem avisa ninguém. Item sem formato ganha o formato da primeira rede conectada que aceita a arte. |
+| Desfazer a aprovação (`undo-approval/`) | Uma vez por peça (`approval_undone_at`; a segunda tentativa responde `400`) e só antes de programar. O post volta ao status de antes da aprovação, lido do histórico de status. |
+| Programar (`schedule/`) | Só peça aprovada, com arte e sem envio em curso. `scheduled_at` é opcional (sem ele, vale a data sugerida do item), com pelo menos 15 minutos de antecedência e até um ano à frente. A rede é decidida no servidor: todas as redes de publicação conectadas, liberadas para o cliente e pelo plano que aceitam o formato e a arte. Cliente sem direito de publicar recebe `402`. Grava a intenção (`PostPublication` `pending`) e despacha em segundo plano pelo mesmo caminho do agendamento da equipe; responde `202` com a peça em `scheduling`. Se o envio ao Zernio falhar, a peça volta a `approved`. |
+| Cancelar a programação (`unschedule/`) | Apaga o agendamento no Zernio e devolve a peça a `approved`. Falha do Zernio responde `502`. |
+
+A equipe libera uma peça bloqueada com `POST /api/v1/campaigns/posts/<id>/unlock/`: o cliente ganha mais um pedido (o contador volta a um abaixo do teto, sem zerar o histórico). Com ajuste em andamento dentro do prazo, a liberação é recusada.
+
+## A peça fica fora do fluxo diário
+
+O post de uma peça é um `Post` comum, mas nenhum caminho do fluxo diário o usa. A checagem é a existência do `CampaignPost` (`post.services.post_de_campanha`, `campaign.services.post_e_de_campanha`):
+
+- Não aparece em `GET /api/v1/post/list/` (quadro de conteúdos, rodada do MiggoAI e cliente), nem com `?ids=`.
+- Nunca vai para aprovação no WhatsApp (`send_post_for_approval` responde `400`) e não conta como primeiro conteúdo do teste.
+- Não muda pelas ações de flow nem pelas rotas de aprovação do ManyChat.
+- O cliente não edita, apaga nem publica a peça pelas rotas de post (`403`); a equipe e a Api-Key de serviço continuam podendo, e é por elas que o MiggoAI entrega.
+- Ideia de conteúdo aprovada nunca ocupa o card de uma peça, e a peça não conta como card do onboarding nem da primeira geração.
+
+## Onde fica no código
+
+| Caminho | Conteúdo |
+|---|---|
+| `app/campaign/models.py` | `Campaign`, `CampaignItem`, `CampaignPost` e `CampaignPostVersion` |
+| `app/campaign/services.py` | Abertura, geração, status derivado, ajuste, aprovação, programação e cancelamento |
+| `app/campaign/views.py`, `urls.py` | Endpoints em `/api/v1/campaigns/` (equipe) e `/api/v1/campaigns/mine/` (cliente) |
+| `app/campaign/serializers.py` | Campanha, item, peça do painel, peça do cliente, pedido de ajuste e programação |
+| `app/post/services.py` | `pedir_geracao_do_card`, `pedir_regeracao_do_card` e `post_de_campanha` |

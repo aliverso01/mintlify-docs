@@ -38,7 +38,8 @@ O MiggoAI não tem agendador próprio. Em produção é uma tarefa agendada no D
 
 - **A primeira execução do dia varre todos os clientes** e grava uma `VarreduraDiaria`. As seguintes atendem só os clientes com pedido pendente (`generation_requested_at`, marcado pelo botão do admin e pela conclusão do onboarding).
 - **Antecedência em dias de postagem**: cliente em trial gera os cards do próximo dia programado no calendário editorial; assinante, os do segundo. Sem calendário ativo, conta dias corridos. No pedido de geração de cliente em trial, a janela começa hoje: o card do dia também é gerado, desde que a rodada comece antes das 19:00 (`rodada.py::CORTE_DO_CARD_DE_HOJE`).
-- **Cliente sem grid é pulado** sem chamar nenhuma etapa paga, e o pedido continua pendente.
+- **Dias sem operação** (feriados e recessos do [Calendário operacional](/plataforma/apps/operational-calendar)) são lidos da Plataforma uma vez por rodada (`GET /api/v1/operational-calendar/days/`, de hoje a 60 dias mais `--extra-days`). Hoje sem operação, a rodada não gera nada e o pedido fica para o próximo dia de operação. O dia sem operação não conta como dia de postagem na antecedência (a pauta dele não passa para o seguinte) e cards com data sem operação saem da lista. Se a consulta falhar, a rodada não começa e os pedidos ficam pendentes.
+- **Cliente sem grid não é mais pulado:** o grid não vai à geração de imagem.
 - **Duas rodadas nunca se sobrepõem** (`rodada.lock`; lock de arquivo, ou por cliente no Redis com fila).
 
 Por card: reserva (`processing`) → gera → entrega → `scheduled`. Falha na geração ou na entrega devolve o card para `pending` e o erro fica na `Generation`. Card que falha não é retentado na mesma varredura do dia.
@@ -83,7 +84,7 @@ Os dois respondem `202` na hora e trabalham fora da requisição:
   Decida pelo `status`, não pelo código HTTP. `aceito`: o lock foi tomado e a geração começou. Qualquer outra coisa (`na_fila`, campo ausente): já havia rodada em andamento e o pedido fica para o cron. Adiar é desfecho normal, por isso os dois são `202`.
 </Warning>
 
-`400` sem `client_id`/`post_id` ou com valor não numérico. Cliente sem grid: a rodada não chama nenhuma etapa paga e registra `cliente sem grid — nada gerado.`. O resultado aparece no post da Plataforma e na lista de gerações (`GET /api/generations/linhas/`).
+`400` sem `client_id`/`post_id` ou com valor não numérico. O `gerar-agora` roda mesmo em dia sem operação, mas nunca gera para uma data sem operação; se não conseguir ler os dias sem operação, nada é gerado e o pedido fica mantido. O resultado aparece no post da Plataforma e na lista de gerações (`GET /api/generations/linhas/`).
 
 ## Regenerar um item do card
 
@@ -111,6 +112,8 @@ curl "$AI/api/generations/regenerate/status/?post_id=5409&target=imagem&since_id
   -H "Authorization: Api-Key $KEY"
 # {"status": "running" | "success" | "failed", "error": "", "stage": "...", "generations": [...]}
 ```
+
+`success` só sai quando o resultado já está gravado no card (`Generation.entregue_em`); até lá a resposta segue `running`, mesmo com a geração fechada.
 
 ## Grid do onboarding
 

@@ -1,0 +1,40 @@
+---
+title: "Calendário operacional"
+description: "Dias sem operação da Miggo (feriados e recessos) no app operational_calendar: nesses dias não nasce card nem geração de conteúdo."
+icon: "calendar-off"
+---
+
+O app `operational_calendar` guarda os **dias sem operação** da Miggo: feriados e recessos em que nenhum cliente ganha card nem geração de conteúdo. O cadastro é da plataforma, não de um cliente. Na interface, a equipe cadastra os dias em **Calendário operacional** (`/admin/operational-calendar`) e o cliente vê os próximos dias sem envio em "Meu calendário" (ver [Área administrativa](/web/area-admin#calendário-operacional)).
+
+Endpoints: veja a [Referência de API](/plataforma/api-referencia) (grupo *Calendário operacional*).
+
+## Model
+
+| Model | Papel |
+|---|---|
+| `NonOperatingDay` | Um dia sem operação: `date` (única), `kind` (`holiday` = Feriado, `recess` = Recesso / Emenda), `name` (até 120 caracteres) e `created_by`. Ordenado por data. |
+
+## API
+
+`/api/v1/operational-calendar/days/` é um `ModelViewSet` sem paginação, com `GET`, `POST`, `PATCH` e `DELETE` (sem `PUT`):
+
+- **Leitura:** qualquer usuário autenticado ou a Api-Key de serviço (é por ela que o MiggoAI consulta). A lista filtra por `year`, `date_from` e `date_to` (datas inclusivas) e cada dia traz `kind_label`.
+- **Escrita:** só a equipe Miggo logada, sem Api-Key. A data repetida responde `400` com a data na mensagem.
+
+## Onde a regra vale
+
+| Onde | Efeito |
+|---|---|
+| Distribuição dos cards (`onboarding.services.criar_cards_da_semana`, rotina `distribuir_cards`) | Data sem operação não ganha card. Card que já existia nessa data não é apagado. A rotina consulta os dias uma vez para todos os clientes. |
+| Rodada do MiggoAI (`generate_daily_contents`) | Hoje sem operação: a rodada não gera nada e o pedido de geração fica para o próximo dia de operação. O dia sem operação nunca é início da janela de geração, e cards com data sem operação saem da lista. Sem conseguir consultar a lista, a rodada não começa e mantém os pedidos. Detalhes em [Gerar conteúdo](/miggoai/guias/gerar-conteudo). |
+| Geração imediata (`gerar-agora`) | Pode rodar em dia sem operação, mas nunca gera **para** uma data sem operação. |
+
+O feriado pula o dia: a pauta daquele dia não é empurrada para o seguinte.
+
+## Onde fica no código
+
+| Caminho | Conteúdo |
+|---|---|
+| `app/operational_calendar/models.py` | `NonOperatingDay` |
+| `app/operational_calendar/services.py` | `dias_sem_operacao(inicio, fim)` (um conjunto de datas, numa consulta) e `listar_dias` |
+| `app/operational_calendar/views.py`, `urls.py`, `serializers.py` | Endpoints em `/api/v1/operational-calendar/days/` |

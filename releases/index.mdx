@@ -5,8 +5,63 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.9`, publicada em 2026-12-05. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.10`, publicada em 2026-12-06. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-12-06" description="v2.3.10">
+
+Leva para a `main` a `develop` inteira dos três repositórios: o `backend-miggo` e o `frontend-miggo` em 2026-12-06, o MiggoAI em 2026-12-07. Entram as campanhas de aprovação antecipada, em que cada cliente aprova, ajusta e programa a sua peça dentro da plataforma; o calendário operacional, com os feriados e recessos em que não nasce card nem geração; o canal e o autor de cada mudança de status do post, com o painel de atendimento; o vídeo tutorial nas respostas da Miggo AI de Suporte; o design system do Web app, com o menu lateral novo; e o link de mídia do WhatsApp para carrossel e post misto. Os cards que já estavam em produção por cherry-pick (MIG-528, 530, 590, 687, 704, 705, 706, 708, 713, 715 a 718, 720, 724, 729, 731, 734, 735 e 737 a 740) só têm o histórico alinhado.
+
+### Migrações de banco de dados
+
+- **`backend-miggo`**:
+  - `app/campaign` (app novo): `0001_initial` (MIG-711; `Campaign`, `CampaignItem`, `CampaignPost` e `CampaignPostVersion`), `0002_ajuste_e_aprovacao_do_cliente` (`CampaignPost.approval_undone_at`; `job_ref`, `status` e `target` da versão), `0003_status_approved` (só dados: cria o `PostStatus` `approved` quando a base não tem; sem reverso dos dados) e `0004_versao_failure_reason` (`CampaignPostVersion.failure_reason`).
+  - `app/operational_calendar` (app novo): `0001_initial` (MIG-710; `NonOperatingDay`).
+  - `app/post`: `0044_poststatusevent_canal_e_autor` (MIG-709; `PostStatusEvent.channel`, padrão `desconhecido` para o histórico existente, e `actor`, nulo).
+- **MiggoAI**: nenhuma.
+
+### Variáveis de ambiente novas
+
+| Variável | Serviço | Para quê |
+| :--- | :--- | :--- |
+| `POST_CHANGE_REQUEST_FLOW_ID` | `backend-miggo` | Flow do ManyChat que confirma no WhatsApp do cliente o pedido de alteração feito na plataforma. Vazio, a confirmação não sai e o resto funciona (MIG-709). |
+
+### Contratos de API e integrações
+
+- **Campanhas (MIG-711):** app novo `campaign`, em `/api/v1/campaigns/` (equipe Miggo com o módulo `conteudo`: campanhas, itens, abrir, encerrar, gerar, painel das peças, versões e liberar peça bloqueada) e `/api/v1/campaigns/mine/` (cliente ou agência logados: peças, ajuste da arte ou da legenda com anexo, andamento do ajuste, aprovar, desfazer a aprovação, programar e cancelar a programação). A peça é um `Post` comum ligado por `CampaignPost` e fica fora do fluxo diário: some de `post/list/`, `send_post_for_approval` responde `400`, as ações de flow e do ManyChat a recusam, e o cliente não edita, apaga nem publica pelas rotas de post (`403`). Cada entrega do MiggoAI vira uma versão da peça. Detalhes em [Campanhas](/plataforma/apps/campaign).
+- **Calendário operacional (MIG-710):** `GET`/`POST`/`PATCH`/`DELETE /api/v1/operational-calendar/days/` (leitura para autenticado ou Api-Key, com `year`, `date_from` e `date_to`; escrita só da equipe). `distribuir_cards` não cria card em dia sem operação. No MiggoAI, `generate_daily_contents` lê os dias pela Api-Key: hoje sem operação não gera nada e mantém os pedidos, o dia sem operação não conta como dia de postagem e sai da janela, e a falha na consulta não deixa a rodada começar. Detalhes em [Calendário operacional](/plataforma/apps/operational-calendar).
+- **Canal e autor do status (MIG-709):** cada `PostStatusEvent` grava `channel` (`sistema`, `equipe`, `whatsapp`, `automatico`; `desconhecido` no histórico anterior) e `actor`. As ações de flow e a rota de aprovação do ManyChat declaram o canal `whatsapp` (`signals.canal_do_status`).
+- **Resposta do WhatsApp sem destino (MIG-709):** resposta a um fluxo que decide post e não vira aprovação nem ajuste (fluxo expirado, opção que não casa ou erro do motor) fica marcada na própria mensagem (`automation='resposta_nao_processada'`, motivo em `error`) e avisa os admins com `conversation_alert`.
+- **Pedido de alteração confirmado no WhatsApp (MIG-709):** o cliente que leva o post a `in_review` ou `rejected` pela plataforma recebe o flow de `POST_CHANGE_REQUEST_FLOW_ID`, registrado na conversa (`automation='alteracao_solicitada'`).
+- **Painel de atendimento (MIG-709):** `GET /api/v1/conversation/metrics/?days=30` (1 a 365) devolve `period`, `approvals.by_channel` (plataforma e WhatsApp), `volume`, `response` (abertas e tempo médio até a primeira resposta da equipe) e `failures`. Veja [Conversas de WhatsApp](/plataforma/apps/conversation#painel-de-atendimento).
+- **Listagem de clientes (MIG-750, só backend):** `GET /api/v1/client/list/` ordena também por `company`, `agencia__nome` e `phone`, e para a equipe com o módulo `conversas` traz `has_conversation` e `conversation_phone` (o telefone da conversa de WhatsApp mais recente). A tela que usa esses campos ainda não está em produção.
+- **Vídeo tutorial no suporte (MIG-733):** a resposta de `POST /api/v1/account/support/chat/` traz `tutorial` (`id`, `titulo`, `rota`, `video_url`, `capa_url`) ou `null`, escolhido pelo modelo entre os vídeos de `app/account/tutoriais.py` por `response_format` estrito. O Web app mostra o player abaixo da resposta.
+- **Link de mídia para carrossel:** o `/midia/<token>` passa a existir para carrossel e post misto (todas as mídias, na ordem do card), além do vídeo; imagem única não gera link. `media-info/` devolve `items` (com `is_video` e `content_type`; `videos` fica por compatibilidade), `download/?index=` segue `items` e `media-link/` traz `count`. A página `/midia/:token` navega entre as mídias e baixa a da vez; as setas do teclado não trocam a mídia com o player em foco.
+- **Imagem do post sem logo como principal (MIG-553):** no MiggoAI, a logo só vai como apoio do guia de diagramação ou da foto; sem nenhum dos dois, a peça sai por `images/generations` sem logo e sem a instrução dela. Foto ou logo em formato que a `images/edits` não lê é descartada antes do envio, sem derrubar a peça. A rodada deixa de pular o cliente sem grid.
+- **Regeração entregue (MIG-711):** no MiggoAI, `GET /api/generations/regenerate/status/` só responde `success` depois de o resultado estar gravado no card (`Generation.entregue_em`); antes, a Plataforma podia fechar a versão da peça de campanha com a arte antiga.
+- **Web app:** design system (MIG-749) com `DataTable` (ordenação, escolha de colunas e preferência por tabela no navegador), `PageBreadcrumb` com caminho e ações, `Button` com `ghost`, `danger`, `iconOnly` e `loading`, `Spinner` e lint que recusa `<select>`/`<table>` nativos, cor fora dos tokens e botão pintado à mão fora da lista de legado; menu lateral por trabalho do dia, com grupos recolhíveis e contadores de conversas abertas e posts parados; telas de campanhas no `/admin` e no `/app`; calendário operacional no `/admin` e os dias sem envio no "Meu calendário"; painel de atendimento; Ideias de conteúdo em lista, com ordenação e filtro por data prevista (MIG-707); Conversas e Suporte sem rolagem de página. Veja [Área administrativa](/web/area-admin) e [Telas e rotas](/web/paginas#campanhas-do-cliente).
+
+### Ao subir
+
+- `migrate` na Plataforma (roda no start do web): cria os apps `campaign` e `operational_calendar` e as colunas de canal e autor do histórico de status.
+- `POST_CHANGE_REQUEST_FLOW_ID` na env da Plataforma para a confirmação do pedido de alteração sair.
+- Cadastre em `/admin/operational-calendar` os feriados e recessos: sem cadastro, todo dia é dia de operação.
+- O MiggoAI precisa alcançar `GET /api/v1/operational-calendar/days/` da Plataforma com a Api-Key; se a consulta falhar, a rodada não começa.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-553** | MiggoAI | Ajuste | Logo nunca é a imagem principal; foto ou logo em formato recusado sai sem derrubar a peça; sem trava de grid na rodada. |
+| **MIG-707** | Frontend | Feature | Ideias de conteúdo em cards ou lista, com ordenação e filtro por data prevista na URL. |
+| **MIG-709** | Backend, Frontend | Feature | Canal e autor em cada mudança de status do post, resposta do WhatsApp sem destino marcada e avisada, confirmação do pedido de alteração no WhatsApp e painel de atendimento. |
+| **MIG-710** | Backend, Frontend, MiggoAI | Feature | Calendário operacional: dias sem operação não ganham card nem geração. |
+| **MIG-711** | Backend, Frontend, MiggoAI | Feature | Campanhas de aprovação antecipada: painel da equipe, área do cliente com ajuste, aprovação e programação, e `regenerate/status/` só com a arte gravada. |
+| **MIG-733** | Backend, Frontend | Feature | Miggo AI de Suporte sugere o vídeo tutorial da tela e o chat mostra o player. |
+| **MIG-749** | Frontend | Feature | Design system (tabela padrão, cabeçalho de página, selects, botões e lint) e menu lateral com grupos recolhíveis e contadores. |
+| **MIG-750** | Backend | Feature | Listagem de clientes ordena por marca, agência e telefone e traz o telefone da conversa. |
+
+</Update>
 
 <Update label="2026-12-05" description="v2.3.9">
 

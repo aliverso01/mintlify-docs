@@ -40,6 +40,8 @@ O app `client` guarda o `Client`, dono de tudo que os outros apps referenciam (b
 
 **Situação da assinatura.** `app/subscription/access.py` anota `subscription_situation` (`lead`, `trial`, `active`, `expired`, `delinquent`) com a mesma regra usada em [Conversas](/plataforma/apps/conversation#filtros-da-lista). A lista de clientes expõe o campo e filtra por `?subscription_status=` (aceita vários valores separados por vírgula; valor fora da lista responde `400`). Regras em [Assinaturas e cobrança](/plataforma/apps/subscription#situação-da-assinatura).
 
+**Listagem para a equipe.** `GET /api/v1/client/list/` ordena (`ordering`) por `name`, `created_at`, `onboarding_step`, `stage`, `lifecycle`, `has_active_sub`, `company`, `agencia__nome` e `phone`. Para a equipe Miggo com o módulo `conversas`, cada cliente traz `has_conversation` e `conversation_phone`: o número do WhatsApp da conversa mais recente do cliente ou, sem ele, o telefone informado pelo ManyChat (`app/client/conversa.py`). Fora disso, os dois saem `false` e `null`.
+
 **Vídeo de onboarding.** O status do onboarding traz `onboarding_video_seen`; o Web app abre o popup do vídeo no primeiro acesso ao dashboard e grava o "já viu" com `POST /api/v1/client/onboarding-video-seen/<id>/`, que é idempotente (vale a primeira marcação). O campo fica no `Client`, não no navegador, para o popup não voltar em outro aparelho. A migration `0031` marcou como já visto todo cliente existente, menos quem ainda estava no meio do onboarding.
 
 **Suspensão por fim de trial** é um filtro de leitura, não um campo: `app.subscription.access.com_direito_de_publicacao` exclui quem não pode publicar (trial vencido, inadimplente fora da carência, sem assinatura). O cliente volta sozinho quando assina.

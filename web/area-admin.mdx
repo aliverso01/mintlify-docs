@@ -40,13 +40,17 @@ O papel diz **quem** é; o módulo diz **o que** pode usar. `temModulo` espelha 
 
 ## Menu lateral
 
-`src/layout/AppSidebar.tsx` monta o menu de cada área em grupos com rótulo. Cada item pode declarar `modulo`, `superuserOnly`, `financeOnly` (`isFullAdminUser`) ou `hideForFinance`; grupo sem item visível some.
+`src/layout/AppSidebar.tsx` monta o menu de cada área em grupos com rótulo, pelo trabalho do dia. Cada item pode declarar `modulo`, `superuserOnly`, `financeOnly` (`isFullAdminUser`), `hideForFinance` ou `counter`; grupo sem item visível some.
 
 | Área | Grupos | Rodapé |
 |---|---|---|
-| `/admin` | (sem rótulo: Visão geral, Analytics), Clientes, Conteúdo, MiggoAI, Relacionamento, Receita | Time, Logs, Central de ajuda |
-| `/agency` | (sem rótulo), Clientes, Conteúdo, Atividade | Configurações: Membros, Marca, Plano |
+| `/admin` | Início, Clientes, Conteúdo, Marca e acervo, Atendimento, Relacionamento, MiggoAI (recolhido), Receita, Atividade, Configurações (recolhido) | Central de ajuda |
+| `/agency` | Início, Clientes, Conteúdo, Marca e acervo, Atividade | Configurações: Membros, Marca, Plano |
 | `/app` | `CLIENT_NAV_GROUPS` em `src/layout/clientNav.tsx` | — |
+
+No `/admin` e no `/agency` os grupos são recolhíveis: `defaultCollapsed` faz o grupo nascer fechado, e o que o usuário abre ou fecha fica salvo no `localStorage` (chave `miggo.sidebar.grupos`; sem storage, vale o padrão). Chegar numa tela por link abre o grupo dela. No `/app` os grupos ficam fixos, porque o tour de boas-vindas aponta para os itens.
+
+**Contadores.** O item com `counter` mostra a pendência ao lado do nome (`src/layout/useSidebarCounters.ts`), atualizada a cada 5 minutos e só para os itens que o usuário enxerga: `conversasAbertas` (Conversas, pelo `count` de `/api/v1/conversation/list/?status=aberta`) e `postsParados` (Posts parados, pelo `count` de `/api/v1/post/list/?stalled_days=7`). Contador que falha some em vez de mostrar número errado.
 
 ## Telas do `/admin`
 
@@ -55,8 +59,10 @@ As telas exclusivas da equipe ficam em `src/pages/Admin/`.
 | Grupo | Telas | O que resolvem |
 |---|---|---|
 | Clientes | `/admin/clients`, `/admin/users`, `/admin/trials` | Carteira (com filtro de suspensos por trial, do workflow MiggoAI e por situação da assinatura, e o histórico de aceite dos termos de cada cliente), usuários (inclusive de agência) e o funil de trials, com as abas Visão geral e Funil de vendas. A Visão geral mostra a coluna Origem (resposta do lead em "Como ficou sabendo") e filtra por canal (`?channel=`). |
-| Conteúdo | `/admin/content/parados`, `/admin/design-references` | Posts parados na esteira; referências de design, grids de clientes, grids de referência, referências de títulos e copies e o acervo de imagens, uma aba cada. |
-| Relacionamento | `/admin/conversations`, `/admin/message-flows`, `/admin/email-marketing`, `/admin/benefits`, `/admin/support` | WhatsApp (ManyChat), fluxos de mensagem, régua de e-mails do trial, benefícios de parceiros com fila de moderação e o suporte. |
+| Conteúdo | `/admin/campaigns`, `/admin/content/parados`, `/admin/design-references` | Campanhas de aprovação antecipada ([Campanhas](#campanhas)); posts parados na esteira; referências de design, grids de clientes, grids de referência, referências de títulos e copies e o acervo de imagens, uma aba cada. |
+| Atendimento | `/admin/conversations/dashboard`, `/admin/conversations`, `/admin/support` | Painel de atendimento, WhatsApp (ManyChat) e o suporte. |
+| Relacionamento | `/admin/email-marketing`, `/admin/benefits` | Régua de e-mails do trial e benefícios de parceiros com fila de moderação. |
+| Configurações | `/admin/operational-calendar`, `/admin/message-flows` | Dias sem operação ([Calendário operacional](#calendário-operacional)) e fluxos de mensagem. Prompt Studio, Modelos, Planos, Time e Logs também ficam neste grupo do menu. |
 | Receita | `/admin/billing`, `/admin/plans` | Faturamento num módulo só, com abas na URL (`?aba=`): Visão geral, Faturas, Conciliação e Planos. A Conciliação junta as filas de assinaturas com anomalia, sem vínculo e cobranças órfãs do gateway. Em Planos, o formulário de preço tem o campo Ciclo (fidelidade), que grava `PlanPrice.fidelity` e é preenchido ao trocar o Intervalo; é por ele que o trial do onboarding acha o preço Anual (ou Semestral). |
 | Operação | `/admin/team`, `/admin/logs`, `/admin/notifications` | Time e módulos de cada gestor, log das chamadas a APIs externas e histórico de notificações, que filtra também os avisos de novo cliente pagante (`new_paying_client`, 💰) e de cliente reativado (`reactivated_paying_client`, 🔄). |
 | Agências | `/admin/agencies`, `/admin/agencies/:id` | Cadastro de agências, usuários, vínculo de clientes, domínios próprios e marca. Chamadas em `src/pages/Admin/agenciaApi.ts`, contra `/api/v1/agency/`. |
@@ -78,9 +84,25 @@ As telas exclusivas da equipe ficam em `src/pages/Admin/`.
 
 Toda data da tela sai em `America/Sao_Paulo` (`utils/fusoHorario.ts`), inclusive ISO sem offset, lida como UTC. O seletor de post da automação de aprovação usa o `Select` padrão e lista só posts `sent`, `scheduled` e `in_review`.
 
+Conversas e Suporte ocupam a altura da tela sem rolar a página: a lista e as mensagens têm rolagem própria.
+
+**Painel de atendimento** (`/admin/conversations/dashboard`, `Admin/ConversationsDashboardPage`, módulo `conversas`). Números de `GET /api/v1/conversation/metrics/?days=` nos últimos 7, 30 (padrão) ou 90 dias: aprovações e pedidos de ajuste por canal (plataforma ou WhatsApp), volume de conversas e mensagens, conversas esperando resposta, tempo médio até a primeira resposta da equipe, envios que falharam e respostas do WhatsApp que não viraram decisão.
+
 `/admin/support` (`Admin/AdminSupportPage`) usa as mesmas abas de status: ticket `resolved` está fechado; os demais, abertos. O filtro é aplicado no front sobre a lista de tickets.
 
 O backend está em [Conversas de WhatsApp](/plataforma/apps/conversation).
+
+### Campanhas
+
+`/admin/campaigns` (`Admin/Campaigns/CampaignsList`) lista as campanhas e cria uma nova (`CampaignFormModal`). `/admin/campaigns/:id` (`Admin/Campaigns/CampaignDetail`) edita a campanha e os itens (`ItemsSection`, com título, pauta, formato e data sugerida), abre e encerra a campanha e mostra o painel das peças (`PiecesSection`, `PiecesTable`), com busca pelo nome do cliente e filtro por status e por item. Pela peça (`PieceModal`) a equipe gera a peça, abre o post, vê as versões e libera a peça bloqueada para atendimento; "Gerar pendentes" dispara todas as peças ainda sem conteúdo. Enquanto há peça gerando, ou pedida e ainda na fila do MiggoAI (por até 10 minutos), o painel consulta a Plataforma a cada 5 segundos. Rotas exigem o módulo `conteudo`; chamadas em `src/services/campaigns.ts`. Regras em [Campanhas](/plataforma/apps/campaign).
+
+### Calendário operacional
+
+`/admin/operational-calendar` (`Admin/OperationalCalendar`, módulo `conteudo`) mostra o ano em grade: clicar num dia marca, edita ou remove um feriado ou recesso, com nome. Chamadas em `src/services/operationalCalendar.ts`. No "Meu calendário" do cliente, `NonOperatingDaysNotice` lista em modo leitura os próximos dias sem envio de conteúdo do ano (some quando não há nenhum). Regras em [Calendário operacional](/plataforma/apps/operational-calendar).
+
+### Ideias de conteúdo
+
+Na visão da equipe, `Agenda/AgendaAdmin` alterna entre **Cards** e **Lista** (`SuggestionListaTabela`), ordena por data prevista (padrão: as mais próximas primeiro) ou por data da solicitação e filtra a data prevista por hoje, próximos 7 dias ou um intervalo. Visão, ordenação e filtros ficam na URL (`useIdeiasFiltros`); a visão também fica no `localStorage`.
 
 ### Acervo de imagens
 
@@ -125,7 +147,9 @@ O backend da agência está em [Agência](/plataforma/apps/agencia).
 | Faturamento, planos, trials | [Assinaturas e cobrança](/plataforma/apps/subscription) |
 | Benefícios | [Benefits](/plataforma/apps/benefits) |
 | Logs de integração | [Log de integrações](/plataforma/apps/integration) |
-| Conversas e fluxos | [Conversas de WhatsApp](/plataforma/apps/conversation) |
+| Conversas, painel de atendimento e fluxos | [Conversas de WhatsApp](/plataforma/apps/conversation) |
+| Campanhas | [Campanhas](/plataforma/apps/campaign) |
+| Calendário operacional | [Calendário operacional](/plataforma/apps/operational-calendar) |
 | E-mail marketing | [Email marketing](/plataforma/apps/emailmarketing) |
 | Notificações | [Notification](/plataforma/apps/notification) |
 | Posts parados | [Posts e publicação](/plataforma/apps/post) |

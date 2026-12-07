@@ -12,7 +12,7 @@ O app `post` modela o conteúdo produzido para o cliente (`Post`) e tudo o que a
 |---|---|
 | `Post` | A peça: cliente, pauta (`subject`), título, legenda (`content`), data e hora, formato, status, e o que herda do calendário editorial (`tags`, `objetivo`, `macro_objetivo`, `cta`, `cta_required`). |
 | `PostStatus` | Catálogo de status, referenciado **por nome** (sem `choices`). |
-| `PostStatusEvent` | Histórico de transições, gravado por signal a cada `save()` que muda o status. Guarda os nomes como texto. |
+| `PostStatusEvent` | Histórico de transições, gravado por signal a cada `save()` que muda o status. Guarda os nomes como texto, o canal (`channel`) e o autor (`actor`) da mudança. |
 | `PostPublication` | Uma publicação **por rede** do mesmo post, com formato, legenda opcional, status, `external_post_id` e `permalink` próprios. |
 | `MediaPost` | Vínculo ordenado entre `Post` e `Media`. Mídia de post (`from_media_library=False`) que fica sem vínculo é apagada; foto da galeria do cliente nunca é. |
 | `SocialNetwork`, `PostFormat` | Redes e formatos (ex.: Instagram Feed, Stories, Reels; LinkedIn post e carrossel). |
@@ -41,6 +41,20 @@ Os status usados no fluxo são `pending`, `processing`, `sent`, `in_review`, `ap
 
 Mudanças de status geram notificações in-app (`in_review`, `published`, `rejected`) e e-mail de post publicado.
 
+**Canal e autor da mudança.** O signal grava em cada `PostStatusEvent` por onde a mudança entrou (`channel`) e quem a fez (`actor`, o usuário logado, ou nulo):
+
+| `channel` | Quando |
+|---|---|
+| `sistema` | Cliente (ou agência, que age pelo cliente) logado na plataforma. |
+| `equipe` | Usuário da equipe Miggo logado (`is_management_user`). |
+| `whatsapp` | Resposta do cliente no WhatsApp: ações de flow e rota de aprovação do ManyChat, declaradas com `signals.canal_do_status(CANAL_WHATSAPP)`. |
+| `automatico` | Sem usuário na requisição: rotina, task, integração ou Api-Key de serviço. |
+| `desconhecido` | Eventos gravados antes do campo existir. |
+
+Caminho novo que muda status sem usuário logado e não é automático declara o canal com o context manager `canal_do_status`.
+
+**Pedido de alteração confirmado no WhatsApp.** Quando o cliente pede alteração pela plataforma (o `PostUpdateView` leva o post a `in_review` ou `rejected` e quem pediu não é da equipe), além do aviso aos admins a Plataforma dispara no WhatsApp do cliente o flow de `POST_CHANGE_REQUEST_FLOW_ID`, e o disparo entra na conversa (`conversation.services.confirmar_alteracao_solicitada`). Sem a variável, sem conversa de WhatsApp ou com erro do ManyChat, nada sai e o pedido continua valendo.
+
 ### Estado da geração
 
 Além do status, `Post.geracao_status` diz em que pé está a geração pelo MiggoAI: `nao_gerado` (padrão), `gerando`, `gerado` ou `falhou`, com o motivo em `geracao_erro` (texto de produto, nunca o erro técnico). Só a Api-Key de serviço grava esses campos: o MiggoAI marca `gerando` ao reservar o card, `gerado` na entrega e, na falha, devolve o post a `pending` com `falhou`.
@@ -51,15 +65,19 @@ Além do status, `Post.geracao_status` diz em que pé está a geração pelo Mig
 
 `GET post/list/` pagina quando recebe `page` e filtra no servidor por `post_date`, `status` (nomes ou ids separados por vírgula), `post_format`, `ids`, `somente_ativos` e `client_id`; `enxuto=1` tira `editorial_rules` da resposta. Para a equipe, a lista mostra por padrão só clientes com direito de publicar; `include_inactive=true` mostra todos. O corte não se aplica quando há `client_id`, `ids` ou `stalled_days`.
 
+Peça de campanha nunca aparece nessa lista, nem com `ids` (ver [Campanhas](/plataforma/apps/campaign#a-peça-fica-fora-do-fluxo-diário)).
+
 Cliente em teste grátis não recebe nem cria post com data depois do último dia do teste: `post/create/` e `post/update/` respondem `422` (`app/subscription/access.py::data_fora_do_trial`). O campo `sob_encomenda` do post é `true` quando ele nasceu de uma ideia aprovada do cliente.
 
 ## Aprovação por WhatsApp
 
 `services.send_post_for_approval(post)` é a regra única, usada pela view e pelos flows de conversa:
 
-1. Grava o link permanente da mídia (`/midia/<token>` no front, token assinado pelo id do post).
+1. Grava o link permanente da mídia (`/midia/<token>` no front, token assinado pelo id do post) quando o post tem o que não cabe no header do template, que leva uma mídia só (`media_link.midias_compartilhaveis`): o vídeo do reel ou do vídeo com capa, todas as mídias (imagem e vídeo, na ordem do card) do carrossel e do post misto, ou o vídeo único. Imagem única não gera link. `GET .../media-info/` devolve as mídias em `items` (com `is_video` e `content_type`; `videos` fica por compatibilidade), `/download/?index=` segue a posição em `items` e `/media-link/` devolve também `count`.
 2. Grava o id do post num campo do subscriber no ManyChat, **antes** de disparar o flow, porque o flow lê dali qual post está em aprovação.
 3. Marca o post como `sent` e dispara o flow.
+
+Peça de campanha é recusada com `400`: ela é aprovada dentro da plataforma, nunca pelo WhatsApp.
 
 O flow muda conforme a rede do post estar conectada (`CONTENT_APPROVATION_CONNECTED_FLOW_ID`: a Miggo publica sozinha) ou não (`CONTENT_APPROVATION_FLOW_ID`: o cliente publica manualmente). `ScheduledReview` faz o mesmo numa data futura, pelo cron `send_scheduled_reviews`.
 

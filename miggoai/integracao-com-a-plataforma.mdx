@@ -32,6 +32,7 @@ Nada é sincronizado nem copiado: cada geração busca ao vivo. A exceção é o
 | Preferência de assinatura | `client/signature-preference/<id>/` | `get_signature_preference` |
 | Predefinição de foto real | `client/media-preference/<id>/` | `get_client_media_preference` (`usage`, `reuse_days`, `use_stock`) |
 | Dias de postagem | `editorial-calendar/list/?client_id=` | `get_posting_weekdays` |
+| Dias sem operação | `operational-calendar/days/?date_from=&date_to=` | `get_non_operating_days` (uma chamada por rodada, para todos os clientes) |
 | Intervalo mínimo entre formatos | `subscription/format-intervals/?client_id=` | `get_format_intervals` |
 | Referências de design | `brandkit/design-reference/list/?reference_type=post&client_id=` | `get_design_references` (as globais e as do cliente; lê `diagramacao`, `wireframe_url`, `wireframe_sem_corpo_url`, `tom_fundo` e `par_id`) |
 | Paleta da marca | `brandkit/list/?client_id=` | `get_brand_palette` |
@@ -72,7 +73,7 @@ Sob a fila, a entrega roda na task `generations.entregar` com `acks_late`, que p
 |---|---|
 | `POST /api/generations/gerar-agora/` | botão de criar agora no admin |
 | `POST /api/generations/gerar-card/` | geração de um card específico |
-| `POST /api/generations/regenerate/` e `GET regenerate/status/` | regenerar título, imagem, legenda ou hashtags de um card |
+| `POST /api/generations/regenerate/` e `GET regenerate/status/` | regenerar título, imagem, legenda ou hashtags de um card. O `status` só vira `success` depois de o resultado estar gravado no card (`Generation.entregue_em`), não quando a geração fecha: as peças de campanha fecham a versão por essa consulta |
 | `POST /api/generations/grid/` e `GET grid/by-key/` | grid do onboarding |
 | `POST /api/generations/perfil/{bio,banner,destaques}/` e `GET perfil/by-key/` | peças de perfil do onboarding |
 | `POST /api/generations/perfil/strategy/` e `perfil/briefing/` | estratégia inicial e preenchimento automático do briefing no onboarding |

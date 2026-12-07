@@ -71,6 +71,34 @@ A lista e o detalhe saem anotados com `subscription_situation`, `subscription_pl
 
 `GET /api/v1/conversation/<id>/custom-fields/` lê os campos do contato no ManyChat (`subscriber/getInfo`) e devolve `{fields, history}`. `PATCH` com `{"field_id": ..., "value": ...}` grava pelo `subscriber/setCustomField`, convertendo o valor para o tipo do campo (`text`, `number`, `date`, `datetime`, `boolean`; `null` limpa). Ler é da equipe com o módulo de conversas; editar é só do Admin, e a Api-Key não edita. Cada alteração vira um `ConversationEvent` de `kind='custom_field'` com o valor anterior e o novo. Erro do ManyChat responde `502` com a mensagem dele e nada é gravado; valor fora do tipo responde `400`.
 
+### Resposta do WhatsApp que não virou decisão
+
+Quando o cliente responde no WhatsApp a um fluxo que decide um post (passo com a ação `aprovar_post` ou `pedir_ajuste_post`) e a resposta não vira aprovação nem ajuste, a mensagem recebida é marcada e os admins são avisados (`services.marcar_resposta_nao_processada`):
+
+| Caso | Motivo gravado |
+|---|---|
+| O estado do fluxo já tinha expirado (mais de 24h do envio) | "Chegou depois de 24h do envio; o fluxo já tinha expirado." |
+| A resposta não casa com nenhuma opção do passo | "Não corresponde a nenhuma opção do passo." |
+| O motor falhou com um fluxo em andamento | "Erro interno ao processar a resposta." |
+
+A própria mensagem ganha `automation='resposta_nao_processada'`, o motivo em `error` e `{post_id, motivo}` no `raw`; nenhuma mensagem nova é gravada. O aviso sai no sino como `conversation_alert` ("Resposta do cliente não processada"), com link para Conversas. A mensagem já marcada (o ManyChat reenviando) não avisa de novo. Quem decide o que fazer com o post é a equipe. Nos fluxos que não decidem post, a resposta só fica na conversa, na fila de atendimento.
+
+### Confirmação do pedido de alteração
+
+O pedido de alteração que o cliente faz na plataforma ([Posts](/plataforma/apps/post#status-do-post)) dispara no WhatsApp dele o flow de `POST_CHANGE_REQUEST_FLOW_ID` (`services.confirmar_alteracao_solicitada`) e entra na conversa com `automation='alteracao_solicitada'`. Sem a variável, ou sem conversa de WhatsApp do cliente, nada sai e o log diz por quê; a falha nunca desfaz o pedido.
+
+### Painel de atendimento
+
+`GET /api/v1/conversation/metrics/?days=30` devolve os números do período (`days` de 1 a 365; valor inválido vale 30). Como as outras rotas de Conversas, é só da equipe Miggo com o módulo `conversas`. Tudo é lido do que já é gravado (`metrics.py`):
+
+| Bloco | Conteúdo |
+|---|---|
+| `period` | `days` e `start` |
+| `approvals.by_channel` | Para os canais `sistema` e `whatsapp` do histórico de status do post: posts distintos aprovados (`approved`, `processing`, `scheduled` ou `published`, porque "aprovar e publicar" não passa por `approved`) e com ajuste pedido (`rejected` ou `in_review`) |
+| `volume` | Conversas com mensagem no período, mensagens do cliente (`inbound`, fora as ações registradas pela automação) e mensagens enviadas (`outbound`) |
+| `response` | `awaiting` (conversas abertas agora) e `avg_first_response_seconds`: média entre a primeira mensagem do cliente que ficou esperando e a resposta seguinte de uma pessoa da equipe (`manychat_send_content` ou `manychat_agent`, com `status='sent'`); `null` sem resposta |
+| `failures` | `send_failed` (envios que falharam) e `unprocessed_replies` (respostas sem destino mais ações do cliente sobre post recusadas pela regra) |
+
 ## Mídia e horário
 
 - Imagem, vídeo, áudio e documento viram mensagem de mídia em qualquer origem (webhook, automações, fluxos nativos): `message_type` certo e `media_url`, `media_name` e `media_mime` na API de mensagens. O link solto que o ManyChat põe no `last_input_text` quando o cliente manda arquivo deixa de aparecer como texto.
@@ -184,6 +212,7 @@ python manage.py trigger_manychat_webhook --subscriber-id 123 --continue --optio
 | `app/conversation/models.py` | Models e choices de status. |
 | `app/conversation/webhooks.py` | `webhook_manychat`, `manychat_dynamic_block_continue`, `manychat_aprovar_post`, `manychat_corrigir_post` e `manychat_log_envio`. |
 | `app/conversation/filters.py` | Filtros da lista de conversas e anotação da situação da assinatura. |
+| `app/conversation/metrics.py` | Números do painel de atendimento. |
 | `app/conversation/midia.py`, `tasks.py` | Classificação da mídia, allowlist de hosts e cópia para o storage. |
 | `app/conversation/custom_fields.py` | Leitura e escrita dos campos personalizados no ManyChat. |
 | `app/conversation/engine.py` | Estado da conversa, ramificação e envio pelo flow casca. |

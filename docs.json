@@ -77,7 +77,9 @@
                   "plataforma/apps/onboarding",
                   "plataforma/apps/brandkit",
                   "plataforma/apps/post",
+                  "plataforma/apps/campaign",
                   "plataforma/apps/editorial-calendar",
+                  "plataforma/apps/operational-calendar",
                   "plataforma/apps/media",
                   "plataforma/apps/agenda",
                   "plataforma/apps/subscription",
@@ -248,7 +250,7 @@
   "navbar": {
     "links": [
       {
-        "label": "v2.3.9",
+        "label": "v2.3.10",
         "href": "/releases"
       },
       {

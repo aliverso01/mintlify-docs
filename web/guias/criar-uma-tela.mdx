@@ -36,13 +36,13 @@ icon: "square-plus"
         <>
           <PageMeta title="Relatórios | Miggo" description="Relatórios da carteira" />
           <PageBreadcrumb pageTitle="Relatórios" />
-          {/* carregando → Skeleton; erro → Alert; vazio → estado vazio; lista → Table */}
+          {/* carregando → Skeleton; erro → Alert; vazio → estado vazio; lista → DataTable */}
         </>
       );
     }
     ```
 
-    Use os componentes de [Componentes de interface](/web/componentes): `Skeleton` no carregamento, `Table` dentro de `overflow-x-auto`, `useNotification` para toast e confirmação.
+    Use os componentes de [Componentes de interface](/web/componentes): `Skeleton` no carregamento, `DataTable` para a lista, `Select` para escolher, `Button` para as ações e `useNotification` para toast e confirmação. O lint recusa `<select>` e `<table>` nativos, cor fora dos tokens e botão pintado à mão.
   </Step>
 
   <Step title="Busque os dados num hook">
