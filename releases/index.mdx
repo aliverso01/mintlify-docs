@@ -5,8 +5,65 @@ icon: "history"
 ---
 
 <Note>
-**Versão atual:** `v2.3.10`, publicada em 2026-12-06. Como as versões são numeradas: [Versionamento](/releases/versionamento).
+**Versão atual:** `v2.3.11`, publicada em 2026-12-13. Como as versões são numeradas: [Versionamento](/releases/versionamento).
 </Note>
+
+<Update label="2026-12-13" description="v2.3.11">
+
+Leva para a `main` a `develop` inteira dos três repositórios em 2026-12-13. O grosso da release é a sprint de refatoração: o código dos três repos passa a seguir limites de clean code verificados no CI por uma catraca, os arquivos grandes viram pacotes e as regras de negócio que só existiam em comentário passam a viver nesta documentação. A refatoração não muda o comportamento da plataforma. Entram também a continuação das campanhas (público por grupos de clientes e garantia de geração das peças), a UTM do cadastro em Trials e a espera do grid pelas boas-vindas no WhatsApp.
+
+### Migrações de banco de dados
+
+- **`backend-miggo`**:
+  - `app/client`: `0032_clientattribution` (MIG-758; `ClientAttribution`, 1:1 com `Client`: UTM de primeiro e último toque, `fbclid`, `gclid`, `cta`, `landing_page`, `referrer`) e `0033_clientgroup` (MIG-711; `ClientGroup`, filtro de clientes salvo pela equipe).
+  - `app/campaign`: `0005_pauta_como_ideia_e_clientes`, `0006_clientes_das_campanhas_abertas` e `0007_referencia_por_cliente_e_grupos` (MIG-711; pauta do item igual à ideia de conteúdo, clientes e grupos da campanha, referência geral ou por cliente).
+- **MiggoAI**: nenhuma.
+
+### Variáveis de ambiente novas
+
+Nenhuma nos três repositórios. O `core/settings.py` da Plataforma virou o pacote `core/settings/`, com as mesmas variáveis.
+
+### Contratos de API e integrações
+
+- **Grupos de clientes (MIG-711):** `GET`/`POST /api/v1/client-groups/` e `PATCH`/`DELETE /api/v1/client-groups/{id}/` (só equipe). Apagar grupo usado por campanha aberta responde `409` sem `?confirm=1`. O público da campanha é a soma dos clientes avulsos e dos grupos, só elegíveis; o command `incluir_clientes_dos_grupos` acrescenta todo dia quem entrou nos grupos.
+- **Geração das peças de campanha (MIG-711):** o command `garantir_geracao_das_pecas` devolve a `falhou` a peça presa em geração além do prazo e pede em lote as que faltam nas campanhas abertas. Abrir a campanha dispara o primeiro lote.
+- **UTM do cadastro (MIG-758):** o signup aceita `attribution` opcional (só chaves conhecidas; falha na gravação não derruba o cadastro) e `GET /api/v1/client/trials/` traz `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` e `has_utm`. O Web app captura a UTM no onboarding e mostra em Trials.
+- **Boas-vindas antes do grid (MIG-717):** com `WELCOME_FLOW_ID` configurado, grid e primeiro conteúdo esperam as boas-vindas com o vídeo e saem 5 minutos depois delas.
+- **Commands no lugar de scripts da raiz (MIG-761):** `run_cron.py` e `sync_gateways.py` saíram da raiz da Plataforma e viraram `manage.py run_cron` e `manage.py sync_gateways`. Veja [Comandos](/plataforma/comandos).
+- **MiggoAI:** o frontend próprio do `miggoai_v2` saiu do repositório e a matriz do ECR publica só o backend. As chamadas de imagem passam por um cliente único (`openai_service/cliente_de_imagem.py`) e o `chat_json` devolve erros tipados. Veja [Workflows](/miggoai/workflows).
+- **Referência de API:** specs regenerados da `main`; entra o grupo *Clientes - Grupos*.
+
+### Qualidade e CI
+
+| Repositório | Ferramentas | Limites | Catraca |
+| :--- | :--- | :--- | :--- |
+| `frontend-miggo` | Prettier e ESLint com regras locais em `eslint-rules/` | 5 parâmetros, 50 linhas por função, 150 por componente, 300 por arquivo, aninhamento 2, complexidade 10 | `qualidade/teto.json`, no workflow `qualidade.yml`, zerado |
+| `backend-miggo` | ruff (lint e format) no `pyproject.toml` e `qualidade/medir.py` | 5 argumentos, 50 linhas por função, 500 por arquivo, aninhamento 2, complexidade 10 | teto por regra, que só desce |
+| MiggoAI | ruff e `qualidade/medir.py` | os mesmos da Plataforma | teto zerado |
+
+A catraca reprova o PR que aumenta qualquer contagem. Detalhes em [Qualidade do Web app](/web/qualidade), [Testes da Plataforma](/plataforma/testes), [Testes do MiggoAI](/miggoai/testes) e [Convenções](/arquitetura/convencoes).
+
+### Ao subir
+
+- `migrate` na Plataforma (roda no start do web): cria `ClientAttribution`, `ClientGroup` e as colunas novas de `campaign`.
+- Agende no Dokploy (aba Scheduled) `garantir_geracao_das_pecas` e `incluir_clientes_dos_grupos`.
+- Quem rodava `python run_cron.py` ou `python sync_gateways.py` passa a usar `python manage.py run_cron` e `python manage.py sync_gateways`.
+- Para rodar lint e catraca localmente: `pip install -r requirements-dev.txt` na Plataforma e no MiggoAI.
+
+### Cards entregues na release
+
+| Card | Repositórios | Tipo | Resumo técnico |
+| :--- | :--- | :--- | :--- |
+| **MIG-711** | Backend, Frontend, MiggoAI | Feature | Pauta do item igual à ideia, grupos de clientes, referência por cliente, público da campanha e garantia de geração das peças. |
+| **MIG-717** | Backend | Ajuste | Grid e primeiro conteúdo esperam as boas-vindas com o vídeo no WhatsApp. |
+| **MIG-758** | Backend, Frontend | Feature | UTM do cadastro gravada em `ClientAttribution` e mostrada em Trials. |
+| **MIG-760 a 765, 769 a 779, 803, 809 a 816, 828** | Backend | Refator | Suíte de base, `print` para `logger`, `except` que loga, scripts da raiz como commands, `onboarding/services` em pacote, regra das views em services e arquivos grandes divididos em módulos. |
+| **MIG-780 a 788, 804, 817, 818** | MiggoAI | Refator | Workflows de geração quebrados em funções e pacotes, cliente de imagem único e erros tipados no `chat_json`. |
+| **MIG-766 a 768, 789 a 799, 805, 819 a 826** | Frontend | Refator | Telas grandes divididas em partes, `useContentBoard` em hooks, `useClients` único com paginação, `any` trocado por tipos reais. |
+| **MIG-800, 801, 802, 827** | Os três | Qualidade | Prettier, ESLint e ruff com regras de clean code, limite de linhas por arquivo e catraca no CI. |
+| **MIG-806, 807, 808** | Os três | Limpeza | Formatação e autofix no repo inteiro; comentários com número de card reescritos só com o porquê, e as regras de negócio que estavam neles levadas para esta documentação. |
+
+</Update>
 
 <Update label="2026-12-06" description="v2.3.10">
 

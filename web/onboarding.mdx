@@ -9,16 +9,16 @@ O onboarding é a rota pública `/onboarding`, servida por `src/pages/Onboarding
 
 ## O shell — `OnboardingShell.tsx`
 
-Container único de todas as etapas. Responsabilidades:
+Container único de todas as etapas. Ele só compõe a tela; a lógica fica em `src/pages/Onboarding/shell/`: `useOnboardingSession.ts` (estado e retomada, com `sessionLoader.ts`), `useStepActions.ts` (avançar e concluir), `shellRules.ts` (`FALLBACK_STEPS`, `NAVIGABLE` e o percentual de cada tela) e `StepView.tsx` (qual componente cada etapa renderiza). Responsabilidades:
 
-1. **Busca o estado da sessão** (`fetchState`) via `onboardingApi.getState()` (`GET /onboarding/state/`). Sem token de acesso (`getAccessToken()` nulo), nem chama a API — define `current_step: 'signup'` direto, porque uma chamada autenticada devolveria 401 e o interceptor global redirecionaria para `/signin`.
+1. **Busca o estado da sessão** (`fetchState`, em `useOnboardingSession`) via `onboardingApi.getState()` (`GET /onboarding/state/`). Sem token de acesso (`getAccessToken()` nulo), nem chama a API — define `current_step: 'signup'` direto, porque uma chamada autenticada devolveria 401 e o interceptor global redirecionaria para `/signin`.
 2. **Decide a etapa a exibir** a partir de `session.current_step`, com duas exceções controladas por query string:
-   - `?step=<id>` (entrada pelo dashboard): se `<id>` está em `pending_steps`, chama `onboardingApi.resumeOnboarding(step)` e entra em `resumeMode` — ao concluir essa etapa, chama `completeOnboarding()` e volta para `/` em vez de seguir a esteira.
+   - `?step=<id>` (entrada pelo dashboard): se `<id>` está em `pending_steps`, chama `onboardingApi.resumeOnboarding(step)` e entra em modo de retomada (`isResumeMode`) — ao concluir essa etapa, chama `completeOnboarding()` e volta para `/` em vez de seguir a esteira.
    - `?continuar=1` (retorno de OAuth de rede social): pula a lógica de retomada automática — voltar de um OAuth é "continuar de onde se estava", não reentrar no fluxo.
    - Sem nenhum dos dois, no **primeiro load**, se `resume_step !== current_step` e `resume_step` está pendente, chama `resumeOnboarding(resume_step)` — cobre o caso de uma etapa anterior ter ficado pendente (ex.: identidade visual adiada) enquanto `current_step` já avançou.
-3. **Renderiza a etapa** via `switch(step)` — ver tabela abaixo.
-4. **Navegação para trás** (`viewStep`): permite revisitar uma etapa concluída sem alterar o estado no servidor — só as etapas em `NAVIGABLE` (`brand`, `identity`, `review`, `plan`, `source`, `strategy`, `calendar`, `media`, `grid`); as telas de espera (polling) e cadastro/verificação/conclusão não entram.
-5. **Barra de progresso** — `stepNumber / steps.length`, usando `session.steps` (vindo do backend) ou `FALLBACK_STEPS` (fixo no componente) se o backend ainda não enviou a lista.
+3. **Renderiza a etapa** pelo mapa `STEP_COMPONENTS` de `StepView.tsx` — ver tabela abaixo.
+4. **Navegação para trás** (`viewStep`/`setViewStep`, em `useOnboardingShell`): permite revisitar uma etapa concluída sem alterar o estado no servidor — só as etapas em `NAVIGABLE` (`brand`, `identity`, `review`, `plan`, `source`, `strategy`, `calendar`, `media`, `grid`); as telas de espera (polling) e cadastro/verificação/conclusão não entram.
+5. **Barra de progresso** — percentual concluído por etapa (`PERCENTUAL_DA_TELA`, mapa por `id`, com as primeiras telas valendo mais), não "Etapa X de Y". A lista de etapas vem de `session.steps` (do backend) ou de `FALLBACK_STEPS` se o backend ainda não enviou.
 
 ### Máquina de passos
 
@@ -45,7 +45,7 @@ flowchart TD
 ```
 
 <Note>
-O diagrama reflete a ordem do `switch` em `OnboardingShell.tsx` e o `FALLBACK_STEPS`. A ordem real por sessão vem de `session.steps`, calculada pelo backend; `creating` e `content` são tratadas como `done`.
+O diagrama reflete o `FALLBACK_STEPS` de `shell/shellRules.ts`. A ordem real por sessão vem de `session.steps`, calculada pelo backend; `creating` e `content` são tratadas como `done`.
 </Note>
 
 ## Passos, na ordem
@@ -140,10 +140,12 @@ Revisão da identidade visual (logo, paleta de cores, tipografia, referências v
 
 <Accordion title="review — ReviewStep.tsx">
 
-Revisão completa do briefing (dados básicos, público-alvo, tom de voz, produtos, diferenciais, objetivos, CTAs, brand kit). Reaproveita os mesmos componentes de campo da tela de Briefing da Plataforma (`src/components/briefing/ReviewFields.tsx` — `Field`, `ListEditor`, `Section`, `TargetPicker`), então o formulário aqui e o de "Minha Marca" têm exatamente os mesmos rótulos e controles.
+Revisão completa do briefing (dados básicos, público-alvo, tom de voz, produtos, diferenciais, objetivos, CTAs, brand kit). As seções ficam em `Steps/review/`. Reaproveita os mesmos componentes de campo da tela de Briefing da Plataforma (`src/components/briefing/ReviewFields.tsx` — `Field`, `ListEditor`, `Section`, `TargetPicker`), então o formulário aqui e o de "Minha Marca" têm exatamente os mesmos rótulos e controles.
 
 Ao montar, se a fonte **não** foi `manual` (`session.brand_source !== 'manual'`), chama `onboardingApi.autofillReview(false)` → preenche com IA os campos em branco **sem avançar** (persiste, mas quem decide seguir é o usuário); em falha, cai para `getReview()` puro. Fonte manual nunca chama autofill — a pessoa escolheu preencher sozinha.
 
+- **"Vende para"** (`TargetPicker`): duas marcações, Pessoas e Empresas, para quem atende B2C e B2B ao mesmo tempo. O valor gravado em `target` continua texto (`Pessoas`, `Empresas` ou `Pessoas e Empresas`), porque vai direto aos prompts de geração; são os mesmos três valores que o backend normaliza em `TARGET_OPTIONS`.
+- **LinkedIn** (`review/LinkedInSection.tsx`, só para plano com LinkedIn): tipo de perfil `business` (Empresa, padrão) ou `personal` (Pessoal). Define se o texto do perfil é a "Visão Geral" da página da empresa ou o "Sobre mim" da pessoa.
 - **Autosave:** salva sozinho conforme edita (`advance=false`), sem exigir rolar até o fim e clicar em salvar.
 - **Continuar:** `onboardingApi.updateReview(data, true, 'review')`.
 
@@ -171,10 +173,12 @@ Inclui download em lote das capas de destaque e lightbox de visualização ampli
 
 <Accordion title="calendar — CalendarStep.tsx">
 
-Grade semanal proposta pela IA (dia, horário, assunto, formatos — read-only, chips), com catálogo de estilos/CTAs/tags pré-cadastrado (`fetchCalendarCatalog`, `src/services/editorialCalendarCatalog.ts`). A composição da semana (quantos stories/feeds, limite do LinkedIn) é decidida pelo **backend**; o único jeito de mudar é pedir por feedback textual à IA — os formatos não são editáveis diretamente aqui (diferente da tela "Calendário Editorial" da Plataforma).
+Grade semanal proposta pela IA, enxuta: dia e horário, assunto, formatos (só leitura, chips) e estilo, com o catálogo de estilos pré-cadastrado (`fetchCalendarCatalog`, `src/services/editorialCalendarCatalog.ts`). A lógica fica em `Steps/calendar/`. A composição da semana (quantos stories/feeds, limite do LinkedIn) vem da composição do plano, decidida pelo **backend**; o único jeito de mudar é pedir por feedback textual à IA — os formatos não são editáveis diretamente aqui (diferente da tela "Calendário Editorial" da Plataforma).
 
+- Objetivo, Objetivo Macro, CTAs e o liga/desliga de cada dia ficam fora desta tela: seguem calculados pela matriz do catálogo (`withDerived`) e editáveis no Calendário Editorial.
+- Para avançar, todo dia precisa de ao menos um estilo (`findInvalidSlot`). CTA não é exigido: o campo não está na tela, e o backend ajusta o dia ao catálogo ao gravar o calendário.
 - `onboardingApi.getCalendar()` → `GET /onboarding/calendar/`.
-- `updateCalendar(calendar)` → `PUT /onboarding/calendar/` (salva toggle ativo/assunto/horário antes de regerar/aprovar).
+- `updateCalendar(calendar)` → `PUT /onboarding/calendar/` (salva assunto/horário/estilo antes de regerar/aprovar).
 - `regenerateCalendar(feedback)` → `POST /onboarding/calendar/regenerate/`.
 - `approveCalendar()` → `POST /onboarding/calendar/approve/`.
 
@@ -201,6 +205,8 @@ A etapa é **escolha de referência**, não geração na hora. Mostra 3 estilos 
 3. `onNext()`.
 
 Não há preview nem tela de loading aqui — a geração da imagem personalizada (grid com cores/logo da marca) roda depois por cron, e o cliente é avisado por WhatsApp/notificação (a aprovação do mosaico é a tela `/grid/aprovar`, aberta por link; veja [Telas e rotas](/web/paginas)).
+
+O primeiro post não tem tela no onboarding: o MiggoAI o produz em background e o andamento aparece no quadro "Meus conteúdos" do cliente (`usePrimeiroConteudo`, em `Content/contentBoard/useGeracaoDeConteudo.ts`, consulta `GET /onboarding/first-content/` e recarrega o quadro quando o post fica pronto).
 
 </Accordion>
 
@@ -254,7 +260,7 @@ Deriva `isInOnboardingFlow = !!onboarding_current_step && onboarding_current_ste
 
 Dois caminhos distintos, ambos em `onboardingApi.resumeOnboarding(step?)` → `POST /onboarding/resume/`:
 
-1. **Chip do dashboard** (`/onboarding?step=<id>`): reabre exatamente aquela etapa; ao concluí-la, `resumeMode` faz o shell chamar `completeOnboarding()` e voltar para `/` — não empurra pelo resto da esteira.
+1. **Chip do dashboard** (`/onboarding?step=<id>`): reabre exatamente aquela etapa; ao concluí-la, o modo de retomada (`isResumeMode`) faz o shell chamar `completeOnboarding()` e voltar para `/` — não empurra pelo resto da esteira.
 2. **Entrada crua em `/onboarding`** (sem `step`, sem `?continuar=1`, só no primeiro load): segue `resume_step` do servidor quando ele difere de `current_step` e está em `pending_steps` — cobre etapa que ficou para trás (ex.: confirmação de briefing adiada) sem reiniciar o fluxo a cada avanço subsequente.
 
 Tentar retomar uma etapa **já concluída** (via chip) devolve `400` do backend.

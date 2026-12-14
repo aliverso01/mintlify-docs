@@ -14,6 +14,8 @@ Quem consome: o front do cliente (retoma o fluxo por `GET /api/v1/onboarding/sta
 |---|---|
 | `OnboardingSession` | Estado do onboarding, um por cliente (`OneToOne` com `Client`). `is_complete` só é verdadeiro com `current_step == 'done'` **e** `completed_at` preenchido. |
 
+Quem responde se o onboarding está completo é `services.is_onboarding_complete` (`pending_onboarding_steps` vazio); `current_step == 'done'` só diz que a pessoa chegou ao fim do fluxo. `GET state/` devolve `onboarding_completed`, que é o que o dashboard usa para o banner "Onboarding Incompleto", junto com `pending_steps` e `resume_step`.
+
 O app não tem `serializers.py`: a sessão é serializada nas views (`_serialize_session`).
 
 <Warning>
@@ -33,7 +35,7 @@ O app não tem `serializers.py`: a sessão é serializada nas views (`_serialize
 | `brand` | Fonte de dados da marca | Há `@` do Instagram, site ou fonte informada. |
 | `analyzing` | Analisando a marca | Etapa de espera. |
 | `identity` | Identidade visual | Há logo real ou cor fora da paleta neutra. |
-| `review` | Revisão do briefing | `company`, `business`, `target` e `services` preenchidos e a tela confirmada. Confirmar com obrigatório em falta responde `400`; o preenchimento automático salva, mas não confirma a revisão incompleta. |
+| `review` | Revisão do briefing | `company`, `business`, `target` e `services` preenchidos e a tela confirmada (`data['review_step']`, gravado quando a revisão avança). Confirmar com obrigatório em falta responde `400`; o preenchimento automático salva, mas não confirma a revisão incompleta. |
 | `generating` | Gerando estratégia | Etapa de espera. |
 | `strategy` | Estratégia | Todos os itens aprovados. |
 | `calendar` | Calendário editorial | Calendário **aprovado**, isto é, materializado em `EditorialCalendar` (`services.calendario_aprovado`). A grade proposta na sessão não basta, e aprovar sem nenhum dia ativo responde `400`. |
@@ -44,17 +46,19 @@ O app não tem `serializers.py`: a sessão é serializada nas views (`_serialize
 
 - `media`, `grid` e `publish` são opcionais (`OPTIONAL_ONBOARDING_STEPS`): `blocking_onboarding_steps` as exclui, e é essa lista que o `OnboardingGuard` do front usa.
 - Uma etapa pode ser adiada pela pessoa (`data['<etapa>_step']['deferred']`); `publish` conta sempre como adiada.
-- `resume_step_for(session)` decide onde retomar: a primeira pendência real anterior à posição atual, ou a própria etapa atual.
-- A conclusão grava `completed_at` só sem pendência bloqueante, e marca `Client.generation_requested_at` para o MiggoAI gerar o primeiro conteúdo.
+- `resume_step_for(session)` decide onde retomar: a primeira pendência real anterior à posição atual, ou a própria etapa atual. Com a sessão em `done`, só volta por pendência real (nem adiada nem opcional); sem nenhuma, o destino é a tela final.
+- O `PUT review/` declara a tela que salva (`from_step`: `identity` ou `review`) e o destino sai dela de forma absoluta (`REVIEW_NEXT_STEP`): reenviar a mesma tela não pula etapa.
+- A conclusão grava `current_step='done'` sempre, mas `completed_at` só sem pendência bloqueante. Na primeira conclusão, com dia ativo no calendário e sem pedido anterior, marca `Client.generation_requested_at` e `generation_release_at` com a hora atual: o MiggoAI gera o primeiro conteúdo na hora, sem esperar horário.
+- Revisão confirmada, estilo do grid escolhido, calendário aprovado e mosaico gerado chamam `client.trials.check_trial_ready`, que reavalia se o lead ficou pronto para receber conteúdo.
 
 ## Quem comprou sem passar pelo teste
 
-Quem assina direto, sem fazer o onboarding do teste, não tem calendário editorial, e sem calendário nenhum card nasce. Para esse cliente vale uma esteira curta.
+Quem assina direto, sem fazer o onboarding do teste, não tem calendário editorial, e sem calendário nenhum card nasce. Para esse cliente vale uma esteira curta. Quem já comprou e tem calendário não passa por esteira nenhuma: `GET state/` devolve `onboarding_dispensed: true`, sem pendências, e o Web app o tira do `/onboarding`.
 
 - **Quem entra** (`services.comprador_da_esteira`): assinatura `ACTIVE` com `start_date` a partir de `INICIO_DA_ESTEIRA_DO_COMPRADOR` (20/11/2026), enquanto não houver `EditorialCalendar`. Ex-cliente fica de fora.
-- **Etapas** (`ETAPAS_DO_COMPRADOR`): `verify`, `review` e `calendar`, sem estratégia nem grid. Para quem comprou, `review` se cumpre com o briefing preenchido, mesmo que a equipe o tenha preenchido pelo admin.
+- **Etapas** (`ETAPAS_DO_COMPRADOR`): `verify` (sem WhatsApp o pedido de aprovação não chega), `review` e `calendar` (sem calendário nenhum card nasce), sem estratégia nem grid. Para quem comprou, `review` se cumpre com o briefing preenchido, mesmo que a equipe o tenha preenchido pelo admin.
 - **WhatsApp:** nessa esteira, se o ManyChat não conecta o número, a verificação responde `503` em vez de devolver o cliente à tela do código.
-- **Aprovação do calendário:** cria os cards da semana e marca `generation_requested_at`.
+- **Aprovação do calendário:** é ela que libera o conteúdo, porque esse cliente não passa pelo grid nem pela conclusão (`services.liberar_conteudo_do_pagante`): cria os cards da semana e marca `generation_requested_at`.
 - **Aviso à equipe:** fatura paga (Stripe `invoice.paid` ou pagamento `PAID` do Asaas) de cliente com assinatura ativa e sem calendário gera um `operational_alert` para os admins, no máximo um por cliente a cada 24 horas.
 - **A equipe resolve pelo admin** (gestor de carteira com o módulo de conteúdo):
   - `POST /api/v1/onboarding/calendar/team-generate/` gera e aprova o calendário do cliente (`calendar_approved_by='equipe'`) e o notifica no app. Responde `409` se o cliente já tem calendário ou se a grade não tem dia ativo.
@@ -62,7 +66,7 @@ Quem assina direto, sem fazer o onboarding do teste, não tem calendário editor
 
 ## Fontes da marca e análise
 
-- Fontes aceitas: `instagram`, `instagram_website`, `website`, `manual`.
+- Fontes aceitas: `instagram`, `instagram_website`, `website`, `manual` (`ACTIVE_BRAND_SOURCES`). O LinkedIn saiu da extração automática e virou preenchimento manual; `linkedin` fica em `BRAND_SOURCES` só para sessões antigas.
 - **Validação.** O `@` é checado no Apify, com cache de 1 hora e um único run por `@` (o Apify é pago). Perfil sem bio ou com menos de `ONBOARDING_IG_MIN_POSTS` publicações é `generic`. Quando o Instagram ou o LinkedIn bloqueiam a checagem, o veredito é `unknown` e o cliente segue. Site é validado só pelo formato.
 - **Análise.** Instagram e site se complementam: o Instagram roda primeiro (tom de voz e público) e o site preenche só o que ficou vazio e traz os assets. Falha de uma fonte não reprova a análise. Ao final, a sessão vai para `identity`, porque a logo extraída precisa de confirmação.
 - **Travamento.** Sem heartbeat por `ONBOARDING_ANALYSIS_STALL` segundos (900 por padrão) com status `running`, a análise é considerada morta e pode ser refeita.
@@ -70,9 +74,10 @@ Quem assina direto, sem fazer o onboarding do teste, não tem calendário editor
 ## Estratégia e calendário
 
 - **Itens por plano:** `instagram` gera bio e capas de destaques; `linkedin`, resumo e banner; `both`, os quatro. As capas e o banner são gerados pelo MiggoAI e espelhados em `PlatformProfileConfig`.
-- **Formato imposto por código:** a bio do Instagram tem uma frase por linha, CTA na última e teto de 150 caracteres; o resumo do LinkedIn tem teto de 500 (empresa) ou 800 (pessoa).
+- **Formato imposto por código:** a bio do Instagram tem uma frase por linha, CTA na última e teto de 150 caracteres; o resumo do LinkedIn tem teto de 2.000 caracteres na "Visão Geral" (`business`, padrão) ou 2.600 no "Sobre mim" (`personal`), conforme a meta `linkedin_profile_type` do briefing (`LINKEDIN_OVERVIEW_MAX`).
 - **Fallback:** se a IA falhar, grava-se uma estratégia mínima montada do briefing e a etapa é liberada; o erro fica em `strategy_error`.
-- **Obsolescência:** estratégia e calendário guardam o hash do briefing que os gerou; se o briefing mudar depois, eles são marcados como desatualizados.
+- **Obsolescência:** estratégia e calendário guardam o hash do briefing que os gerou. Validar de novo um briefing alterado zera os itens da estratégia para regerar e, se o calendário ainda não foi aprovado, descarta a grade proposta. Calendário já materializado não é tocado.
+- **Briefing da revisão:** a tela coleta também `target`, `ticket` e `extra`, os mesmos campos do brandkit; sem eles a estratégia do preenchimento manual sai genérica.
 - **Calendário:** a composição semanal por plano é imposta por código (story às terças e quintas no Instagram; no LinkedIn seg/qua/sex e no máximo um carrossel por semana). Tags e CTAs são travados no catálogo do [calendário editorial](/plataforma/apps/editorial-calendar). A aprovação cria os `EditorialCalendar` do cliente.
 
 A estratégia inicial e o preenchimento automático do briefing são gerados no MiggoAI (workflows `estrategia` e `briefing`); a coleta do Instagram e do site continua na Plataforma. O calendário editorial é materializado sempre às 08:00, qualquer que seja o horário do slot.
@@ -80,7 +85,8 @@ A estratégia inicial e o preenchimento automático do briefing são gerados no 
 ## Grid (estilo visual)
 
 - O cliente escolhe entre três `DesignReference` do tipo `grid`, sorteadas sem repetir as já mostradas.
-- A escolha marca `grid.generation_status = 'pending'`; o cron `generate_pending_grids` gera o mosaico no MiggoAI (`POST /api/generations/grid/`), salva o PNG e espelha em `SocialNetworkGrid`.
+- A etapa é só a escolha da referência: a escolha marca `grid.generation_status = 'pending'`; o cron `generate_pending_grids` gera o mosaico no MiggoAI (`POST /api/generations/grid/`), salva o PNG e espelha em `SocialNetworkGrid`. Logo nova enviada em `logo/` limpa o estilo escolhido.
+- `grid/approve/` dispara a geração em segundo plano (`start_grid_mosaic_generation`), nunca na requisição; se a thread morrer, o cron reassume depois de `ONBOARDING_GRID_STALL` segundos (900 por padrão).
 - **Idempotência:** cada geração lógica tem uma `generation_key` gravada antes da chamada. Retry e timeout reusam a chave; novo pedido do cliente, reset pelo admin e sucesso a rotacionam. Na queda, o backend consulta `GET /api/generations/grid/by-key/<chave>/` antes de contar a falha, para não pagar duas vezes pela mesma imagem.
 - **Falhas:** há backoff entre tentativas, teto de gerações pagas (`ONBOARDING_GRID_PAID_MAX`) e preservação da imagem anterior. Recusa do filtro de conteúdo da OpenAI (`422`, `error_kind: 'content_policy'`) não é retentada: a equipe é avisada com a categoria e o Request ID e só a troca de referência destrava.
 - Fora do onboarding, a aba Grid do brandkit reusa o mesmo pipeline (regerar, trocar referência, aprovar, pedir ajuste).
@@ -97,7 +103,7 @@ O handoff do primeiro post usa a API antiga do MiggoAI (`/api/generate/...`) com
 
 - O código de verificação (4 dígitos) é gravado em `UserMeta`, posto num campo do subscriber e enviado por um flow do ManyChat. Se o envio falhar, uma retentativa em background assume, sem duplicar código.
 - O ManyChat responde HTTP 200 mesmo em falha; o veredito está em `status` no corpo.
-- O lembrete de aprovação do grid vai a cada `GRID_APPROVAL_REMINDER_INTERVAL_HOURS` (24 por padrão), até `GRID_APPROVAL_MAX_REMINDERS` (3; `0` desliga). Pagantes não recebem. Pedido de ajuste reinicia a régua.
+- O lembrete de aprovação do grid vai a cada `GRID_APPROVAL_REMINDER_INTERVAL_HOURS` (24 por padrão), até `GRID_APPROVAL_MAX_REMINDERS` (3; `0` desliga). Quem já comprou não recebe. Pedido de ajuste reinicia a régua: o teto só conta as cobranças feitas depois do último pedido, e quem pediu ajuste depois do último lembrete recebe no mesmo dia, sem esperar o intervalo. Grid cuja regeração falhou (`grid_aguarda_regeracao`) não é cobrado, para o cliente não aprovar a arte que recusou.
 - Toda chamada externa é auditada em `Integration`, com payload truncado acima de 4.000 caracteres.
 
 ### Boas-vindas na conclusão
@@ -154,9 +160,10 @@ Lista completa em [Variáveis de ambiente da Plataforma](/plataforma/configuraca
 | Caminho | Conteúdo |
 |---|---|
 | `app/onboarding/models.py` | `OnboardingSession` e constantes do fluxo |
-| `app/onboarding/views.py` | Endpoints da esteira |
-| `app/onboarding/services.py` | Regras: validação de fontes, análise, estratégia, calendário, grid, WhatsApp, pendências, handoff |
-| `app/onboarding/miggoai.py` | Cliente HTTP do MiggoAI (API antiga e v2) |
+| `app/onboarding/views/` | Endpoints da esteira, um módulo por etapa |
+| `app/onboarding/services/` | Regras: validação de fontes, análise, estratégia, calendário, grid, WhatsApp, pendências (`pendencias.py`), esteira do comprador (`esteira.py`), handoff |
+| `app/onboarding/miggoai/` | Cliente HTTP do MiggoAI (API antiga e v2) |
+| `app/onboarding/boas_vindas.py` | Boas-vindas na conclusão |
 | `app/onboarding/tasks.py` | Tasks Celery das etapas |
 | `app/onboarding/cron.py` | Lembretes de aprovação do grid |
 | `app/onboarding/management/commands/` | Comandos agendados |

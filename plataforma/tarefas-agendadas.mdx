@@ -9,8 +9,8 @@ icon: "clock"
 | Mecanismo | Onde vive | Para quê |
 |---|---|---|
 | **Schedules do Dokploy** | Painel do Dokploy, por ambiente | Chamam `python manage.py <comando>` nos intervalos de produção. **É a fonte da verdade do agendamento** |
-| **`CRONJOBS`** (`django-crontab`) | `core/settings.py` | Só `app.post.cron.send_scheduled_reviews`, a cada minuto |
-| **`run_cron.py`** | Raiz do repositório | Laço local para desenvolvimento, com um subconjunto das rotinas |
+| **`CRONJOBS`** (`django-crontab`) | `core/settings/integracoes.py` | Só `app.post.cron.send_scheduled_reviews`, a cada minuto |
+| **`manage.py run_cron`** | `app/post/management/commands/run_cron.py` | Laço local para desenvolvimento: só `send_scheduled_reviews` |
 | **Worker Celery** | Serviço com `ROLE=worker` | Executa o que os schedules enfileiram. Não agenda nada: **não há Celery beat** |
 
 <Warning>
@@ -58,10 +58,11 @@ Chame o comando da rotina que quer testar, como o Dokploy faz:
 python manage.py send_grid_approval_reminders
 ```
 
-O `run_cron.py` roda em laço `check_subscriptions` e `check_invoices` (a cada 30 s) e `send_scheduled_reviews` (a cada 60 s), intervalos curtos só para teste:
+No Windows o `django-crontab` não roda. O command `run_cron` faz o papel dele em desenvolvimento: chama só `send_scheduled_reviews`, a cada 60 s. A cobrança não passa por ele; teste-a pelo command do job (`check_subscriptions`, `check_invoices`).
 
 ```bash
-python run_cron.py
+python manage.py run_cron             # laço; Ctrl+C encerra
+python manage.py run_cron --uma-vez   # roda o job uma vez e sai
 ```
 
 ## Diagnosticar uma rotina que não rodou

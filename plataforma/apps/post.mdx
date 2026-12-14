@@ -67,13 +67,13 @@ Além do status, `Post.geracao_status` diz em que pé está a geração pelo Mig
 
 Peça de campanha nunca aparece nessa lista, nem com `ids` (ver [Campanhas](/plataforma/apps/campaign#a-peça-fica-fora-do-fluxo-diário)).
 
-Cliente em teste grátis não recebe nem cria post com data depois do último dia do teste: `post/create/` e `post/update/` respondem `422` (`app/subscription/access.py::data_fora_do_trial`). O campo `sob_encomenda` do post é `true` quando ele nasceu de uma ideia aprovada do cliente.
+Cliente em teste grátis não recebe nem cria post com data depois do último dia do teste: `post/create/` e `post/update/` respondem `422` (`app/subscription/access/trial.py::data_fora_do_trial`). O campo `sob_encomenda` do post é `true` quando ele nasceu de uma ideia aprovada do cliente.
 
 ## Aprovação por WhatsApp
 
 `services.send_post_for_approval(post)` é a regra única, usada pela view e pelos flows de conversa:
 
-1. Grava o link permanente da mídia (`/midia/<token>` no front, token assinado pelo id do post) quando o post tem o que não cabe no header do template, que leva uma mídia só (`media_link.midias_compartilhaveis`): o vídeo do reel ou do vídeo com capa, todas as mídias (imagem e vídeo, na ordem do card) do carrossel e do post misto, ou o vídeo único. Imagem única não gera link. `GET .../media-info/` devolve as mídias em `items` (com `is_video` e `content_type`; `videos` fica por compatibilidade), `/download/?index=` segue a posição em `items` e `/media-link/` devolve também `count`.
+1. Grava o link permanente da mídia (`/midia/<token>` no front, token assinado pelo id do post) quando o post tem o que não cabe no header do template, que leva uma mídia só (`media_link.midias_compartilhaveis`): o vídeo do reel ou do vídeo com capa, todas as mídias (imagem e vídeo, na ordem do card) do carrossel e do post misto, ou o vídeo único. Imagem única não gera link, e o campo `media_link` do serializer do post segue a mesma regra. `GET .../media-info/` devolve as mídias em `items` (com `is_video` e `content_type`; `videos` fica por compatibilidade), `/download/?index=` segue a posição em `items` e `/media-link/` devolve também `count`.
 2. Grava o id do post num campo do subscriber no ManyChat, **antes** de disparar o flow, porque o flow lê dali qual post está em aprovação.
 3. Marca o post como `sent` e dispara o flow.
 
@@ -85,23 +85,26 @@ O flow muda conforme a rede do post estar conectada (`CONTENT_APPROVATION_CONNEC
 
 **Aprovação e ajuste pelo ManyChat.** As automações de aprovação de conteúdo do ManyChat chamam `/webhooks/manychat/post/aprovar/` e `/webhooks/manychat/post/corrigir/`, que aplicam as mesmas regras das ações de flow (`actions.aprovar_post` e `actions.pedir_ajuste_post`). O pedido de ajuste grava o motivo em `correction_description` e muda o post para `rejected`. Post publicado responde `409` e não muda. Detalhes em [Conversas de WhatsApp](/plataforma/apps/conversation#aprovação-e-ajuste-pelo-manychat).
 
-**Primeiro conteúdo do teste** (`services.enviar_primeiro_conteudo_do_trial`). Quando o MiggoAI entrega a geração (`geracao_status` passa a `gerado`) do card de hoje de um cliente em teste, o card vai para aprovação na própria entrega, sem esperar o calendário. Vale uma vez por cliente (`PostMetadata` `primeiro_conteudo_do_trial`) e só se ele ainda não tem card gerado de data anterior. Se o ManyChat recusa, o card fica para o envio normal. As chamadas ao ManyChat têm timeout de 15 s.
+**Primeiro conteúdo do teste** (`services.enviar_primeiro_conteudo_do_trial`). Quando o MiggoAI entrega a geração (`geracao_status` passa a `gerado`) do card de hoje de um cliente em teste, o card vai para aprovação na própria entrega, sem esperar o calendário. Vale uma vez por cliente (`PostMetadata` `primeiro_conteudo_do_trial`) e só se ele ainda não tem card gerado de data anterior. Se o ManyChat recusa, o card fica para o envio normal. As chamadas ao ManyChat têm timeout de 15 s (`MANYCHAT_TIMEOUT`), porque o envio roda dentro do `PATCH` de entrega do MiggoAI, que espera 60 s.
 
 ## Publicação no Zernio
 
 - Cada rede do post vira uma `PostPublication`; uma rede pode falhar sem bloquear a outra.
-- Requisitos: formato definido, ao menos uma mídia, tipo de arquivo aceito e, no feed do Instagram, proporção entre 0,75 e 1,91. Data já passada vira publicação imediata.
+- Requisitos: formato definido, ao menos uma mídia, tipo de arquivo aceito e, no feed do Instagram, proporção entre 0,75 e 1,91. Data já passada vira publicação imediata. Data e hora do card são lidas em `America/Sao_Paulo`.
+- Conta sem assinatura em vigor (`subscription.access.pode_publicar`) recebe `402` em `publish` e `schedule`; `cancel` continua permitido, para quem perdeu o direito poder cancelar.
 - Sem integração com a rede, mas com WhatsApp ativo, o post é aprovado e o cliente recebe o aviso "pode postar".
 - A publicação responde `202` e roda em segundo plano (task `post.publicar_na_rede` na fila `integracoes` com `ZERNIO_ASYNC=1`): upload das mídias, `POST /v1/posts` e gravação do id externo. O agendamento fica no Zernio, que publica na hora marcada.
+- **Duplo clique.** Com `ZERNIO_ASYNC=1`, publicação `sending` mais nova que `status_sync.MINUTOS_PRESO` (15 min) está em voo: o segundo pedido recebe a mesma resposta, sem voltar a `pending` nem disparar de novo.
 - **Timeout não é falha.** As chamadas usam `ZERNIO_PUBLISH_TIMEOUT` (120 s por padrão). Se estourar, a publicação fica `sending` ("enviado, desfecho desconhecido") e o post vai para `holding`.
 - **Confirmação do desfecho** (`status_sync.py`), com três chamadores e a mesma regra: o webhook `/webhooks/zernio/status/`, o comando `reconcile_zernio_posts` ([Tarefas agendadas](/plataforma/tarefas-agendadas)) e o botão "Verificar status" (limite de uma checagem a cada 30 s por publicação). Nenhum deles marca falha só por não encontrar o post no Zernio.
-- **Cancelamento** apaga o post no Zernio e marca a publicação como `canceled`. Quando a assinatura expira, `scheduling.py` cancela os agendamentos futuros do cliente.
+- **Cancelamento** apaga o post no Zernio e marca a publicação como `canceled`. Quando a assinatura expira, `scheduling.cancelar_agendamentos_do_cliente` cancela os agendamentos futuros do cliente. Card agendado em duas redes tem um `late_post_id` por rede em `PostMetadata`: todos são cancelados, e o card só vira `canceled` quando todas as redes saíram.
+- **Webhooks antigos** respondem `200` na hora (o Zernio espera 5 s). Com `ZERNIO_ASYNC=1` e fila ativa, o evento é gravado em `Integration`, deduplicado por 24 horas e processado pela task `post.processar_webhook_zernio`; sem fila, ou com o broker fora, roda numa thread.
 
 <Warning>
 `/api/v1/post/webhook-update-post/` e `/api/v1/post/webhook-account-connected/` são os webhooks antigos do Zernio. Token enviado é conferido com `ZERNIO_WEBHOOK_TOKEN`, mas evento **sem** token ainda passa (só gera aviso no log) até `ZERNIO_WEBHOOK_STRICT=1`. O webhook de desfecho `/webhooks/zernio/status/` exige o token sempre. Veja [Webhooks](/plataforma/guias/webhooks).
 </Warning>
 
-**Formato por rede** (`formatos_publicacao.py`). A matriz de quais formatos cada rede publica é fonte única no backend. `GET post/publication-options/?client=<id>[&post=<id>]` devolve as redes liberadas para o cliente, com os formatos de cada uma e se servem à mídia do card (`compativel`, `motivo`). `POST post/publish/` aceita `publicacoes: [{social_network_id, post_format_id}]` e recusa com `400` formato de outra rede, rede fora da matriz ou mídia incompatível; o formato da primeira rede vira o `post_format` do card. O payload `networks` continua aceito, sem passar pela matriz. Com `ZERNIO_PUBLICACAO_ATIVA=False`, a publicação é marcada como `failed` com mensagem própria e nada vai ao Zernio.
+**Formato por rede** (`formatos_publicacao.py`). A matriz de quais formatos cada rede publica é fonte única no backend. `GET post/publication-options/?client=<id>[&post=<id>]` devolve as redes liberadas para o cliente, com os formatos de cada uma e se servem à mídia do card (`compativel`, `motivo`). `POST post/publish/` aceita `publicacoes: [{social_network_id, post_format_id}]` e recusa com `400` formato de outra rede, rede fora da matriz ou mídia incompatível. A combinação formato x mídia de todas as redes é validada antes de gravar ou disparar qualquer uma: uma recusa barra o pedido inteiro; o formato da primeira rede vira o `post_format` do card. O payload `networks` continua aceito, sem passar pela matriz. Com `ZERNIO_PUBLICACAO_ATIVA=False`, a publicação é marcada como `failed` com mensagem própria e nada vai ao Zernio.
 
 **Vídeo com capa.** No TikTok, no Facebook e no LinkedIn o post tem um tipo de mídia só (`REDES_SEM_MISTURA`). O card com um vídeo e uma imagem conta como vídeo: só o vídeo vai em `mediaItems` (`midias_para_envio`) e, no TikTok, a imagem segue como `video_cover_image_url`. Vídeo com mais de uma imagem é recusado nessas redes. O TikTok publica só vídeo (um por post), e todo envio leva `tiktokSettings` fixo (`TIKTOK_SETTINGS`: público, comentários, dueto e stitch liberados, consentimentos dados).
 
@@ -110,14 +113,15 @@ O flow muda conforme a rede do post estar conectada (`CONTENT_APPROVATION_CONNEC
 ## Conexão das redes
 
 - O OAuth das redes é feito no Zernio. O webhook `account.connected` ativa a `PlatformIntegration` casando por `(profile_id, platform)`, porque o `profile_id` do Zernio identifica o cliente e é o mesmo para todas as redes dele.
-- `zernio.sync_platform_connections` reconcilia as conexões quando o webhook não chega (chamado pelo status do onboarding). O comando `repair_platform_integrations` realinha integrações gravadas na rede errada.
+- `zernio.sync_platform_connections` reconcilia as conexões quando o webhook não chega. É chamado pelo status do onboarding e pela listagem de integrações, só quando há integração pendente.
+- O backend não sabe de qual tela partiu a conexão: com `origin: 'onboarding'` no corpo, o OAuth volta para a esteira (`/onboarding/conectado/<rede>/<id>`); sem ele, para a tela de sucesso das configurações (`/<rede>/success/<id>`). O comando `repair_platform_integrations` realinha integrações gravadas na rede errada.
 - WhatsApp é conectado pelo código de verificação do [Onboarding na Plataforma](/plataforma/apps/onboarding).
 
 Integração pendente (`inactive`) não trava o cliente: criar de novo para a mesma plataforma reaproveita o registro e responde `200` com link novo; só a integração `active` devolve o `400` de duplicada. Excluir uma pendente apaga só o registro, sem chamar o Zernio.
 
 ## Peças de perfil
 
-`PlatformProfileConfig` guarda bio, capa, destaques e calendário em texto. O scraping grava o estado atual (`old_*`); a geração grava só a proposta (`new_*`). O pedido de correção (`correcao_perfil.py`) roda como `ProfileCorrectionJob` na fila `interativo` (com `PERFIL_ASYNC=1`) e a geração é do MiggoAI; a peça atual é preservada até a nova chegar, e a `idempotency_key` impede gerar e cobrar duas vezes.
+`PlatformProfileConfig` guarda bio, capa, destaques e calendário em texto. O scraping grava o estado atual (`old_*`); a geração grava só a proposta (`new_*`). O pedido de correção (`correcao_perfil.py`) existe só para `bio` e `cover`: destaques (`highlights`) não têm regeração por IA nem "Pedir correção" e voltam a ser edição manual (`CorrecaoNaoSuportadaError`). O pedido roda como `ProfileCorrectionJob` na fila `interativo` (com `PERFIL_ASYNC=1`) e a geração é do MiggoAI; a peça atual é preservada até a nova chegar, e a `idempotency_key` impede gerar e cobrar duas vezes.
 
 A peça gerada em Produção no painel de IA chega por `POST /api/v1/post/platform-profile-config/delivery/` (`entrega_perfil.py`), só com Api-Key: `peca` é `bio`, `banner`, `destaques` ou `grid`, com o texto, o conteúdo e as imagens em base64 conforme a peça. O grid entregue vira o grid atual do cliente e a resposta traz `{image_url}`; `409` enquanto a Plataforma gera o grid do mesmo cliente.
 
@@ -142,11 +146,11 @@ A peça gerada em Produção no painel de IA chega por `POST /api/v1/post/platfo
 | Caminho | Conteúdo |
 |---|---|
 | `app/post/models.py` | Models do app |
-| `app/post/views.py` | Endpoints de post, publicação, integrações, insights e webhooks antigos |
+| `app/post/views/` | Endpoints de post, publicação (`disparo.py`, `publicacao_fundo.py`), integrações, insights e webhooks antigos (`webhook_zernio.py`) |
 | `app/post/services.py` | Envio para aprovação, primeiro conteúdo do teste e posts agendados da hora |
 | `app/post/status_sync.py` | Confirmação do desfecho no Zernio |
 | `app/post/scheduling.py` | Cancelamento de agendamentos |
-| `app/post/zernio.py` | Cliente do Zernio (analytics e conexões) |
+| `app/post/zernio/` | Cliente do Zernio (analytics e conexões) |
 | `app/post/correcao_perfil.py`, `tasks.py` | Correção de peças de perfil e tasks Celery |
 | `app/post/media_link.py` | Link permanente de mídia |
 | `app/post/signals.py`, `stalled.py`, `cron.py` | Histórico de status, fila de parados, revisões agendadas |

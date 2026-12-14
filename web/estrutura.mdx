@@ -36,7 +36,8 @@ src/
 | `Admin/` | Telas só da equipe Miggo: financeiro, planos, trials, logs, conversas, e-mail marketing, agências, benefícios, referências de design. |
 | `Admin/MiggoAI/` | Painel de IA. Veja [Painel de IA](/web/painel-de-ia). |
 | `Agencia/` | Home, membros, plano e marca da área `/agency`. |
-| `Content/`, `EditorialCalendar/`, `Agenda/`, `Media/`, `Brandkit/`, `Briefing/` | Operação de conteúdo, compartilhada entre as áreas. |
+| `Content/`, `EditorialCalendar/`, `Agenda/`, `Media/`, `Brandkit/`, `Briefing/` | Operação de conteúdo, compartilhada entre as áreas. O quadro de conteúdos (`useContentBoard.ts`) reparte a lógica em hooks e módulos de `Content/contentBoard/`, e os modais dele ficam em `Content/modaisDoQuadro/`. |
+| `Campaigns/` | Campanhas de aprovação antecipada vistas pelo cliente; o lado da equipe fica em `Admin/Campaigns/`. |
 | `Onboarding/` | Esteira de onboarding (ver [Onboarding no Web app](/web/onboarding)). |
 | `Grid/` | Aprovação do grid por link. |
 | `Dashboard/`, `History/`, `Clients/`, `Users/`, `SocialNetworks/`, `Subscription/`, `Benefits/` | Demais telas. |
@@ -46,13 +47,14 @@ src/
 
 | Tipo | Padrão | Exemplo |
 |---|---|---|
-| Componente e tela | `PascalCase.tsx`, um componente por arquivo | `ClientSearchSelect.tsx` |
+| Componente e tela | `PascalCase.tsx`, um componente por arquivo | `components/form/ClientSearchSelect.tsx` |
+| Partes de um componente grande | Pasta com o nome do componente, ao lado dele: subcomponentes, hooks e tipos que só ele usa | `components/form/ClientSearchSelect/useClientSearch.ts` |
 | Hook compartilhado | `src/hooks/useAlgo.ts` | `useRoleArea.ts` (o hook de auth vive em `authHook.ts`) |
 | Hook de uma tela só | Ao lado da tela | `pages/Content/useContentBoard.ts` |
 | Contexto | `NomeContext.tsx` com o provider; o hook pode ficar num `.ts` à parte | `SupportChatContext.tsx` + `supportChat.ts` |
-| Service e util | `camelCase.ts`, funções nomeadas | `uploadChunked.ts` |
+| Service e util | `camelCase.ts`, funções nomeadas | `services/uploadChunked.ts` |
 
-Um `.tsx` que exporta componente **e** valor quebra a regra `react-refresh/only-export-components`; por isso alguns contextos separam o hook num `.ts`.
+Um `.tsx` que exporta componente **e** valor quebra a regra `react-refresh/only-export-components`; por isso alguns contextos separam o hook num `.ts`. Quando um arquivo passa dos limites do lint (150 linhas por componente, 300 por arquivo), divida-o na pasta de partes ao lado. Os limites estão em [Qualidade e verificação](/web/qualidade).
 
 ## Raiz do repositório
 
@@ -62,7 +64,10 @@ Um `.tsx` que exporta componente **e** valor quebra a regra `react-refresh/only-
 | `dockerfile` | Build em dois estágios: `node:20-alpine` gera o `dist/`, `nginx:stable-alpine` serve. |
 | `nginx.conf.template` + `docker-entrypoint.sh` | Config do Nginx com o backend injetado no start do container. |
 | `docker-compose.yml` | Serviço atrás do Traefik, com o router dos domínios de agência. |
-| `.github/workflows/docker-ecr.yml` | Build da imagem e push no Amazon ECR a cada push na `main`. |
+| `.github/workflows/` | `docker-ecr.yml` (imagem no Amazon ECR a cada push na `main`), `tests.yml` (build do PR), `qualidade.yml` (catraca) e `deploy-homolog.yml`. |
+| `eslint.config.js`, `eslint.legacy-ui.js`, `eslint-rules/` | ESLint: regras do design system, limites de clean code e as regras locais. |
+| `.prettierrc.json`, `.prettierignore` | Formato do código (Prettier). |
+| `qualidade/` | Catraca de qualidade: `catraca.mjs` e o teto em `teto.json`. |
 | `design.md` | Catálogo do design system: consulte antes de criar componente. |
 | `.env.example` | Chaves de ambiente, sem valor. |
 

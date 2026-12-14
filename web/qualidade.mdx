@@ -1,24 +1,28 @@
 ---
 title: "Qualidade e verificação do Web app"
-description: "Como verificar uma mudança no frontend-miggo: ESLint, TypeScript estrito, build e a configuração de Vite e Tailwind."
+description: "Como verificar uma mudança no frontend-miggo: ESLint com limites de clean code, Prettier, catraca de qualidade, TypeScript estrito, build e a configuração de Vite e Tailwind."
 icon: "check-check"
 ---
 
-O `frontend-miggo` **não tem test runner** (sem Vitest, Jest, Playwright ou Cypress). A verificação automatizada é lint + build. Comportamento de tela se confere no navegador.
+O `frontend-miggo` **não tem test runner** (sem Vitest, Jest, Playwright ou Cypress). A verificação automatizada é lint, formato e build. Comportamento de tela se confere no navegador.
 
 ## Verificar uma mudança
 
 ```bash
-npm run lint    # ESLint no projeto inteiro
-npm run build   # tsc -b (tipos) e vite build
+npm run lint                                # ESLint no projeto inteiro
+npm run format                              # Prettier grava o formato
+npm run catraca -- --base origin/develop    # o que a CI cobra no PR
+npm run build                               # tsc -b (tipos) e vite build
 ```
 
 | Comando | Pega |
 |---|---|
 | `npm run lint` | Regras de hooks (dependência faltando em `useEffect`, hook condicional) e erros do `typescript-eslint`. |
+| `npm run format` / `format:check` | Arquivo fora do formato do Prettier. |
+| `npm run catraca` | Contagem de violações acima do teto e, com `--base`, arquivo tocado que não saiu limpo. |
 | `npm run build` | Qualquer erro de tipo em `src/`, porque `tsc -b` roda antes do Vite e o build falha se a tipagem não passar. |
 
-O PR para a `develop` roda os dois no GitHub Actions (`.github/workflows/tests.yml`). Lá o lint é informativo e não reprova o PR; o build reprova. No push da `develop`, o homolog só sobe com eles verdes ([Build e deploy do Web app](/web/build-e-deploy)).
+O PR para a `develop` roda o build no `tests.yml` e a catraca no `qualidade.yml`; os dois reprovam o PR. No push da `develop`, o homolog só sobe com o build verde: a catraca roda, mas não segura o deploy ([Build e deploy do Web app](/web/build-e-deploy)).
 
 <Warning>
 Lint e build verdes não provam que a tela funciona. Confira no navegador as duas áreas (`/admin` e `/app`, e `/agency` quando a tela é compartilhada), os temas claro e escuro e os estados de carregando, vazio e erro.
@@ -46,7 +50,42 @@ Não introduza `any` novo: tipe a resposta da API ou use `unknown` com narrowing
 - todas as regras recomendadas de `eslint-plugin-react-hooks`;
 - `react-refresh/only-export-components` como aviso (`allowConstantExport: true`);
 - as regras do design system, como **erro**, em `src/**/*.{ts,tsx}`: `<select>` e `<table>` nativos, cor fora dos tokens (paletas padrão do Tailwind como `red-*`, `blue-*`, `slate-*` e hex em classe arbitrária), `<button>` com fundo de ação pintado à mão (`bg-brand-500`, `bg-error-600`…), `animate-spin`/`animate-pulse` soltos, o texto "Carregando..." e `alert()`/`confirm()` nativos (`no-alert`). Ficam isentos os próprios componentes do design system e as telas anteriores a ele, listadas em `eslint.legacy-ui.js`. Ao migrar uma tela, tire a linha dela da lista; arquivo novo nunca entra nela;
+- os limites de clean code, como **erro**, em `src/**/*.{ts,tsx}` (tabela abaixo);
+- por último, `eslint-config-prettier`, que desliga as regras de estilo que brigariam com o Prettier;
 - ignora `dist/`.
+
+### Limites de clean code
+
+| Limite | Regra |
+|---|---|
+| Até 5 parâmetros por função | `max-params` |
+| Aninhamento de blocos até 2 níveis | `max-depth` |
+| Complexidade ciclomática até 10 | `complexity` |
+| Até 50 linhas por função e 150 por componente React (nome em PascalCase, inclusive em `memo` e `forwardRef`); linha em branco e linha só de comentário não contam | `clean-code/max-lines-component` |
+| Até 300 linhas por arquivo, contando branco e comentário (teste e `.d.ts` ficam de fora) | `max-lines` |
+| Número mágico: só `0`, `1`, `-1`, `2` e `100` passam soltos. Nomeie o valor numa constante de módulo em `UPPER_SNAKE_CASE` (`const MAX_BYTES = 10 * 1024 * 1024`); índice de array, valor padrão, enum e tipo literal (`size?: 16`) ficam isentos | `clean-code/no-magic-numbers` |
+| Comentário que cita card (`MIG-nnn`): descreva o porquê, não o ticket | `clean-code/no-card-comment` |
+| Booleano com nome de pergunta: prefixo `is`, `has`, `can`, `should`, `was`, `will`, `did`, `show`, `tem`, `pode`, `deve`, `esta`, `foi`, `eh`, `mostrar` ou `exibir` | `@typescript-eslint/naming-convention` |
+| Bloco vazio e variável sem uso | `no-empty`, `@typescript-eslint/no-unused-vars` |
+
+As regras `clean-code/*` são locais, em `eslint-rules/` (`max-lines-component.js`, `no-magic-numbers.js`, `no-card-comment.js`). A de nome de booleano usa informação de tipo (`projectService`), por isso o lint é mais lento que um ESLint só sintático.
+
+## Prettier
+
+`.prettierrc.json`: indentação de 4 espaços, linha de 120 colunas, vírgula final no padrão `es5` e fim de linha automático. O `.prettierignore` deixa de fora `dist`, `public`, `docs`, Markdown, `package.json`, `package-lock.json`, `qualidade/teto.json`, `.github`, `docker-compose.yml`, `index.html` e os `tsconfig*.json`.
+
+Os commits só de formatação estão em `.git-blame-ignore-revs`: use `git blame --ignore-revs-file .git-blame-ignore-revs` para chegar ao autor real da linha.
+
+## Catraca de qualidade
+
+`qualidade/catraca.mjs` (`npm run catraca`) mede o ESLint em `src/` e a lista de arquivos fora do Prettier, e aplica duas regras:
+
+1. **Teto:** o total de cada regra do ESLint e o número de arquivos fora do Prettier não passam do que está em `qualidade/teto.json`. Regra ausente do teto vale zero. A dívida só desce.
+2. **Arquivo tocado sai limpo** (só com `--base`): todo `.ts`/`.tsx` de `src/` que o PR adiciona, altera ou renomeia precisa terminar sem nenhuma violação e formatado, mesmo que a violação já existisse antes.
+
+Quando a contagem cai, a catraca avisa: rode `npm run catraca -- --gerar` e commite o `teto.json` novo, para o teto descer junto.
+
+O workflow `.github/workflows/qualidade.yml` roda a catraca com `--base origin/develop` em todo PR para a `develop` e só o teto em todo push nela.
 
 ## Vite
 

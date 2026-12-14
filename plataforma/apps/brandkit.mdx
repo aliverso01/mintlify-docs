@@ -31,17 +31,18 @@ O app `brandkit` (na interface, "Minha marca") guarda a identidade visual de cad
 - Logo em SVG é convertido para PNG no upload (`logo_svg.py`), porque a geração de arte e a visão não leem vetor. Formatos que a visão não aceita são convertidos só para a chamada de análise (`logo_vision.py`); o arquivo do cliente é o que fica salvo.
 - **Versões da logo** (`logo_variantes.py`): ao salvar ou trocar o arquivo, um signal gera a original recortada, a branca e a preta. Fundo liso vira transparente; logo com fundo próprio fica só com a original. A API devolve as três em `variantes` (URL ou `null`), e a equipe ou a agência substitui uma versão em `logo/<id>/variant/<original|branca|preta>/`. O comando `gerar_variantes_logo` preenche as logos anteriores e roda em segundo plano a cada start do container. Quem cola a logo na arte é o MiggoAI, quando a predefinição do cliente pede (ver [Cliente](/plataforma/apps/client#predefinições-de-criação)).
 
-**Raspagem de site** (`website.py`)
+**Raspagem de site** (`website/`)
 
 - GET simples com limite de 3 MiB; se o site bloquear (401, 403, 429, 503 etc.), a leitura cai para o Chromium do Playwright.
 - Extrai título, textos, imagens, links sociais, cores e fontes do CSS. Importa até 24 imagens como `BrandAsset`, priorizando logo sobre favicon, sem duplicar por URL e hash.
 - `ensure_logo_from_website` promove o melhor candidato a logo, sem sobrescrever um logo real existente.
+- Reimportar os assets do site de um cliente fora do onboarding (`views/assets.py`, com `replace` apagando os já importados daquele site) é só da equipe autenticada por JWT com o módulo `conteudo` (`IsManagementUserOnly`). A API key não serve: ela é única e sem escopo, e reimportaria o brandkit de qualquer cliente.
 
 **Referências**
 
 - `DesignReference` de tipo `grid` alimenta a escolha de estilo do [Onboarding na Plataforma](/plataforma/apps/onboarding); as de tipo `post` orientam a arte. A descrição técnica é gerada em segundo plano pelo MiggoAI (`POST /api/generations/referencia/analise/`), com o modelo de texto do workflow de diagramação.
-- A imagem enviada para a análise sai reduzida a JPEG de até 1024 px no lado maior (`views.py::_imagem_para_analise`, transparência vira branco). O post recriado do grid chega em PNG de 2048 px, e em base64 passava do limite de corpo do MiggoAI.
-- Referência com dono (`client`) só vale para ele; a listagem com `client_id` devolve as globais e as daquele cliente, e a chamada de serviço sem `client_id` só recebe as globais.
+- A imagem enviada para a análise sai reduzida a JPEG de até 1024 px no lado maior (`views/analise_referencias.py::_imagem_para_analise`, transparência vira branco). O post recriado do grid chega em PNG de 2048 px, e em base64 passava do limite de corpo do MiggoAI.
+- Referência com dono (`client`) só vale para ele; a listagem com `client_id` devolve as globais e as daquele cliente. Sem `client_id`, a equipe vê todas e a chamada de serviço (API key) só recebe as globais.
 - A listagem (`design-reference/list/`) devolve o `formato` de cada referência de post e filtra por `reference_type`, `formato`, `origem` (`globais`, `grid`), `dono_id`, `tom_fundo` (`claro`, `escuro`, `sem_tom`) e `diagramacao` (`aprovada`, `reprovada`, `pendente`, `erro`). Valor fora da lista responde `400`.
 
 **Diagramação da referência de post** (`diagramacao.py`)
@@ -62,7 +63,7 @@ O app `brandkit` (na interface, "Minha marca") guarda a identidade visual de cad
 - A medição leva minutos e roda fora da transação. O pedido vai com uma chave de idempotência (`grid_extraction.chave_da_medicao`): se a resposta se perde no caminho, a Plataforma consulta o resultado no MiggoAI pela mesma chave, por até `DIAGRAMACAO_ESPERA_MAXIMA` segundos, em vez de pedir outra geração. Com o MiggoAI indisponível são 3 tentativas com a mesma chave; se nenhuma mede, os admins recebem um aviso, no máximo um por cliente por dia.
 - As referências de um mesmo grid formam a coleção dele: compartilham `origem_url` (a imagem do grid) e levam em `ordem` a posição do post no mosaico. Grid já extraído não é refeito, a não ser a pedido (`refazer`); grid diferente substitui a coleção anterior.
 - Cada referência criada segue para a análise e a diagramação, como qualquer referência nova.
-- `CopyReference` é criada a partir de texto colado, de um link ou de prints. A ordem dos slides é a ordem de upload, e cada print é transcrito separadamente. O `style_tag` é validado contra a taxonomia de estilos por formato.
+- `CopyReference` é criada a partir de texto colado, de um link ou de prints. A ordem dos slides é a ordem de upload, e cada print é transcrito separadamente. Link que não libera o texto (pede login, como perfil privado do Instagram, ou devolve menos de `MIN_CARACTERES`) é erro explícito pedindo o print (`copy_ingest.py::PEDIR_PRINT`), nunca um registro vazio. O `style_tag` é validado contra a taxonomia de estilos por formato.
 - **Importar por link** (Instagram ou Pinterest): o servidor abre o post num navegador, sem conta logada, e captura o elemento do post (várias imagens só em carrossel). Uma captura por vez por processo. O resultado pode virar referência visual, de copy ou as duas, ligadas por `par_id`.
 
 <Warning>
@@ -74,6 +75,8 @@ As rotas de importação por link exigem usuário da equipe (`IsManagementUserOn
 As views de grid (regerar, status, aprovar, pedir ajuste) delegam a `app.onboarding.services`, que concentra o pipeline e a idempotência da geração. Veja [Onboarding na Plataforma](/plataforma/apps/onboarding#grid-estilo-visual).
 
 A equipe e a agência também sobem o grid real do cliente (`grid/<client_id>/upload/`) e aprovam no lugar dele (`grid/<client_id>/approve/`). O grid enviado volta para `ready` e zera a aprovação anterior; com geração em andamento, o envio responde `409`. A aprovação pela equipe tem o mesmo efeito da aprovação do cliente.
+
+Na página de aprovação do cliente (`grid/approval/`), a leitura e a aprovação devolvem `next`: `/onboarding` quando a `OnboardingSession` ainda tem etapa pendente (tipicamente conectar as redes), para a pessoa seguir direto no fluxo; `null` quando é só reaprovação.
 
 ## Filas
 
@@ -88,9 +91,9 @@ Sem fila, a mesma função roda dentro da requisição. As tasks recebem só ids
 
 | Caminho | Conteúdo |
 |---|---|
-| `app/brandkit/models.py` | Models do app |
-| `app/brandkit/views.py` | Endpoints e análise por visão de logo, referência e copy |
-| `app/brandkit/website.py` | Raspagem de site e importação de assets |
+| `app/brandkit/models/` | Models do app |
+| `app/brandkit/views/` | Endpoints e análise por visão de logo, referência e copy |
+| `app/brandkit/website/` | Raspagem de site e importação de assets |
 | `app/brandkit/logo_svg.py`, `logo_vision.py` | Conversão de logo para PNG e para a visão |
 | `app/brandkit/copy_ingest.py` | Texto de copy a partir de link e prints |
 | `app/brandkit/ingestao.py`, `tasks.py` | Ingestão longa (inline ou em fila) |

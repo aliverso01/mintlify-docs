@@ -9,12 +9,12 @@ Os workflows vivem em `backend/apps/generations/services/`. Cada um é uma chave
 | Chave | Gera | Módulo |
 |---|---|---|
 | `title` | título (microângulos) ou cards do carrossel | `title_workflow.py` |
-| `image` | imagem do post | `image_workflow.py` |
+| `image` | imagem do post | `image_workflow/` |
 | `caption` | legenda | `caption_workflow.py` |
 | `hashtags` | hashtags | `hashtags_workflow.py` |
-| `grid` | mosaico 3x3 do onboarding | `grid_workflow.py` |
+| `grid` | mosaico 3x3 do onboarding | `grid_workflow/` |
 | `bio` | bio de perfil (Instagram ou LinkedIn) | `bio_workflow.py` |
-| `banner` | banner de capa do LinkedIn (arte de IA + composição em HTML) | `banner_workflow.py` + `composicao.py` |
+| `banner` | banner de capa do LinkedIn (arte de IA + composição em HTML) | `banner_workflow/` + `composicao.py` |
 | `destaques` | capas de destaque do Instagram (template HTML, sem IA) | `destaques_workflow.py` + `composicao.py` |
 | `estrategia` | um item da estratégia inicial por geração (bio, destaques, Sobre e banner) | `estrategia_workflow.py` |
 | `briefing` | briefing preenchido a partir de uma fonte (Instagram, site, dedução ou documento) | `briefing_workflow.py` |
@@ -77,7 +77,7 @@ Passos internos:
 
 **Retorna** (chaves principais): `client_id`, `cliente_nome`, `briefing_texto`, `negocio`, `diferenciais`, `publico_alvo`, `posts_recentes` (texto formatado), `calendario_assunto`, `calendario_objetivo`, `calendario_macro_objetivo`, `calendario_tags`, `calendario_cta`, `cta_required`, `cta_personalizado`, `grid_url`, `instagram_handle`, `post_format`, `format_key`, `formato_motivo`, e `_raw` (dict com os objetos brutos — removido antes de expor via API).
 
-**Briefing por seções.** Só os campos listados em `_BRIEFING_SECOES` entram no `briefing_texto`; campos técnicos/de integração do client-meta (EAV) nunca vazam para o prompt. `_formatar_briefing` monta blocos rotulados, na ordem de prioridade da copy:
+**Briefing por seções.** O texto vai ao prompt montado por `texto_do_contexto.py` (puro: sem banco e sem backend-miggo). Só os campos listados em `_BRIEFING_SECOES` entram no `briefing_texto`; campos técnicos/de integração do client-meta (EAV) nunca vazam para o prompt. `_formatar_briefing` monta blocos rotulados, na ordem de prioridade da copy:
 
 | Seção | Campos do client-meta |
 |---|---|
@@ -98,6 +98,14 @@ Passos internos:
 ### `output_contract.py` — contrato de saída fixo
 
 Ver detalhes em [Prompts](/miggoai/prompts). Define 4 contratos (`TITULO_TEXTO`, `TITULO_CARDS`, `LEGENDA`, `HASHTAGS`), cada um com um `schema` JSON (`json_schema`, `strict: True`) e uma `instruction` textual anexada ao prompt renderizado. `apply(key, rendered_prompt) -> (prompt_final, schema)`.
+
+### `openai_service/` — chamadas aos provedores
+
+Um módulo por recurso: texto e visão em JSON (`texto.py`), referências de imagem (`referencias.py`), chamadas de imagem (`imagem.py`), tamanhos (`tamanhos.py`) e os pontos de entrada com o provedor reserva (`entrada.py`).
+
+- **Cliente de imagem único** (`cliente_de_imagem.py`): `editar` (`images/edits`) e `gerar` (`images/generations`) atendem a imagem do post, a arte de fundo e o grid; o que muda entre eles vem em `OpcoesDaImagem` (`quality`, `etapa` de custo, `background`, `input_fidelity`). Modelo `gemini-*` desvia para o Google com as mesmas referências. O cliente nunca repete a chamada: quem chama decide a mensagem e se tenta de novo.
+- **Erros tipados** (`erros_ia.py`): toda falha de provedor é `FalhaDoProvedorError` (subclasse de `RuntimeError`), com `status`, `detalhe` (corpo do erro) e `transitorio`. Os tipos são `SaldoEsgotadoError`, `RequisicaoRecusadaError` (4xx), `ProvedorIndisponivelError` (429 de taxa, 5xx ou rede), `RespostaCortadaError`, `ConteudoRecusadoError` e `JsonInvalidoError`. Vale repetir 429, 5xx e falha de conexão; read timeout não, porque a OpenAI pode ter gerado e cobrado.
+- **`chat_json` e `visao_json` nunca levantam falha do provedor**: a falha tipada vira `{'error': ...}` (`JsonInvalidoError` traz também `content`), o contrato de todos os chamadores. É o tipo, não o texto, que decide a troca para o provedor reserva: saldo esgotado troca; conteúdo recusado e resposta cortada, não. A imagem levanta `RuntimeError`.
 
 ### `title_workflow.run(context, variable_overrides=None, on_stage=None) -> dict`
 
@@ -123,7 +131,7 @@ O schema de cards traz `direcao_visual` por card (usada no prompt da imagem) e o
 
 ### `image_workflow.run(context, variable_overrides=None, on_stage=None) -> dict`
 
-`backend/apps/generations/services/image_workflow.py`. Não encadeia com o título por si só — recebe `texto_imagem` via `variable_overrides` (o chamador decide).
+`backend/apps/generations/services/image_workflow/` (pacote: galeria, banco, marca, foto do card, diagramação do card, prompt e geração em módulos próprios; `run` está em `geracao.py`). Não encadeia com o título por si só — recebe `texto_imagem` via `variable_overrides` (o chamador decide).
 
 1. Resolve tamanho (`IMAGE_FORMAT_SIZES`/`IMAGE_GEN_SIZES` de `openai_service`) pelo `format_key`.
 2. Exige `texto_imagem` (`str` ou `list[str]`, 1 item por card no carrossel) — `RuntimeError` se ausente.
@@ -132,7 +140,7 @@ O schema de cards traz `direcao_visual` por card (usada no prompt da imagem) e o
    - **Banco de imagens da Miggo**: se a preferência do cliente tem `use_stock=True`, o pool do banco é **unido ao da galeria** e segue o mesmo funil — `_deve_consultar_banco` é irmã de `_deve_consultar_galeria` e roda depois dela, então o banco só entra quando esta geração já ia usar foto real. Detalhe em [Banco de imagens no funil](#banco-de-imagens-no-funil).
 5. `_resolver_marca` decide logo/assinatura: por padrão consulta a preferência salva no backend-miggo (`get_signature_preference`); `variable_overrides` com `marca_modo`/`assinatura_tipo`/`assinatura_texto` sobrescrevem pontualmente sem persistir. Com logo, a predefinição também diz como ela entra (`logo_placement`): `ai` manda a logo ao modelo, que a desenha; `overlay` deixa o modelo sem ver a logo, pede o espaço livre no prompt e o código a cola depois (ver [Logo colada pelo código](#logo-colada-pelo-código)).
 6. Escolhe a referência de design do post (ver [Referência de design](#referência-de-design-wireframe-e-formato)) e, para cada texto (1 por card), renderiza o prompt `imagem-post` com os blocos do sistema: papel de cada imagem enviada, especificação do wireframe, estilo da peça e paleta da marca.
-7. Gera a imagem (`_gerar`): com alguma imagem de entrada, `openai_service.generate_image` (`images/edits`); sem nenhuma, `openai_service.gerar_arte` (`images/generations`). Nos dois casos em qualidade `high` (`QUALIDADE_IMAGEM_POST`). O card leva dois prompts, o da OpenAI e o do Gemini (ver [Prompt da imagem para o Gemini](#prompt-da-imagem-para-o-gemini)): cada provedor recebe o seu, seja ele o principal ou a reserva, e `rendered_prompts` registra o do provedor principal.
+7. Gera a imagem (`_pedir_arte`, em `geracao.py`): com alguma imagem de entrada, `openai_service.generate_image` (`images/edits`); sem nenhuma, `openai_service.gerar_arte` (`images/generations`). Nos dois casos em qualidade `high` (`QUALIDADE_IMAGEM_POST`). O card leva dois prompts, o da OpenAI e o do Gemini (ver [Prompt da imagem para o Gemini](#prompt-da-imagem-para-o-gemini)): cada provedor recebe o seu, seja ele o principal ou a reserva, e `rendered_prompts` registra o do provedor principal.
 8. Confere a arte no [guard](#guard-da-arte) e redimensiona (`redimensionar_para_entrega`) — normalmente um no-op porque o tamanho pedido já é o tamanho final.
 
 **Retorna**: `{prompt_slug: 'imagem-post', prompt_version_used, format_key, formato_motivo, width, height, rendered_prompts, midia_cliente, variacao, guard, images}` — `images` é uma lista de objetos `PIL.Image` (o `runner` salva em disco).
@@ -230,6 +238,8 @@ Roda **depois** da geração, no título, no texto da arte, na direção visual 
 
 A referência de estilo do grid é o mosaico de outra marca (ou um template com placeholder), e o prompt manda recriá-la célula a célula. `_bloco_identidade(marca_nome, marca_arroba)` entra nos dois modos (re-skin e correção): passa o nome e o @ reais do cliente e proíbe reproduzir nome de marca, @perfil, logo, site, telefone, assinatura ou placeholder ("@suamarcaaqui") da referência. Sem nome informado, a instrução é não escrever marca nenhuma.
 
+`gerar_grid` (`grid_workflow/geracao.py`) chama o cliente de imagem único. Com `feedback` e `peca_anterior_url`, entra no **modo correção**: a peça que o cliente já viu é o anexo principal e a referência vira apoio. Falha de regeração nunca degrada a arte atual: se a OpenAI recusa a peça anterior, o grid cai no modo referência com o mesmo pedido em vez de falhar; anexo de apoio recusado sai e a geração segue sem ele. Em falha, levanta `RuntimeError` e a Plataforma preserva o grid anterior.
+
 ### Peças de perfil: bio, banner e destaques
 
 - **Bio** (`bio_workflow.py`): texto, com formato e teto de caracteres definidos pela Plataforma no pedido (`rede`, `max_caracteres`).
@@ -301,7 +311,7 @@ python manage.py cleanup_test_generations --hours 24
 
 ### `generate_daily_contents`
 
-Rodada diária: roda `run_complete` em `PRODUCTION` nos cards `pending` dos clientes com o workflow ligado e entrega o resultado no post. Quando roda, janela, opções e entrega estão em [Gerar conteúdo](/miggoai/guias/gerar-conteudo) e [Integração com a Plataforma](/miggoai/integracao-com-a-plataforma#o-que-o-miggoai-escreve).
+Rodada diária: roda `run_complete` em `PRODUCTION` nos cards `pending` dos clientes com o workflow ligado e entrega o resultado no post. O miolo fica em `services/rodada.py`, e o botão "Criar agora" do painel (`POST /api/generations/gerar-agora/`, `rodada.gerar_para_cliente`) roda o mesmo código, direto, sem esperar o cron, que atende o pedido marcado no cliente (`generation_requested_at`) na varredura de 15 em 15 minutos. Quando roda, janela, opções e entrega estão em [Gerar conteúdo](/miggoai/guias/gerar-conteudo) e [Integração com a Plataforma](/miggoai/integracao-com-a-plataforma#o-que-o-miggoai-escreve).
 
 ### `estimar_custo_historico`
 

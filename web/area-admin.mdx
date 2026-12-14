@@ -40,7 +40,7 @@ O papel diz **quem** é; o módulo diz **o que** pode usar. `temModulo` espelha 
 
 ## Menu lateral
 
-`src/layout/AppSidebar.tsx` monta o menu de cada área em grupos com rótulo, pelo trabalho do dia. Cada item pode declarar `modulo`, `superuserOnly`, `financeOnly` (`isFullAdminUser`), `hideForFinance` ou `counter`; grupo sem item visível some.
+`src/layout/AppSidebar.tsx` monta o menu de cada área (os grupos ficam em `AppSidebar/managementNav.tsx` e `agencyNav.tsx`) em grupos com rótulo, pelo trabalho do dia. Cada item pode declarar `modulo`, `superuserOnly`, `financeOnly` (`isFullAdminUser`), `hideForFinance` ou `counter`; grupo sem item visível some.
 
 | Área | Grupos | Rodapé |
 |---|---|---|
@@ -58,19 +58,19 @@ As telas exclusivas da equipe ficam em `src/pages/Admin/`.
 
 | Grupo | Telas | O que resolvem |
 |---|---|---|
-| Clientes | `/admin/clients`, `/admin/users`, `/admin/trials` | Carteira (com filtro de suspensos por trial, do workflow MiggoAI e por situação da assinatura, e o histórico de aceite dos termos de cada cliente), usuários (inclusive de agência) e o funil de trials, com as abas Visão geral e Funil de vendas. A Visão geral mostra a coluna Origem (resposta do lead em "Como ficou sabendo") e filtra por canal (`?channel=`). |
+| Clientes | `/admin/clients`, `/admin/users`, `/admin/trials` | Carteira (com filtro de suspensos por trial, do workflow MiggoAI e por situação da assinatura, e o histórico de aceite dos termos de cada cliente), usuários (inclusive de agência) e o funil de trials, com as abas Visão geral e Funil de vendas. A Visão geral mostra a coluna Origem (resposta do lead em "Como ficou sabendo") e filtra por canal (`?channel=`). É histórico de aquisição, não fila: a faixa "completo" exige briefing, cores, estilo e calendário (logo, fotos e redes não travam o envio de conteúdo); o filtro "Assinatura ativa" mostra quem virou cliente, e o convertido segue listado na faixa "Convertido", com checklist e linha do tempo do onboarding. Quem calcula é o backend (`app/client/trials/`). |
 | Conteúdo | `/admin/campaigns`, `/admin/content/parados`, `/admin/design-references` | Campanhas de aprovação antecipada ([Campanhas](#campanhas)); posts parados na esteira; referências de design, grids de clientes, grids de referência, referências de títulos e copies e o acervo de imagens, uma aba cada. |
 | Atendimento | `/admin/conversations/dashboard`, `/admin/conversations`, `/admin/support` | Painel de atendimento, WhatsApp (ManyChat) e o suporte. |
 | Relacionamento | `/admin/email-marketing`, `/admin/benefits` | Régua de e-mails do trial e benefícios de parceiros com fila de moderação. |
 | Configurações | `/admin/operational-calendar`, `/admin/message-flows` | Dias sem operação ([Calendário operacional](#calendário-operacional)) e fluxos de mensagem. Prompt Studio, Modelos, Planos, Time e Logs também ficam neste grupo do menu. |
-| Receita | `/admin/billing`, `/admin/plans` | Faturamento num módulo só, com abas na URL (`?aba=`): Visão geral, Faturas, Conciliação e Planos. A Conciliação junta as filas de assinaturas com anomalia, sem vínculo e cobranças órfãs do gateway. Em Planos, o formulário de preço tem o campo Ciclo (fidelidade), que grava `PlanPrice.fidelity` e é preenchido ao trocar o Intervalo; é por ele que o trial do onboarding acha o preço Anual (ou Semestral). |
+| Receita | `/admin/billing`, `/admin/plans` | Faturamento num módulo só, com abas na URL (`?aba=`): Visão geral, Faturas, Conciliação e Planos ([Faturamento e planos](#faturamento-e-planos)). |
 | Operação | `/admin/team`, `/admin/logs`, `/admin/notifications` | Time e módulos de cada gestor, log das chamadas a APIs externas e histórico de notificações, que filtra também os avisos de novo cliente pagante (`new_paying_client`, 💰) e de cliente reativado (`reactivated_paying_client`, 🔄). |
 | Agências | `/admin/agencies`, `/admin/agencies/:id` | Cadastro de agências, usuários, vínculo de clientes, domínios próprios e marca. Chamadas em `src/pages/Admin/agenciaApi.ts`, contra `/api/v1/agency/`. |
 | MiggoAI | `/admin/miggoai/*` | Painel de IA. Veja [Painel de IA](/web/painel-de-ia). |
 
 ### Conversas e suporte
 
-`/admin/conversations` (`Admin/ConversationsPage`) é a fila de atendimento do WhatsApp. A lógica de cada peça fica em `src/components/atendimento/` e `src/utils/`, para a página só compor:
+`/admin/conversations` (`Admin/Conversations/ConversationsPage`) é a fila de atendimento do WhatsApp. A lógica de cada peça fica em `src/components/atendimento/` e `src/utils/`, e os hooks da tela em `src/pages/Admin/Conversations/`, para a página só compor:
 
 | Peça | Arquivos | O que faz |
 |---|---|---|
@@ -92,6 +92,16 @@ Conversas e Suporte ocupam a altura da tela sem rolar a página: a lista e as me
 
 O backend está em [Conversas de WhatsApp](/plataforma/apps/conversation).
 
+### Faturamento e planos
+
+`/admin/billing` (`Admin/BillingModule`, módulo `financeiro`) tem as abas Visão geral, Faturas, Conciliação e Planos.
+
+- **Conciliação** (`ReconciliationPanel`): junta as filas de assinaturas com anomalia, sem vínculo e cobranças órfãs do gateway. Migração de gateway e histórico aparecem identificados, sem contar como anomalia; ter mais de uma assinatura, sozinho, não é problema.
+- **Planos** (`PlanManagement`, com `isEmbedded`): dentro do módulo, o cabeçalho é o das abas e as filas de conciliação ficam só na aba Conciliação. Em `/admin/plans` sem admin pleno (`PlansEntry`), a tela de planos mostra também as filas.
+- **Formulário de plano:** Público (`cliente` ou `agencia`; plano de agência não aparece para o cliente direto) e "Este plano é um adicional" (`is_addon`: acompanha outro plano, e principal + adicional não é cobrança dupla).
+- **Formulário de preço:** o campo Ciclo (fidelidade) grava `PlanPrice.fidelity` e é preenchido ao trocar o Intervalo. É por ele que o trial do onboarding acha o preço Anual (ou Semestral); o texto do intervalo é só exibição.
+- **Limite por formato:** o intervalo manual entre posts vai em `interval_{slug}_days` (`plan_meta`); campo vazio remove e volta ao automático.
+
 ### Campanhas
 
 `/admin/campaigns` (`Admin/Campaigns/CampaignsList`) lista as campanhas e cria uma nova (`CampaignFormModal`). `/admin/campaigns/:id` (`Admin/Campaigns/CampaignDetail`) edita a campanha e os itens (`ItemsSection`, com título, pauta, formato e data sugerida), abre e encerra a campanha e mostra o painel das peças (`PiecesSection`, `PiecesTable`), com busca pelo nome do cliente e filtro por status e por item. Pela peça (`PieceModal`) a equipe gera a peça, abre o post, vê as versões e libera a peça bloqueada para atendimento; "Gerar pendentes" dispara todas as peças ainda sem conteúdo. Enquanto há peça gerando, ou pedida e ainda na fila do MiggoAI (por até 10 minutos), o painel consulta a Plataforma a cada 5 segundos. Rotas exigem o módulo `conteudo`; chamadas em `src/services/campaigns.ts`. Regras em [Campanhas](/plataforma/apps/campaign).
@@ -111,7 +121,7 @@ O acervo é o banco de imagens interno da Miggo, usado pela seleção automátic
 - **Acervo:** galeria com filtros, upload em lote e edição de tags, curadoria e alocação.
 - **Importar de banco externo** (`AcervoImportar.tsx`): busca no Pixabay, seleção de até 20 fotos por envio, alocação e crédito do autor.
 - **Alocação:** a foto é global ou restrita a clientes e nichos. O card mostra o resumo da alocação e alerta "Sem vínculo — ninguém vê" quando a foto é restrita e sem destinatário.
-- **Conferir como um cliente vê:** troca a lista para `GET /api/v1/media/acervo/elegiveis/?client_id=`, a mesma regra que a geração usa para escolher imagem.
+- **Conferir como um cliente vê:** com um cliente escolhido, a listagem passa a ser o pool dele (`GET /api/v1/media/acervo/elegiveis/?client_id=`), calculado pelo mesmo `elegiveis_para` que a geração usa para escolher imagem. É o que prova que a foto de um cliente não alcança outro.
 
 As rotas do acervo na Plataforma são só da gestão: cliente recebe `403`. O modelo e as regras estão em [Mídia e acervo](/plataforma/apps/media).
 

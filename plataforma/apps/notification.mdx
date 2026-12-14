@@ -19,7 +19,7 @@ Endpoints: veja a [Referência de API](/plataforma/api-referencia) (grupo *Notif
 ## Como notificar
 
 ```python
-from app.notification.utils import notify, notify_admins
+from app.notification.utils import OpcoesDoAviso, notify, notify_admins
 
 # um usuário
 notify(user, 'post_approved', 'Post aprovado', 'Seu post foi aprovado.', '/content')
@@ -27,15 +27,15 @@ notify(user, 'post_approved', 'Post aprovado', 'Seu post foi aprovado.', '/conte
 # todos os admins (e a agência do cliente, se houver)
 notify_admins(
     'media_uploaded', 'Novas mídias', f'Cliente {client.name} enviou mídias',
-    link='/admin/media', client=client,
-    dedupe_window_seconds=600, dedupe_key=client.name,
+    link='/admin/media',
+    opcoes=OpcoesDoAviso(client=client, dedupe_window_seconds=600, dedupe_key=client.name),
 )
 ```
 
-Regras de `notify_admins`:
+Regras de `notify_admins` (os refinos vão em `OpcoesDoAviso`):
 
 - **Destinatários:** todo `CustomUser` com `role='admin'` e ativo. Se `client` for passado e pertencer a uma agência, os usuários da agência (papéis de agência) também recebem. A agência nunca recebe aviso de cliente que não é dela.
-- **Tipos silenciados para o admin Miggo:** `post_published` e `content_rejected` (`TIPOS_SILENCIADOS_ADMIN`). Eles continuam chegando ao cliente por `notify` e à agência do cliente.
+- **Tipos silenciados para o admin Miggo:** `post_published` e `content_rejected` (`TIPOS_SILENCIADOS_ADMIN`), eventos de rotina da esteira (post publicado, pedido de ajuste); o sininho do admin fica só com os estratégicos. Eles continuam chegando ao cliente por `notify` e à agência do cliente.
 - **Deduplicação:** com `dedupe_window_seconds` e `dedupe_key`, quem já recebeu uma notificação do mesmo tipo com `dedupe_key` no `message` dentro da janela não recebe outra. Útil para uploads em lote.
 - Cria em lote (`bulk_create`).
 

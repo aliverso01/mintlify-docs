@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Plataforma Miggo (backend-miggo)",
-    "version": "2.3.10",
+    "version": "2.3.11",
     "description": "API REST da Plataforma Miggo. Autenticação por JWT (Bearer) emitido em /api/v1/account/token/; chamadas entre serviços usam Api-Key."
   },
   "paths": {
@@ -2570,7 +2570,7 @@
     "/api/v1/agenda/post/{post_id}/material/": {
       "get": {
         "operationId": "api_v1_agenda_post_material_retrieve",
-        "description": "O que o cliente anexou à ideia aprovada que ocupa o card: `fotos` (URLs, na\nordem enviada), `documentos` (o texto de cada PDF legível),\n`documentos_sem_texto` e `anexos_nao_usados` (quantos ficaram de fora). É o\nque o MiggoAI usa para gerar o card. Só a chave de serviço e quem gere a\ncarteira: a leitura do PDF custa caro para ficar aberta ao cliente.\n404 quando o card não tem ideia aprovada ou é de cliente fora do escopo.",
+        "description": "O que o cliente anexou à ideia aprovada que ocupa o card: `fotos` (URLs, na\nordem enviada), `documentos` (o texto de cada PDF legível),\n`documentos_sem_texto` e `anexos_nao_usados` (quantos ficaram de fora). É o\nque o MiggoAI usa para gerar o card. Só a chave de serviço e quem gere a\ncarteira: a leitura do PDF custa caro para ficar aberta ao cliente.\nPeça de campanha devolve o material da pauta do item.\n404 quando o card não tem ideia aprovada nem pauta de campanha ou é de cliente fora do escopo.",
         "parameters": [
           {
             "in": "path",
@@ -3742,6 +3742,7 @@
     "/api/v1/brandkit/color/create/": {
       "post": {
         "operationId": "api_v1_brandkit_color_create_create",
+        "description": "Aceita um item ou uma lista e avisa os admins quando quem cadastra não é admin.",
         "tags": [
           "Brandkit - Cores"
         ],
@@ -4314,7 +4315,7 @@
     "/api/v1/brandkit/copy-reference/transmute/": {
       "post": {
         "operationId": "api_v1_brandkit_copy_reference_transmute_create",
-        "description": "Só gera um PREVIEW (não persiste nada): manda o texto para a IA, que sugere\nformat, style_tag e o framework em 3 etapas, para o admin revisar antes de\nsalvar via copy-reference/create/.\n\nTrês modalidades de ENTRADA — uma por requisição:\n\n· `raw_text` — texto colado\n· `url`      — link da publicação; o texto é extraído do site\n· `images`   — lista ORDENADA de prints em base64/data URL, lidos por visão\n\nA análise é a mesma nos três casos: o que muda é só de onde vem o texto\nA resposta devolve o `raw_text` extraído\npara a tela preencher o campo — o admin revisa a transcrição antes de salvar,\ncomo já revisa formato, tag e framework.",
+        "description": "Só gera um PREVIEW (não persiste nada): manda o texto para a IA, que sugere\nformat, style_tag e o framework em 3 etapas, para o admin revisar antes de\nsalvar via copy-reference/create/.\n\nTrês modalidades de ENTRADA (fase 2) — uma por requisição:\n\n· `raw_text` — texto colado (fase 1)\n· `url`      — link da publicação; o texto é extraído do site\n· `images`   — lista ORDENADA de prints em base64/data URL, lidos por visão\n\nA análise é a mesma nos três casos: o que muda é só de onde vem o texto\nA resposta devolve o `raw_text` extraído\npara a tela preencher o campo — o admin revisa a transcrição antes de salvar,\ncomo já revisa formato, tag e framework.",
         "tags": [
           "Brandkit - Referência de texto"
         ],
@@ -5211,7 +5212,7 @@
     "/api/v1/brandkit/grid/send-approval/": {
       "post": {
         "operationId": "api_v1_brandkit_grid_send_approval_create",
-        "description": "Botão \"Enviar para aprovação\" da aba Grid: dispara na hora o flow de\naprovação do grid no ManyChat. A cobrança já saía automaticamente (fim da\ngeração e cron de lembretes), mas a equipe não tinha como chamar o cliente\nquando queria — e a mudança, ao suprimir cobrança repetida, fechou também\nessa porta. Pedido explícito ignora aquela guarda.\n\nRecusa (409) quando não faz sentido mandar: grid já aprovado, estilo visual\nainda não gerado (o cliente aprovaria a referência pensando ser o grid) ou\nsem WhatsApp conectado.",
+        "description": "Botão \"Enviar para aprovação\" da aba Grid: dispara na hora o flow de\naprovação do grid no ManyChat. A cobrança já saía automaticamente (fim da\ngeração e cron de lembretes), mas a equipe não tinha como chamar o cliente\nquando queria — e, ao suprimir cobrança repetida, fechou também\nessa porta. Pedido explícito ignora aquela guarda.\n\nRecusa (409) quando não faz sentido mandar: grid já aprovado, estilo visual\nainda não gerado (o cliente aprovaria a referência pensando ser o grid) ou\nsem WhatsApp conectado.",
         "tags": [
           "Brandkit - Grid"
         ],
@@ -5369,7 +5370,7 @@
     "/api/v1/brandkit/logo/{id}/variant/{nome}/": {
       "post": {
         "operationId": "api_v1_brandkit_logo_variant_create",
-        "description": "a equipe troca uma versão gerada (original, branca ou preta) pelo\narquivo oficial do cliente. Multipart com o campo `file`.",
+        "description": "A equipe troca uma versão gerada (original, branca ou preta) pelo\narquivo oficial do cliente. Multipart com o campo `file`.",
         "parameters": [
           {
             "in": "path",
@@ -5839,6 +5840,7 @@
     "/api/v1/brandkit/typography/create/": {
       "post": {
         "operationId": "api_v1_brandkit_typography_create_create",
+        "description": "Aceita um item ou uma lista e avisa os admins quando quem cadastra não é admin.",
         "tags": [
           "Brandkit - Tipografia"
         ],
@@ -6544,6 +6546,39 @@
         "summary": "Gerar as peças pendentes da campanha"
       }
     },
+    "/api/v1/campaigns/{id}/include-new-clients/": {
+      "post": {
+        "operationId": "api_v1_campaigns_include_new_clients_create",
+        "description": "Cria a peça de quem entrou no público (avulso ou grupo) depois de a campanha abrir. Só cria, nunca gera.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Criar include new clients"
+      }
+    },
     "/api/v1/campaigns/{id}/items/": {
       "post": {
         "operationId": "api_v1_campaigns_items_create",
@@ -6567,12 +6602,12 @@
                 "$ref": "#/components/schemas/CampaignItem"
               }
             },
-            "application/x-www-form-urlencoded": {
+            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/CampaignItem"
               }
             },
-            "multipart/form-data": {
+            "application/x-www-form-urlencoded": {
               "schema": {
                 "$ref": "#/components/schemas/CampaignItem"
               }
@@ -6604,6 +6639,51 @@
       }
     },
     "/api/v1/campaigns/{id}/items/{item_id}/": {
+      "get": {
+        "operationId": "api_v1_campaigns_items_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignItem"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Obter items"
+      },
       "put": {
         "operationId": "api_v1_campaigns_items_update",
         "parameters": [
@@ -6634,12 +6714,12 @@
                 "$ref": "#/components/schemas/CampaignItem"
               }
             },
-            "application/x-www-form-urlencoded": {
+            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/CampaignItem"
               }
             },
-            "multipart/form-data": {
+            "application/x-www-form-urlencoded": {
               "schema": {
                 "$ref": "#/components/schemas/CampaignItem"
               }
@@ -6699,12 +6779,12 @@
                 "$ref": "#/components/schemas/PatchedCampaignItem"
               }
             },
-            "application/x-www-form-urlencoded": {
+            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedCampaignItem"
               }
             },
-            "multipart/form-data": {
+            "application/x-www-form-urlencoded": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedCampaignItem"
               }
@@ -6770,6 +6850,136 @@
           }
         },
         "summary": "Remover item da campanha"
+      }
+    },
+    "/api/v1/campaigns/{id}/items/{item_id}/media-chunk/": {
+      "post": {
+        "operationId": "api_v1_campaigns_items_media_chunk_create",
+        "description": "Uma referência do item em pedaços, no mesmo protocolo de `agenda/media-chunk/`. O último pedaço devolve o item.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Criar media chunk"
+      }
+    },
+    "/api/v1/campaigns/{id}/items/{item_id}/medias/{media_id}/": {
+      "delete": {
+        "operationId": "api_v1_campaigns_items_medias_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "media_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Remover medias"
+      }
+    },
+    "/api/v1/campaigns/{id}/items/{item_id}/regenerate-outdated/": {
+      "post": {
+        "operationId": "api_v1_campaigns_items_regenerate_outdated_create",
+        "description": "Regera as peças que ainda não usam a referência e não foram aprovadas (não conta como ajuste do cliente).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Criar regenerate outdated"
       }
     },
     "/api/v1/campaigns/{id}/open/": {
@@ -6863,6 +7073,29 @@
           }
         },
         "summary": "Listar peças da campanha"
+      }
+    },
+    "/api/v1/campaigns/eligible-clients/": {
+      "get": {
+        "operationId": "api_v1_campaigns_eligible_clients_retrieve",
+        "description": "Clientes que podem receber peça, paginados e filtráveis (para a equipe escolher quem entra na campanha).",
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Listar eligible clients"
       }
     },
     "/api/v1/campaigns/mine/": {
@@ -7158,6 +7391,29 @@
         "summary": "Cancelar programação da peça"
       }
     },
+    "/api/v1/campaigns/niches/": {
+      "get": {
+        "operationId": "api_v1_campaigns_niches_retrieve",
+        "description": "Nichos ativos para o filtro do seletor, sem depender do módulo `acervo`.",
+        "tags": [
+          "Campanhas"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Listar niches"
+      }
+    },
     "/api/v1/campaigns/posts/{id}/generate/": {
       "post": {
         "operationId": "api_v1_campaigns_posts_generate_create",
@@ -7280,6 +7536,193 @@
           }
         },
         "summary": "Listar versões da peça"
+      }
+    },
+    "/api/v1/client-groups/": {
+      "get": {
+        "operationId": "api_v1_client_groups_list",
+        "parameters": [
+          {
+            "name": "ordering",
+            "required": false,
+            "in": "query",
+            "description": "Which field to use when ordering the results.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A search term.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Clientes - Grupos"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientGroup"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Listar client groups"
+      },
+      "post": {
+        "operationId": "api_v1_client_groups_create",
+        "tags": [
+          "Clientes - Grupos"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientGroup"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientGroup"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientGroup"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientGroup"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Criar client groups"
+      }
+    },
+    "/api/v1/client-groups/{id}/": {
+      "patch": {
+        "operationId": "api_v1_client_groups_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Clientes - Grupos"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedClientGroup"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedClientGroup"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedClientGroup"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientGroup"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Atualizar client groups"
+      },
+      "delete": {
+        "operationId": "api_v1_client_groups_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Clientes - Grupos"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Remover client groups"
       }
     },
     "/api/v1/client/activate-account/{id}/": {
@@ -7811,7 +8254,7 @@
     "/api/v1/client/create-bio-agent/": {
       "post": {
         "operationId": "api_v1_client_create_bio_agent_create",
-        "description": "Body: { \"client_id\": <int>, \"platform\": \"<str>\", \"feedback\": \"<str opcional>\" }\n\nGera a bio do perfil do cliente para a plataforma indicada e grava a\nproposta em `PlatformProfileConfig` (`config_type='bio'`, `new_text`).\n\na geração acontece no MiggoAI. Esta view falava com a OpenAI\ndireto, com chave lida do `.env` a cada request, prompt próprio e truncagem\nem 150 caracteres — uma segunda regra para a mesma coisa que o onboarding já\nfazia, e a razão de \"Minha marca\" mostrar uma bio diferente da que o\ncliente recebeu. Aqui ficaram o FORMATO e o TETO (`format_instagram_bio`,\n`format_linkedin_overview`), que sempre foram desta plataforma.\n\n`feedback` é o pedido de correção da equipe, em texto livre, no mesmo\nespírito do ajuste do grid. Falha do MiggoAI com bio já existente devolve\n502 e PRESERVA a versão atual — nunca sobrescreve com o texto de fallback.",
+        "description": "Body: { \"client_id\": <int>, \"platform\": \"<str>\", \"feedback\": \"<str opcional>\" }\n\nGera a bio do perfil do cliente para a plataforma indicada e grava a\nproposta em `PlatformProfileConfig` (`config_type='bio'`, `new_text`).\n\nA geração acontece no MiggoAI. Esta view falava com a OpenAI\ndireto, com chave lida do `.env` a cada request, prompt próprio e truncagem\nem 150 caracteres — uma segunda regra para a mesma coisa que o onboarding já\nfazia, e a razão de \"Minha marca\" mostrar uma bio diferente da que o\ncliente recebeu. Aqui ficaram o FORMATO e o TETO (`format_instagram_bio`,\n`format_linkedin_overview`), que sempre foram desta plataforma.\n\n`feedback` é o pedido de correção da equipe, em texto livre, no mesmo\nespírito do ajuste do grid. Falha do MiggoAI com bio já existente devolve\n502 e PRESERVA a versão atual — nunca sobrescreve com o texto de fallback.",
         "tags": [
           "Clientes"
         ],
@@ -7921,7 +8364,7 @@
     "/api/v1/client/list/": {
       "get": {
         "operationId": "api_v1_client_list_list",
-        "description": "A carteira de clientes do painel.\n\nquando a requisição é uma das duas que montam a rodada diária do\nMiggoAI (`?miggoai_workflow_enabled=true` ou\n`?generation_requested_at__isnull=false`), a lista deixa de ser \"todos\" e\npassa a ser \"os ELEGÍVEIS para a esteira\": quem não pode publicar\n(`subscription.access`) não entra, e volta sozinho quando o direito voltar.\nA forma da resposta não muda — o MiggoAI não precisou mudar nada.",
+        "description": "A carteira de clientes do painel.\n\nQuando a requisição é uma das duas que montam a rodada diária do\nMiggoAI (`?miggoai_workflow_enabled=true` ou\n`?generation_requested_at__isnull=false`), a lista deixa de ser \"todos\" e\npassa a ser \"os ELEGÍVEIS para a esteira\": quem não pode publicar\n(`subscription.access`) não entra, e volta sozinho quando o direito voltar.\nA forma da resposta não muda — o MiggoAI não precisou mudar nada.",
         "parameters": [
           {
             "in": "query",
@@ -8345,7 +8788,7 @@
     "/api/v1/client/onboarding-video-seen/{id}/": {
       "post": {
         "operationId": "api_v1_client_onboarding_video_seen_create",
-        "description": "registra que o cliente fechou ou assistiu o vídeo de onboarding do\ndashboard. Idempotente: a primeira marcação é a que fica.",
+        "description": "Registra que o cliente fechou ou assistiu o vídeo de onboarding do\ndashboard. Idempotente: a primeira marcação é a que fica.",
         "parameters": [
           {
             "in": "path",
@@ -8537,7 +8980,7 @@
     "/api/v1/client/trials/": {
       "get": {
         "operationId": "api_v1_client_trials_retrieve",
-        "description": "Painel de gestão dos trials.\n\nResponde a pergunta que o funil por etapa do onboarding não respondia:\n**quem já está pronto para receber conteúdo?** \"Completo\" é a regra de\nnegócio do card: briefing, cores, estilo, calendário e grid gerado — pular\nlogo, fotos ou conexão de redes não impede o envio.\n\no painel é HISTÓRICO de aquisição, não fila. Quem entrou pela\nesteira de trial e assinou um plano pago continua aqui, com a faixa\n`convertido` — antes desaparecia da tela no instante da conversão, levando\ncom ele a auditoria do onboarding e a taxa de conversão do funil. Quem nunca\nfoi trial (conta criada à mão pela equipe) continua fora\n(`trials.trials_history_queryset`).\n\nQuery params (todos opcionais):\n· `days`         — 7 | 30 | 60 | 90 | all (padrão 30) — data de cadastro\n· `stage`        — novo | incompleto | completo | convertido\n· `subscription` — trial | ativa | expirada | sem_assinatura\n· `search`       — nome, e-mail ou empresa\n· `channel`      — canal de origem (`referral_channel`, ex.: Instagram, Outro)\n\nO funil e o bloco de recuperação são calculados sobre a população INTEIRA,\nnão sobre o recorte filtrado: o número do topo não pode mudar quando alguém\ndigita na busca.",
+        "description": "Painel de gestão dos trials.\n\nResponde a pergunta que o funil por etapa do onboarding não respondia:\n**quem já está pronto para receber conteúdo?** \"Completo\" é a regra de\nnegócio do card: briefing, cores, estilo, calendário e grid gerado — pular\nlogo, fotos ou conexão de redes não impede o envio.\n\nO painel é HISTÓRICO de aquisição, não fila. Quem entrou pela\nesteira de trial e assinou um plano pago continua aqui, com a faixa\n`convertido` — antes desaparecia da tela no instante da conversão, levando\ncom ele a auditoria do onboarding e a taxa de conversão do funil. Quem nunca\nfoi trial (conta criada à mão pela equipe) continua fora\n(`trials.trials_history_queryset`).\n\nQuery params (todos opcionais):\n· `days`         — 7 | 30 | 60 | 90 | all (padrão 30) — data de cadastro\n· `stage`        — novo | incompleto | completo | convertido\n· `subscription` — trial | ativa | expirada | sem_assinatura\n· `search`       — nome, e-mail ou empresa\n· `channel`      — canal de origem (`referral_channel`, ex.: Instagram, Outro)\n\nO funil e o bloco de recuperação são calculados sobre a população INTEIRA,\nnão sobre o recorte filtrado: o número do topo não pode mudar quando alguém\ndigita na busca.",
         "tags": [
           "Clientes - Trials"
         ],
@@ -11546,7 +11989,7 @@
     "/api/v1/media/acervo/elegiveis/": {
       "get": {
         "operationId": "api_v1_media_acervo_elegiveis_retrieve",
-        "description": "O pool pelo olhar de\num cliente.\n\nÉ a materialização do critério 4 e a ferramenta de conferência da equipe:\nantes de afirmar que o isolamento funciona, dá para ver a lista exata que\naquele cliente alcança. Usa o MESMO `elegiveis_para` que a seleção de\nimagem usa — se esta tela e a geração divergissem, a conferência não\nvaleria nada.\n\naceita `?fadiga=1`, que tira do pool o que este cliente já usou\ndentro da janela de reuso dele — é assim que o Orquestrador não repete a\nmesma foto do banco em gerações seguidas.\n\nRestrito à equipe e **só a pessoas** (`IsManagementUserOnly`): o cliente não\nconsulta o acervo por aqui, nem o próprio, e a API key de serviço — única e\ncompartilhada — também não, porque com ela bastaria varrer `client_id` para\nmontar o mapa de alocação cliente↔foto. O MiggoAI entra pelo token escopado\n(`HasAcervoServiceToken`), que só vale nesta rota e na de uso.",
+        "description": "O pool pelo olhar de\num cliente.\n\nÉ a materialização do critério 4 e a ferramenta de conferência da equipe:\nantes de afirmar que o isolamento funciona, dá para ver a lista exata que\naquele cliente alcança. Usa o MESMO `elegiveis_para` que a seleção de\nimagem usa — se esta tela e a geração divergissem, a conferência não\nvaleria nada.\n\nAceita `?fadiga=1`, que tira do pool o que este cliente já usou\ndentro da janela de reuso dele — é assim que o Orquestrador não repete a\nmesma foto do banco em gerações seguidas.\n\nRestrito à equipe e **só a pessoas** (`IsManagementUserOnly`): o cliente não\nconsulta o acervo por aqui, nem o próprio, e a API key de serviço — única e\ncompartilhada — também não, porque com ela bastaria varrer `client_id` para\nmontar o mapa de alocação cliente↔foto. O MiggoAI entra pelo token escopado\n(`HasAcervoServiceToken`), que só vale nesta rota e na de uso.",
         "tags": [
           "Acervo Miggo"
         ],
@@ -11681,7 +12124,7 @@
     "/api/v1/media/acervo/uso/": {
       "post": {
         "operationId": "api_v1_media_acervo_uso_create",
-        "description": "Registra que uma foto do acervo foi usada.\n\nQuem chama é o MiggoAI, depois de a geração concluir com uma foto do banco:\né este registro que alimenta o `?fadiga=1` da rota acima. Sem ele, a mesma\nfoto voltaria na geração seguinte do mesmo cliente.\n\nBody: `{client_id, stock_photo_id, generation_id}`.\n201 no primeiro registro, **200 no repetido** (a tripla é única, então o\nretry da mesma geração é inofensivo e não reabre a janela de fadiga).\nFoto inexistente — ou que não é elegível para aquele cliente — é **400**:\nregistrar uso de foto fora do pool do cliente seria gravar como verdade\nexatamente o vazamento que a mudança fechou.",
+        "description": "Registra que uma foto do acervo foi usada.\n\nQuem chama é o MiggoAI, depois de a geração concluir com uma foto do banco:\né este registro que alimenta o `?fadiga=1` da rota acima. Sem ele, a mesma\nfoto voltaria na geração seguinte do mesmo cliente.\n\nBody: `{client_id, stock_photo_id, generation_id}`.\n201 no primeiro registro, **200 no repetido** (a tripla é única, então o\nretry da mesma geração é inofensivo e não reabre a janela de fadiga).\nFoto inexistente — ou que não é elegível para aquele cliente — é **400**:\nregistrar uso de foto fora do pool do cliente seria gravar como verdade\nexatamente o vazamento que fechou.",
         "tags": [
           "Acervo Miggo"
         ],
@@ -12161,7 +12604,7 @@
     "/api/v1/notification/operational-alert/": {
       "post": {
         "operationId": "api_v1_notification_operational_alert_create",
-        "description": "Body: { \"title\": \"...\", \"message\": \"...\" }\n\ncanal de um serviço (MiggoAI) para avisar a equipe de um problema de\noperação. Só Api-Key: usuário logado não fabrica alerta para os admins.",
+        "description": "Body: { \"title\": \"...\", \"message\": \"...\" }\n\nCanal de um serviço (MiggoAI) para avisar a equipe de um problema de\noperação. Só Api-Key: usuário logado não fabrica alerta para os admins.",
         "tags": [
           "Notificações"
         ],
@@ -12502,7 +12945,7 @@
     "/api/v1/onboarding/grid/approve/": {
       "post": {
         "operationId": "api_v1_onboarding_grid_approve_create",
-        "description": "Aprova o grid e avança para a conexão\nde redes.\n\ndepois do grid a sessão vai para 'publish' (conectar redes sociais),\na última etapa antes da confirmação ('done'). Conectar é opcional (\"Fazer\ndepois\"), então não vira pendência de onboarding.\n\no primeiro conteúdo NÃO é mais gerado no dia 1. Como o próprio grid já\né o primeiro material entregue (por WhatsApp), a primeira geração de post fica a\ncargo do agente/cron, que roda no próximo dia útil pela grade do calendário — em\nvez de disparar uma geração imediata ao aprovar o grid.",
+        "description": "Aprova o grid e avança para a conexão\nde redes.\n\nDepois do grid a sessão vai para 'publish' (conectar redes sociais),\na última etapa antes da confirmação ('done'). Conectar é opcional (\"Fazer\ndepois\"), então não vira pendência de onboarding.\n\nO primeiro conteúdo NÃO é mais gerado no dia 1. Como o próprio grid já\né o primeiro material entregue (por WhatsApp), a primeira geração de post fica a\ncargo do agente/cron, que roda no próximo dia útil pela grade do calendário — em\nvez de disparar uma geração imediata ao aprovar o grid.",
         "tags": [
           "Onboarding - Grid e primeiro conteúdo"
         ],
@@ -12548,7 +12991,7 @@
     "/api/v1/onboarding/grid/styles/": {
       "get": {
         "operationId": "api_v1_onboarding_grid_styles_retrieve",
-        "description": "(MIG Sprint 6 / TASK-12)\n→ { \"options\": [{id, image_url, description} x3] }\nRecarregar devolve AS MESMAS três — trocar a cada F5 fazia a pessoa\nperder a opção que estava considerando.\n`?refresh=true` = botão \"não gostei, quero outras\": sorteia outras 3,\nsem repetir nenhuma já mostrada, quantas vezes for preciso.\n\nBody: { \"reference_id\": 12 }\n→ fixa a referência escolhida COMO o grid da marca (a própria imagem da\nreferência vira o grid; sem geração/re-skin por IA).\n\nSubstitui a antiga geração por IA: a pessoa vê 3 referências sorteadas, pede\noutras quantas vezes quiser e aprova uma escolhendo-a — sem tela de loading.",
+        "description": "→ { \"options\": [{id, image_url, description} x3] }\nRecarregar devolve AS MESMAS três — trocar a cada F5 fazia a pessoa\nperder a opção que estava considerando.\n`?refresh=true` = botão \"não gostei, quero outras\": sorteia outras 3,\nsem repetir nenhuma já mostrada, quantas vezes for preciso.\n\nBody: { \"reference_id\": 12 }\n→ fixa a referência escolhida COMO o grid da marca (a própria imagem da\nreferência vira o grid; sem geração/re-skin por IA).\n\nSubstitui a antiga geração por IA: a pessoa vê 3 referências sorteadas, pede\noutras quantas vezes quiser e aprova uma escolhendo-a — sem tela de loading.",
         "tags": [
           "Onboarding - Grid e primeiro conteúdo"
         ],
@@ -12569,7 +13012,7 @@
       },
       "post": {
         "operationId": "api_v1_onboarding_grid_styles_create",
-        "description": "(MIG Sprint 6 / TASK-12)\n→ { \"options\": [{id, image_url, description} x3] }\nRecarregar devolve AS MESMAS três — trocar a cada F5 fazia a pessoa\nperder a opção que estava considerando.\n`?refresh=true` = botão \"não gostei, quero outras\": sorteia outras 3,\nsem repetir nenhuma já mostrada, quantas vezes for preciso.\n\nBody: { \"reference_id\": 12 }\n→ fixa a referência escolhida COMO o grid da marca (a própria imagem da\nreferência vira o grid; sem geração/re-skin por IA).\n\nSubstitui a antiga geração por IA: a pessoa vê 3 referências sorteadas, pede\noutras quantas vezes quiser e aprova uma escolhendo-a — sem tela de loading.",
+        "description": "→ { \"options\": [{id, image_url, description} x3] }\nRecarregar devolve AS MESMAS três — trocar a cada F5 fazia a pessoa\nperder a opção que estava considerando.\n`?refresh=true` = botão \"não gostei, quero outras\": sorteia outras 3,\nsem repetir nenhuma já mostrada, quantas vezes for preciso.\n\nBody: { \"reference_id\": 12 }\n→ fixa a referência escolhida COMO o grid da marca (a própria imagem da\nreferência vira o grid; sem geração/re-skin por IA).\n\nSubstitui a antiga geração por IA: a pessoa vê 3 referências sorteadas, pede\noutras quantas vezes quiser e aprova uma escolhendo-a — sem tela de loading.",
         "tags": [
           "Onboarding - Grid e primeiro conteúdo"
         ],
@@ -12883,7 +13326,7 @@
     "/api/v1/onboarding/resume/": {
       "post": {
         "operationId": "api_v1_onboarding_resume_create",
-        "description": "Body: { \"step\": \"media\" } (opcional)\n\nreabre o fluxo numa etapa pendente específica — é o que os chips\ndo dashboard passam a chamar. Sem `step` no corpo, cai na primeira etapa\npendente na ordem do fluxo.\n\nSó etapa REALMENTE pendente é aceita. Deixar reabrir uma etapa concluída\ntransformaria o atalho do dashboard numa porta para reescrever dado já\naprovado (a estratégia aprovada item a item, o calendário materializado) —\npara editar o que já está pronto existem as telas da plataforma.",
+        "description": "Body: { \"step\": \"media\" } (opcional)\n\nReabre o fluxo numa etapa pendente específica — é o que os chips\ndo dashboard passam a chamar. Sem `step` no corpo, cai na primeira etapa\npendente na ordem do fluxo.\n\nSó etapa REALMENTE pendente é aceita. Deixar reabrir uma etapa concluída\ntransformaria o atalho do dashboard numa porta para reescrever dado já\naprovado (a estratégia aprovada item a item, o calendário materializado) —\npara editar o que já está pronto existem as telas da plataforma.",
         "tags": [
           "Onboarding - Cadastro"
         ],
@@ -13015,7 +13458,7 @@
     "/api/v1/onboarding/signup/": {
       "post": {
         "operationId": "api_v1_onboarding_signup_create",
-        "description": "Body: { \"name\", \"whatsapp\", \"email\", \"password\" }\nCria usuário (role=client) + Client (inativo até verificar) + sessão de\nonboarding, envia código de 4 dígitos por WhatsApp e retorna tokens JWT.\n\nA validação é exclusivamente por WhatsApp — nenhum e-mail sai nesta etapa.",
+        "description": "Body: { \"name\", \"whatsapp\", \"email\", \"password\", \"attribution\"? }\nCria usuário (role=client) + Client (inativo até verificar) + sessão de\nonboarding, envia código de 4 dígitos por WhatsApp e retorna tokens JWT.\n\nA validação é exclusivamente por WhatsApp — nenhum e-mail sai nesta etapa.",
         "tags": [
           "Onboarding - Cadastro"
         ],
@@ -13194,7 +13637,7 @@
     "/api/v1/onboarding/strategy/item/regenerate/": {
       "post": {
         "operationId": "api_v1_onboarding_strategy_item_regenerate_create",
-        "description": "(MIG Sprint 6 / TASK-10)\nBody: { \"item_id\": \"li-banner\", \"feedback\": \"deixa o fundo mais escuro\" }\n\nEdição de escopo isolado: o prompt leva só a spec deste item e a resposta\ngrava só esta posição. `/strategy/feedback/` continua existindo para quando\na pessoa quer refazer a estratégia inteira — não é mais o único caminho.",
+        "description": "Body: { \"item_id\": \"li-banner\", \"feedback\": \"deixa o fundo mais escuro\" }\n\nEdição de escopo isolado: o prompt leva só a spec deste item e a resposta\ngrava só esta posição. `/strategy/feedback/` continua existindo para quando\na pessoa quer refazer a estratégia inteira — não é mais o único caminho.",
         "tags": [
           "Onboarding - Estratégia e calendário"
         ],
@@ -13240,7 +13683,7 @@
     "/api/v1/onboarding/team-resolve/": {
       "get": {
         "operationId": "api_v1_onboarding_team_resolve_retrieve",
-        "description": "O que ainda trava o cliente.\nBody: { \"client_id\": N, \"action\": ... }.\n\nA equipe resolve o onboarding de quem não termina sozinho: `whatsapp` (conecta o\nnúmero), `resend` (reenvia o código), `briefing` (confirma o briefing já\npreenchido no admin) e `complete` (dá por concluído; exige calendário). 409 com\no motivo quando a ação não cabe. O calendário tem rota própria (team-generate).",
+        "description": "O que ainda trava o cliente.\nBody: { \"client_id\": N, \"action\":... }.\n\nA equipe resolve o onboarding de quem não termina sozinho: `whatsapp` (conecta o\nnúmero), `resend` (reenvia o código), `briefing` (confirma o briefing já\npreenchido no admin) e `complete` (dá por concluído; exige calendário). 409 com\no motivo quando a ação não cabe. O calendário tem rota própria (team-generate).",
         "tags": [
           "Clientes - Preferências e onboarding"
         ],
@@ -13261,7 +13704,7 @@
       },
       "post": {
         "operationId": "api_v1_onboarding_team_resolve_create",
-        "description": "O que ainda trava o cliente.\nBody: { \"client_id\": N, \"action\": ... }.\n\nA equipe resolve o onboarding de quem não termina sozinho: `whatsapp` (conecta o\nnúmero), `resend` (reenvia o código), `briefing` (confirma o briefing já\npreenchido no admin) e `complete` (dá por concluído; exige calendário). 409 com\no motivo quando a ação não cabe. O calendário tem rota própria (team-generate).",
+        "description": "O que ainda trava o cliente.\nBody: { \"client_id\": N, \"action\":... }.\n\nA equipe resolve o onboarding de quem não termina sozinho: `whatsapp` (conecta o\nnúmero), `resend` (reenvia o código), `briefing` (confirma o briefing já\npreenchido no admin) e `complete` (dá por concluído; exige calendário). 409 com\no motivo quando a ação não cabe. O calendário tem rota própria (team-generate).",
         "tags": [
           "Clientes - Preferências e onboarding"
         ],
@@ -13284,7 +13727,7 @@
     "/api/v1/onboarding/validate-profile/": {
       "post": {
         "operationId": "api_v1_onboarding_validate_profile_create",
-        "description": "(MIG Sprint 6 / TASK-02)\nBody: { \"source\": \"instagram|website|linkedin\", \"value\": \"@perfil|url\",\n\"deep\": false }\n\nChecagem prévia chamada no blur do input, antes de o form avançar:\n200 → pode seguir (`verdict` diz o quanto se sabe)\n400 → formato inválido\n404 → perfil não existe\n422 → perfil existe mas não serve: privado, ou sem conteúdo para analisar\n(a análise nasceria vazia)\n\nNUNCA bloqueia. Para o Instagram, o veredito definitivo depende de um gateway\nde ~30s (os endpoints públicos respondem 429 / mandam para o login quando\nchamados de um servidor). Esperar por ele dentro da requisição criava uma\nresposta em voo que voltava depois da pessoa trocar de campo — e o front\naplicava o resultado do Instagram no input do site. Agora:\n\n- veredito já apurado → volta na hora, do cache;\n- inconclusivo → o gateway roda em BACKGROUND, a resposta é\n`verdict: \"checking\"` com `retry_after`, e a consulta seguinte pega o\nveredito pronto.\n\n`deep: true` volta ao modo bloqueante (usado no submit, não no blur).\n\nToda resposta ecoa `source` e `value` para o front poder descartar respostas\nque não pertencem ao campo em foco.",
+        "description": "Body: { \"source\": \"instagram|website|linkedin\", \"value\": \"@perfil|url\",\n\"deep\": false }\n\nChecagem prévia chamada no blur do input, antes de o form avançar:\n200 → pode seguir (`verdict` diz o quanto se sabe)\n400 → formato inválido\n404 → perfil não existe\n422 → perfil existe mas não serve: privado, ou sem conteúdo para analisar\n(a análise nasceria vazia)\n\nNUNCA bloqueia. Para o Instagram, o veredito definitivo depende de um gateway\nde ~30s (os endpoints públicos respondem 429 / mandam para o login quando\nchamados de um servidor). Esperar por ele dentro da requisição criava uma\nresposta em voo que voltava depois da pessoa trocar de campo — e o front\naplicava o resultado do Instagram no input do site. Agora:\n\n- veredito já apurado → volta na hora, do cache;\n- inconclusivo → o gateway roda em BACKGROUND, a resposta é\n`verdict: \"checking\"` com `retry_after`, e a consulta seguinte pega o\nveredito pronto.\n\n`deep: true` volta ao modo bloqueante (usado no submit, não no blur).\n\nToda resposta ecoa `source` e `value` para o front poder descartar respostas\nque não pertencem ao campo em foco.",
         "tags": [
           "Onboarding - Cadastro"
         ],
@@ -13353,6 +13796,7 @@
     "/api/v1/onboarding/verify/resend/": {
       "post": {
         "operationId": "api_v1_onboarding_verify_resend_create",
+        "description": "(reenvio com contador no front)",
         "tags": [
           "Onboarding - Cadastro"
         ],
@@ -13607,7 +14051,7 @@
     "/api/v1/post/{post_id}/media-link/": {
       "get": {
         "operationId": "api_v1_post_media_link_retrieve",
-        "description": "O ManyChat só recebe o `post_id` — ele não tem como\ngerar sozinho o token assinado do link de mídia. Esse endpoint é o que o\nflow do ManyChat chama (External Request) pra montar a mensagem do\nWhatsApp com o link permanente (`post-media-view`).\n\nDevolve link para o vídeo do reel e para o carrossel/post misto (todas as\nmídias); post de imagem única não tem link (404).\n\nProtegido pelo mesmo token compartilhado do webhook do ManyChat\n(`MANYCHAT_WEBHOOK_TOKEN`, ver `app.conversation.webhooks`) — sem isso,\nqualquer um poderia enumerar `post_id` e pegar o link de mídia de posts de\noutros clientes.",
+        "description": "O ManyChat só recebe o `post_id` (custom field) — ele não tem como\ngerar sozinho o token assinado do link de mídia. Esse endpoint é o que o\nflow do ManyChat chama (External Request) pra montar a mensagem do\nWhatsApp com o link permanente (`post-media-view`).\n\nDevolve link para o vídeo do reel e para o carrossel/post misto (todas as\nmídias); post de imagem única não tem link (404).\n\nProtegido pelo mesmo token compartilhado do webhook do ManyChat\n(`MANYCHAT_WEBHOOK_TOKEN`, ver `app.conversation.webhooks`) — sem isso,\nqualquer um poderia enumerar `post_id` e pegar o link de mídia de posts de\noutros clientes.",
         "parameters": [
           {
             "in": "path",
@@ -15486,7 +15930,7 @@
     "/api/v1/post/publication-options/": {
       "get": {
         "operationId": "api_v1_post_publication_options_retrieve",
-        "description": "as redes de publicação do cliente e, em cada uma, os formatos com a\ncompatibilidade já calculada (`compativel` + `motivo`) e `no_calendario`. Com `post`, a mídia\ndo card entra na conta; sem ele (card ainda não criado) vale só a matriz.\nA regra mora em `formatos_publicacao`: o front só exibe o que vem daqui.",
+        "description": "As redes de publicação do cliente e, em cada uma, os formatos com a\ncompatibilidade já calculada (`compativel` + `motivo`) e `no_calendario`. Com `post`, a mídia\ndo card entra na conta; sem ele (card ainda não criado) vale só a matriz.\nA regra mora em `formatos_publicacao`: o front só exibe o que vem daqui.",
         "tags": [
           "Posts"
         ],
@@ -15509,7 +15953,7 @@
     "/api/v1/post/publication/{id}/check-status/": {
       "post": {
         "operationId": "api_v1_post_publication_check_status_create",
-        "description": "a checagem manual: o botão \"Verificar status\" do modal do post.\nRoda, para AQUELA publicação, a mesma lógica do cron de reconciliação\n(`status_sync.conferir_publicacao`) de forma síncrona — uma implementação\nsó, dois chamadores.\n\nNão é endpoint público: exige autenticação e só deixa conferir\npublicação do próprio cliente. Sem o filtro por cliente, qualquer\nautenticado enumeraria `pk` e leria publicação alheia.",
+        "description": "A checagem manual: o botão \"Verificar status\" do modal do post.\nRoda, para AQUELA publicação, a mesma lógica do cron de reconciliação\n(`status_sync.conferir_publicacao`) de forma síncrona — uma implementação\nsó, dois chamadores.\n\nNão é endpoint público: exige autenticação e só deixa conferir\npublicação do próprio cliente. Sem o filtro por cliente, qualquer\nautenticado enumeraria `pk` e leria publicação alheia.",
         "parameters": [
           {
             "in": "path",
@@ -16875,7 +17319,7 @@
     "/api/v1/subscription/orphan-charges/": {
       "get": {
         "operationId": "api_v1_subscription_orphan_charges_retrieve",
-        "description": "Fila de cobrancas sem dono.\n\na reconciliacao so enxergava quem ja tinha vinculo, entao cobranca\npaga que nunca nasceu aqui nao aparecia em lugar nenhum — o unico registro\nera um `logger.warning`. A varredura reversa enche esta fila, e e ela que a\naba de conciliacao mostra.",
+        "description": "Fila de cobrancas sem dono.\n\nA reconciliacao so enxergava quem ja tinha vinculo, entao cobranca\npaga que nunca nasceu aqui nao aparecia em lugar nenhum — o unico registro\nera um `logger.warning`. A varredura reversa enche esta fila, e e ela que a\naba de conciliacao mostra.",
         "tags": [
           "Assinaturas - Conciliação"
         ],
@@ -17753,6 +18197,7 @@
     "/api/v1/subscription/plan-price/sync-gateway/{id}/": {
       "post": {
         "operationId": "api_v1_subscription_plan_price_sync_gateway_create",
+        "description": "Assinaturas remotas da Stripe e do Asaas e a busca da assinatura local.",
         "parameters": [
           {
             "in": "path",
@@ -18316,6 +18761,7 @@
     "/api/v1/subscription/sync-subscription-status-invoices/": {
       "post": {
         "operationId": "api_v1_subscription_sync_subscription_status_invoices_create",
+        "description": "Mapas de status, datas e leitura do gateway e da assinatura local.",
         "tags": [
           "Assinaturas - Conciliação"
         ],
@@ -18531,7 +18977,7 @@
     "/webhooks/": {
       "post": {
         "operationId": "webhooks_create",
-        "description": "Endpoint do webhook da Stripe.\n\nDiferente da versão anterior — que aceitava qualquer POST com JSON válido —\naqui a assinatura do payload é conferida com `STRIPE_WEBHOOK_SECRET`. Sem\nisso, qualquer um podia ativar a própria assinatura mandando um\n`checkout.session.completed` forjado para a URL pública.",
+        "description": "Endpoint do webhook da Stripe.\n\nA assinatura do payload é conferida com `STRIPE_WEBHOOK_SECRET`. Sem isso,\nqualquer um poderia ativar a própria assinatura mandando um\n`checkout.session.completed` forjado para a URL pública.",
         "tags": [
           "Webhooks"
         ],
@@ -18549,7 +18995,7 @@
     "/webhooks/asaas/": {
       "post": {
         "operationId": "webhooks_asaas_create",
-        "description": "Endpoint do webhook do Asaas.\n\nAté aqui o Asaas não tinha webhook NEM cron agendado: a cobrança só mudava\nde estado quando alguém clicava em \"sincronizar\" no painel — então boleto\nou Pix confirmado dias depois não virava PAGA, e estorno não virava\nCANCELADA.\n\nDiferenças em relação ao da Stripe que importam aqui:\n\n* a autenticação é um token fixo que nós cadastramos no Asaas e que ele\ndevolve no header `asaas-access-token` — não há assinatura do corpo;\n* a fila do Asaas é SEQUENCIAL e para no evento que não recebe 200, então\nerro de processamento tem de devolver erro (para reenfileirar) e evento\njá visto tem de devolver 200.\n\nTodo evento `PAYMENT_*` carrega o pagamento inteiro, então não há um handler\npor evento: espelhamos o pagamento e o estado vem do próprio objeto. Isso\nfaz o endpoint tratar de graça qualquer evento de pagamento novo que o\nAsaas venha a criar.",
+        "description": "Endpoint do webhook do Asaas.\n\nO webhook mantém a cobrança em dia sem depender de alguém clicar em\n\"sincronizar\" no painel: boleto ou Pix confirmado dias depois vira PAGA, e\nestorno vira CANCELADA.\n\nDiferenças em relação ao da Stripe que importam aqui:\n\n* a autenticação é um token fixo que nós cadastramos no Asaas e que ele\ndevolve no header `asaas-access-token` — não há assinatura do corpo;\n* a fila do Asaas é SEQUENCIAL e para no evento que não recebe 200, então\nerro de processamento tem de devolver erro (para reenfileirar) e evento\njá visto tem de devolver 200.\n\nTodo evento `PAYMENT_*` carrega o pagamento inteiro, então não há um handler\npor evento: espelhamos o pagamento e o estado vem do próprio objeto. Isso\nfaz o endpoint tratar de graça qualquer evento de pagamento novo que o\nAsaas venha a criar.",
         "tags": [
           "Webhooks"
         ],
@@ -18567,7 +19013,7 @@
     "/webhooks/asas/": {
       "post": {
         "operationId": "webhooks_asas_create",
-        "description": "Endpoint do webhook do Asaas.\n\nAté aqui o Asaas não tinha webhook NEM cron agendado: a cobrança só mudava\nde estado quando alguém clicava em \"sincronizar\" no painel — então boleto\nou Pix confirmado dias depois não virava PAGA, e estorno não virava\nCANCELADA.\n\nDiferenças em relação ao da Stripe que importam aqui:\n\n* a autenticação é um token fixo que nós cadastramos no Asaas e que ele\ndevolve no header `asaas-access-token` — não há assinatura do corpo;\n* a fila do Asaas é SEQUENCIAL e para no evento que não recebe 200, então\nerro de processamento tem de devolver erro (para reenfileirar) e evento\njá visto tem de devolver 200.\n\nTodo evento `PAYMENT_*` carrega o pagamento inteiro, então não há um handler\npor evento: espelhamos o pagamento e o estado vem do próprio objeto. Isso\nfaz o endpoint tratar de graça qualquer evento de pagamento novo que o\nAsaas venha a criar.",
+        "description": "Endpoint do webhook do Asaas.\n\nO webhook mantém a cobrança em dia sem depender de alguém clicar em\n\"sincronizar\" no painel: boleto ou Pix confirmado dias depois vira PAGA, e\nestorno vira CANCELADA.\n\nDiferenças em relação ao da Stripe que importam aqui:\n\n* a autenticação é um token fixo que nós cadastramos no Asaas e que ele\ndevolve no header `asaas-access-token` — não há assinatura do corpo;\n* a fila do Asaas é SEQUENCIAL e para no evento que não recebe 200, então\nerro de processamento tem de devolver erro (para reenfileirar) e evento\njá visto tem de devolver 200.\n\nTodo evento `PAYMENT_*` carrega o pagamento inteiro, então não há um handler\npor evento: espelhamos o pagamento e o estado vem do próprio objeto. Isso\nfaz o endpoint tratar de graça qualquer evento de pagamento novo que o\nAsaas venha a criar.",
         "tags": [
           "Webhooks"
         ],
@@ -18697,7 +19143,7 @@
     "/webhooks/zernio/status/": {
       "post": {
         "operationId": "webhooks_zernio_status_create",
-        "description": "Desfecho da publicação de um post.\n\nÉ o caminho rápido para tirar o post de \"Enviando\": o\n`reconcile_zernio_posts` continua sendo a rede de segurança para quando\neste webhook não estiver configurado no painel do Zernio, ou a entrega se\nperder.\n\nAutenticação: token fixo nosso, cadastrado lá e devolvido no header — o\nmesmo desenho do Asaas. Deliberadamente DIFERENTE do\n`webhook_zernio_account`, que aceita qualquer corpo sem validar nada; aqui\no payload move status de post de cliente, então sem token não entra.\n\nSó atualiza publicação cujo `external_post_id` já existe no banco: id\ndesconhecido vira log e 200 (nunca registro novo, nunca 500 — 500 só faria\no Zernio reenviar para sempre).",
+        "description": "Desfecho da publicação de um post.\n\nÉ o caminho rápido para tirar o post de \"Enviando\": o\n`reconcile_zernio_posts` continua sendo a rede de segurança para quando\neste webhook não estiver configurado no painel do Zernio, ou a entrega se\nperder.\n\nAutenticação: token fixo nosso, cadastrado lá e devolvido no header — o\nmesmo desenho do Asaas. Deliberadamente DIFERENTE do\n`WebhookZernioAccount`, que aceita qualquer corpo sem validar nada; aqui\no payload move status de post de cliente, então sem token não entra.\n\nSó atualiza publicação cujo `external_post_id` já existe no banco: id\ndesconhecido vira log e 200 (nunca registro novo, nunca 500 — 500 só faria\no Zernio reenviar para sempre).",
         "tags": [
           "Webhooks"
         ],
@@ -18935,7 +19381,7 @@
       },
       "Benefit": {
         "type": "object",
-        "description": "Catálogo do cliente — só leitura.\n\npara quem não é pagante ativo, os `CAMPOS_DE_RESGATE` são\n**omitidos** do payload, não enviados vazios. O corte é aqui e não na tela\nporque o critério fala em \"retornado via API\": esconder no front deixaria o\ncupom visível na aba Network. E é omissão, não string vazia, porque o front\ndecide o cadeado pela AUSÊNCIA da chave — campo vazio é indistinguível de\nparceiro que simplesmente não tem cupom.\n\nQuem responde \"é pagante?\" é o contexto (`pagante_ativo`), resolvido uma vez\npor requisição na view: por objeto seria uma consulta de assinatura por card\nda vitrine.",
+        "description": "Catálogo do cliente — só leitura.\n\nPara quem não é pagante ativo, os `CAMPOS_DE_RESGATE` são\n**omitidos** do payload, não enviados vazios. O corte é aqui e não na tela\nporque o critério fala em \"retornado via API\": esconder no front deixaria o\ncupom visível na aba Network. E é omissão, não string vazia, porque o front\ndecide o cadeado pela AUSÊNCIA da chave — campo vazio é indistinguível de\nparceiro que simplesmente não tem cupom.\n\nQuem responde \"é pagante?\" é o contexto (`pagante_ativo`), resolvido uma vez\npor requisição na view: por objeto seria uma consulta de assinatura por card\nda vitrine.",
         "properties": {
           "id": {
             "type": "integer",
@@ -19747,6 +20193,26 @@
             "type": "string",
             "readOnly": true
           },
+          "client_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "group_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "groups": {
+            "type": "string",
+            "readOnly": true
+          },
+          "audience_count": {
+            "type": "string",
+            "readOnly": true
+          },
           "items": {
             "type": "array",
             "items": {
@@ -19773,7 +20239,9 @@
           }
         },
         "required": [
+          "audience_count",
           "created_at",
+          "groups",
           "id",
           "name",
           "pieces_by_status",
@@ -19795,8 +20263,18 @@
             "type": "string",
             "maxLength": 120
           },
-          "subject": {
+          "description": {
             "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "medias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignItemMedia"
+            },
+            "readOnly": true
           },
           "post_format": {
             "type": "integer",
@@ -19813,10 +20291,49 @@
           }
         },
         "required": [
+          "description",
           "id",
-          "subject",
+          "medias",
           "suggested_publish_at",
           "title"
+        ]
+      },
+      "CampaignItemMedia": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "url": {
+            "type": "string",
+            "readOnly": true
+          },
+          "kind": {
+            "type": "string",
+            "readOnly": true
+          },
+          "client": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "outdated_count": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "client",
+          "created_at",
+          "id",
+          "kind",
+          "outdated_count",
+          "url"
         ]
       },
       "CampaignPost": {
@@ -20133,6 +20650,30 @@
           "suspenso_por_trial",
           "trial_expires_at",
           "user"
+        ]
+      },
+      "ClientGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "criteria": {},
+          "clients_count": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "clients_count",
+          "criteria",
+          "id",
+          "name"
         ]
       },
       "ClientMeta": {
@@ -20546,7 +21087,7 @@
       },
       "DesignReferenceTom": {
         "type": "object",
-        "description": "correção manual do tom do fundo — o único campo editável da referência.",
+        "description": "Correção manual do tom do fundo — o único campo editável da referência.",
         "properties": {
           "id": {
             "type": "integer",
@@ -22471,6 +23012,26 @@
             "type": "string",
             "readOnly": true
           },
+          "client_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "group_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "groups": {
+            "type": "string",
+            "readOnly": true
+          },
+          "audience_count": {
+            "type": "string",
+            "readOnly": true
+          },
           "items": {
             "type": "array",
             "items": {
@@ -22508,8 +23069,18 @@
             "type": "string",
             "maxLength": 120
           },
-          "subject": {
+          "description": {
             "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "medias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignItemMedia"
+            },
+            "readOnly": true
           },
           "post_format": {
             "type": "integer",
@@ -22645,6 +23216,24 @@
             "readOnly": true
           },
           "has_conversation": {
+            "type": "string",
+            "readOnly": true
+          }
+        }
+      },
+      "PatchedClientGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "criteria": {},
+          "clients_count": {
             "type": "string",
             "readOnly": true
           }
@@ -22832,7 +23421,7 @@
       },
       "PatchedDesignReferenceTom": {
         "type": "object",
-        "description": "correção manual do tom do fundo — o único campo editável da referência.",
+        "description": "Correção manual do tom do fundo — o único campo editável da referência.",
         "properties": {
           "id": {
             "type": "integer",
@@ -23660,6 +24249,10 @@
             "type": "string",
             "readOnly": true
           },
+          "is_campaign": {
+            "type": "string",
+            "readOnly": true
+          },
           "subject": {
             "type": "string",
             "maxLength": 2000
@@ -24300,6 +24893,10 @@
             "type": "string",
             "readOnly": true
           },
+          "is_campaign": {
+            "type": "string",
+            "readOnly": true
+          },
           "subject": {
             "type": "string",
             "maxLength": 2000
@@ -24378,6 +24975,7 @@
           "geracao_erro",
           "geracao_status",
           "id",
+          "is_campaign",
           "macro_objetivo_label",
           "media_link",
           "media_thumbnails",
@@ -25173,6 +25771,10 @@
     {
       "name": "Clientes",
       "description": "Cadastro, ativação e consulta de clientes."
+    },
+    {
+      "name": "Clientes - Grupos",
+      "description": "Grupos de clientes salvos pela equipe a partir de filtros, usados para escolher o público das campanhas."
     },
     {
       "name": "Clientes - Materiais da marca",

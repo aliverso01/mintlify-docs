@@ -10,9 +10,9 @@ O app `client` guarda o `Client`, dono de tudo que os outros apps referenciam (b
 
 | Model | Papel |
 |---|---|
-| `Client` | Cliente final. `OneToOne` com `CustomUser`; `agencia` (FK opcional) quando o cliente pertence a uma agência; `niche` (FK para `Niche`); `miggoai_workflow_enabled` e `generation_requested_at` controlam a geração automática; `onboarding_video_seen_at` marca quando o cliente fechou ou assistiu o vídeo de onboarding do dashboard. |
+| `Client` | Cliente final. `OneToOne` com `CustomUser`; `agencia` (FK opcional) quando o cliente pertence a uma agência; `niche` (FK para `Niche`); `miggoai_workflow_enabled` (nasce ligado, para o cliente em teste ver conteúdo desde o primeiro dia), `generation_requested_at` e `generation_release_at` controlam a geração automática; `onboarding_video_seen_at` marca quando o cliente fechou ou assistiu o vídeo de onboarding do dashboard. |
 | `ClientMeta` | Par chave/valor do cliente: campos do briefing, código de ativação, raspagem do Instagram, `brand_knowledge`. Sem `unique_together` em `(client, key)`: grave com upsert. |
-| `Niche` | Taxonomia de nicho de mercado, usada pelo acervo para restringir fotos por segmento. Começa com a linha "Não informado". |
+| `Niche` | Taxonomia de nicho de mercado, usada pelo acervo para restringir fotos por segmento (`StockPhoto.objects.elegiveis_para`). Começa com a linha "Não informado". Cliente sem nicho (`niche` nulo) nunca casa restrição por nicho: vê só o pool global e as fotos restritas nominalmente a ele. |
 | `ClientSignaturePreference` | Assinatura manual por formato (`story`, `feed`, `carrossel`, `reel`): `logo`, `instagram`, `text` ou `none`. Com logo, `logo_placement` (`ai` ou `overlay`) e `logo_corner` dizem como e onde ela entra na arte. Único por `(client, format)`. |
 | `ClientMediaPreference` | Uso de foto real na geração de imagem, um por cliente: `usage` (`always`, `never`, `alternate`), `reuse_days` (janela anti-repetição) e `use_stock` (permite o banco de imagens). |
 | `BrandMaterial` | Material de referência da marca (PDF, DOCX, PPTX, TXT ou texto colado). Só o texto extraído é guardado. |
@@ -30,15 +30,25 @@ O app `client` guarda o `Client`, dono de tudo que os outros apps referenciam (b
 | `churned` | Já assinou e a assinatura foi encerrada. |
 | `inactive` | Abandonou o onboarding sem nunca assinar, ou está em assinatura `PENDING`, `UNPAID`, `EXPIRED`, `PAUSED` ou `CANCELLED`. |
 
+A mesma anotação traz `has_editorial_calendar`: cliente sem calendário editorial nenhum não recebe card, e o admin oferece gerar o calendário.
+
 - **Status do onboarding.** O endpoint de status recalcula a etapa a partir de condições reais (conta verificada, assinatura, rede conectada, logo no brandkit, briefing) e reconcilia as conexões com o Zernio quando o webhook `account.connected` não chegou. Quem já comprou (`trials.has_purchased`) é tratado como concluído, menos quem está na [esteira curta de quem comprou direto](/plataforma/apps/onboarding#quem-comprou-sem-passar-pelo-teste): para esse, a resposta traz `esteira_do_comprador: true` e as etapas que faltam.
 
 ## Trials
 
-`trials.py` monta o painel de trials do `/admin`: um checklist de 10 itens, dos quais são obrigatórios `briefing`, `colors`, `style`, `calendar` e `grid_generated`. O estágio é `completo` (obrigatórios feitos), `novo` (cadastro há menos de 7 dias) ou `incompleto`. Quem já comprou sai do painel. Já comprou (`trials.purchased_client_ids`) quem tem assinatura `ACTIVE` ou assinatura fora do teste (`trial=False`, status diferente de `PENDING` e `TRIAL`) com ao menos uma `Invoice` `PAID`: abrir o checkout zera a flag de teste antes do pagamento, então ela sozinha não prova compra. O funil de vendas e a data de conversão usam a mesma régua. Quando um lead fecha os obrigatórios, `check_trial_ready` avisa os admins uma única vez.
+`trials/` monta o painel de trials do `/admin`: um checklist de 10 itens, dos quais são obrigatórios `briefing`, `colors`, `style`, `calendar` e `grid_generated`. A faixa do checklist (`onboarding_stage`) é `completo` (obrigatórios feitos), `incompleto` (cumpriu alguma etapa de setup da marca, `SETUP_KEYS`: o checklist menos `account_verified` e `plan`) ou `novo` (só criou a conta). A idade do cadastro é só filtro e ordenação, não define a faixa.
 
-**Origem do lead.** Cada linha de `GET /api/v1/client/trials/` traz `referral` (o rótulo do canal mais o detalhe que o lead digitou em "Como ficou sabendo", ex.: `Indicação de um amigo: <nome>`; `null` quando vazio) e `referral_channel` (só o canal normalizado, sem o texto livre). `?channel=` filtra pelo canal e a resposta lista os aceitos em `channels`. `referral_display` mostra o texto livre porque só a equipe vê a listagem; agregação usa `referral_channel`.
+O painel é histórico de aquisição, não fila: quem entrou pela esteira de trial continua nele depois de comprar, e fica fora só a conta criada à mão pela equipe. Quem já comprou é o desfecho do funil: aparece com `stage` `convertido` ("Convertido") na coluna de status, e o progresso do onboarding segue em `onboarding_stage`. Na contagem do painel, "em vigor" inclui o convertido; só o trial vencido sem converter vai para o bloco de recuperação. Já comprou (`trials.purchased_client_ids`) quem tem assinatura `ACTIVE` ou assinatura fora do teste (`trial=False`, status diferente de `PENDING` e `TRIAL`) com ao menos uma `Invoice` `PAID`: abrir o checkout zera a flag de teste antes do pagamento, então ela sozinha não prova compra. O funil de vendas e a data de conversão usam a mesma régua. A data de conversão (`converted_at`) é a da primeira `Invoice` paga, porque na conversão a Stripe reaproveita a mesma linha de `Subscription`. Quando um lead fecha os obrigatórios, `check_trial_ready` avisa os admins uma única vez.
 
-**Situação da assinatura.** `app/subscription/access.py` anota `subscription_situation` (`lead`, `trial`, `active`, `expired`, `delinquent`) com a mesma regra usada em [Conversas](/plataforma/apps/conversation#filtros-da-lista). A lista de clientes expõe o campo e filtra por `?subscription_status=` (aceita vários valores separados por vírgula; valor fora da lista responde `400`). Regras em [Assinaturas e cobrança](/plataforma/apps/subscription#situação-da-assinatura).
+**Funil de vendas** (`trials/funil.py::sales_funnel`): a coorte é todo mundo que se cadastrou no período (`Client.created_at`), inclusive quem já converteu, nas etapas Novos usuários → Onboarding incompleto → Onboarding completo → Novo cliente. A distribuição por canal (`funnel_channels`) agrupa as mesmas coortes.
+
+**Origem do lead.** Cada linha de `GET /api/v1/client/trials/` traz `referral` (o rótulo do canal mais o detalhe que o lead digitou em "Como ficou sabendo", ex.: `Indicação de um amigo: <nome>`; `null` quando vazio) e `referral_channel` (só o canal normalizado, sem o texto livre). `?channel=` filtra pelo canal e a resposta lista os aceitos em `channels`. `referral_display` mostra o texto livre porque só a equipe vê a listagem; agregação usa `referral_channel`. O canal vem só do `referral` da `OnboardingSession` ("Como ficou sabendo"). A campanha do cadastro (`ClientAttribution`) sai à parte em cada linha: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` (último toque; sem ele, o primeiro) e `has_utm`.
+
+**Situação da assinatura.** `app/subscription/access/situacao.py` anota `subscription_situation` (`lead`, `trial`, `active`, `expired`, `delinquent`) com a mesma regra usada em [Conversas](/plataforma/apps/conversation#filtros-da-lista). A lista de clientes expõe o campo e filtra por `?subscription_status=` (aceita vários valores separados por vírgula; valor fora da lista responde `400`). Regras em [Assinaturas e cobrança](/plataforma/apps/subscription#situação-da-assinatura).
+
+**Escopo da listagem.** Só a equipe e a API key listam a base toda; os demais veem só `clientes_visiveis`, também com `?user=<id>`. `?include_inactive=false` (opt-in, só para a equipe) restringe a quem tem direito de publicar: é o que o seletor de "Meus conteúdos" pede; as outras listagens veem a base inteira.
+
+**Coluna Plano.** `subscription` traz a assinatura em vigor, não a mais recente: a ordem é `ACTIVE`, `TRIAL`, `UNPAID`, `PAUSED` e depois as demais, com a mais nova desempatando. Cliente adimplente com uma `CANCELLED` antiga não aparece como cancelado, e `PENDING` (checkout aberto, nunca pago) não tem prioridade. A tag de status usa a mesma assinatura.
 
 **Listagem para a equipe.** `GET /api/v1/client/list/` ordena (`ordering`) por `name`, `created_at`, `onboarding_step`, `stage`, `lifecycle`, `has_active_sub`, `company`, `agencia__nome` e `phone`. Para a equipe Miggo com o módulo `conversas`, cada cliente traz `has_conversation` e `conversation_phone`: o número do WhatsApp da conversa mais recente do cliente ou, sem ele, o telefone informado pelo ManyChat (`app/client/conversa.py`). Fora disso, os dois saem `false` e `null`.
 
@@ -50,28 +60,30 @@ O cliente em teste expõe `trial_expires_at` no serializer; a Plataforma e o Mig
 
 ## Geração automática pelo MiggoAI
 
-- `miggoai_workflow_enabled` liga a rodada diária. Este backend não chama o MiggoAI ao ligar: o MiggoAI lê a carteira por `GET /api/v1/client/list/?miggoai_workflow_enabled=true`.
+- `miggoai_workflow_enabled` liga a rodada diária e nasce ligado. Este backend não chama o MiggoAI ao ligar: o MiggoAI lê a carteira por `GET /api/v1/client/list/?miggoai_workflow_enabled=true`.
 - Com `?miggoai_workflow_enabled=true` ou `?generation_requested_at__isnull=false`, a listagem devolve **só clientes com direito de publicação**. O painel do admin e a consulta por id continuam vendo a base inteira.
+- `generation_requested_at` marca um pedido de geração fora da rodada diária (o **Criar agora** do Orquestrador ou a conclusão do onboarding); o MiggoAI limpa ao atender.
 - **Criar agora** marca `generation_requested_at` e chama `POST /api/generations/gerar-agora/` do MiggoAI. A resposta traz `disparo: 'imediato'` só quando o MiggoAI responde `status: 'aceito'`; qualquer outro desfecho (fila, erro, resposta inesperada) vira `disparo: 'fila'`, e a rodada seguinte do MiggoAI atende o pedido pendente.
 
 <Note>
 Ligar o workflow não reativa um cliente suspenso por trial. Ele só volta a receber geração automática ao assinar ou ter o teste estendido.
 </Note>
 
-**Primeira geração.** Na primeira conclusão do onboarding, `Client.generation_release_at` recebe o instante da conclusão: a geração é liberada na hora, sem espera por horário. Cliente com o campo no futuro não aparece para a esteira do MiggoAI; o "Criar agora" do admin ignora a espera. O fim do teste é reposicionado para a liberação mais 7 dias. O card do dia de quem está em teste vai para aprovação no WhatsApp assim que a geração é entregue (ver [Posts](/plataforma/apps/post#aprovação-por-whatsapp)).
+**Primeira geração.** Na primeira conclusão do onboarding, `Client.generation_release_at` recebe o instante da conclusão: a geração é liberada na hora, sem espera por horário. Cliente com o campo no futuro não aparece para a esteira do MiggoAI (nulo = liberado); o "Criar agora" do admin ignora a espera. O fim do teste é reposicionado para a liberação mais 7 dias. O card do dia de quem está em teste vai para aprovação no WhatsApp assim que a geração é entregue (ver [Posts](/plataforma/apps/post#aprovação-por-whatsapp)).
 
 ## Predefinições de criação
 
 - **Assinatura visual** (`signature.py`): sem preferência manual, vale o padrão automático, calculado ao vivo: logo do brandkit, senão o `@` do Instagram, senão "Nome da marca | Ramo". `mode='auto'` remove a preferência manual.
 - **Como a logo entra na arte:** `logo_placement='ai'` (padrão) manda a logo como referência e a IA a desenha na composição. Com `overlay`, a IA não vê a logo: o MiggoAI cola o arquivo oficial depois da geração, na posição de `logo_corner` (`bottom_right`, o padrão, `bottom_left`, `top_right`, `top_left`, `top_center` ou `bottom_center`). A escolha é por cliente e por formato, e a assinatura resolvida devolve os dois campos.
-- **Foto real** (`ClientMediaPreference`): `usage` diz quando usar foto real, `use_stock` diz se o banco de imagens entra. `reuse_days` é a mesma janela para a galeria do cliente e para o banco. Quem lê é o MiggoAI, na geração de imagem.
+- **Foto real** (`ClientMediaPreference`): `usage` diz quando usar foto real, `use_stock` diz se o banco de imagens entra: desligado (padrão), só a galeria do cliente; ligado, a galeria unida ao banco Miggo elegível para ele (`StockPhoto.objects.elegiveis_para`). `reuse_days` é a mesma janela para a galeria do cliente e para o banco. Quem lê é o MiggoAI, na geração de imagem.
 
 ## Briefing assistido
 
 - **Instagram.** A raspagem do perfil público usa o Apify (`instagram.py`), com cache de 1 hora por perfil. O JSON bruto vai para `ClientMeta` `scrapping_instagram`, a OpenAI propõe o briefing e a foto de perfil vira logo se o cliente ainda não tiver um e a imagem for classificada como logotipo. Em `preview`, nada do briefing é gravado: o cliente revisa a proposta e aplica.
-- **Materiais da marca** (`brand_materials.py`): aceita `.pdf`, `.docx`, `.pptx` e `.txt` até 10 MB, ou texto colado até 50.000 caracteres, no máximo 10 materiais por cliente. Há proteção contra zip bomb e limite de páginas e slides. A IA propõe valores para as 16 chaves de `BRIEFING_PROPOSAL_KEYS`; o cliente confirma e aplica.
+- **Materiais da marca** (`brand_materials/`): aceita `.pdf`, `.docx`, `.pptx` e `.txt` até 10 MB, ou texto colado até 50.000 caracteres, no máximo 10 materiais por cliente. Há proteção contra zip bomb e limite de páginas e slides. A IA propõe valores para as 16 chaves de `BRIEFING_PROPOSAL_KEYS`; o cliente confirma e aplica.
 - **`brand_knowledge`.** Resumo de até 1.500 caracteres de todos os materiais, refeito a cada inclusão ou remoção de material — na fila `leve` do Celery (task `client.atualizar_brand_knowledge`) com `BRANDKNOWLEDGE_ASYNC=1` e fila ativa, ou em segundo plano no próprio processo sem ela, e consumido pelo MiggoAI. Sem materiais, a chave é apagada.
-- **Bio.** A geração de bio e nome de exibição é feita pelo MiggoAI, com fallback determinístico quando ele falha.
+- **Público.** O palpite da análise do Instagram é sempre de um público só (`Pessoas` ou `Empresas`); atender os dois (`Pessoas e Empresas`) é escolha do cliente na revisão do briefing.
+- **Bio.** A geração de bio e nome de exibição é feita pelo MiggoAI, com fallback determinístico quando ele falha. A rota é de gestão de carteira (`IsGestorDeCarteira` com o módulo `conteudo`): o cliente não dispara a geração, nem a de outro cliente.
 
 Throttles: análise de Instagram e envio de materiais limitados a 20 requisições por hora por cliente; equipe e Api-Key ficam isentas na análise de Instagram.
 
@@ -95,11 +107,11 @@ Detalhes em [Comandos](/plataforma/comandos).
 | Caminho | Conteúdo |
 |---|---|
 | `app/client/models.py` | Models do app |
-| `app/client/views.py` | Endpoints de cliente, onboarding status, trials, predefinições, Instagram, materiais |
+| `app/client/views/` | Endpoints de cliente, onboarding status, trials, predefinições, Instagram, materiais |
 | `app/client/lifecycle.py` | Etapa efetiva e `lifecycle` |
-| `app/client/trials.py` | Checklist e funil de trials |
+| `app/client/trials/` | Checklist, painel e funil de trials |
 | `app/client/signature.py` | Assinatura automática e efetiva |
 | `app/client/instagram.py` | Cliente do Apify |
-| `app/client/brand_materials.py`, `tasks.py` | Materiais, propostas de briefing e `brand_knowledge` |
+| `app/client/brand_materials/`, `tasks.py` | Materiais, propostas de briefing e `brand_knowledge` |
 
 Endpoints: veja a [Referência de API](/plataforma/api-referencia).

@@ -4,7 +4,7 @@ description: "Tabela de todas as rotas do frontend-miggo: caminho, tela, área e
 icon: "layout-dashboard"
 ---
 
-Fonte: `src/App.tsx`. As telas ficam em `src/pages/<Pasta>/`. Como as áreas funcionam está em [Roteamento e áreas](/web/roteamento).
+Fonte: `src/App.tsx` e as rotas de cada área em `src/routes/`. As telas ficam em `src/pages/<Pasta>/`. Como as áreas funcionam está em [Roteamento e áreas](/web/roteamento).
 
 ## Veja em vídeo
 
@@ -64,7 +64,7 @@ Tela: `Agenda/AgendaSugestao`.
 
 <Accordion title="Minhas fotos — /app/media-library">
 
-Tela: `Media/MediaLibrary`.
+Tela: `Media/MediaLibrary/MediaLibrary`.
 
 <Frame>
   <video controls preload="none" playsInline poster="https://miggo-backend-2.s3.amazonaws.com/miggo-backend/media/tutoriais/capas/06-fotos.jpg" src="https://miggo-backend-2.s3.amazonaws.com/miggo-backend/media/tutoriais/06-fotos.mp4" className="w-full aspect-video rounded-xl"></video>
@@ -157,6 +157,23 @@ O vídeo tenta começar com som; se o navegador recusar, toca mudo (tem legenda 
 
 O item "Campanhas" do menu do `/app` abre `/app/campaigns` (`Campaigns/ClientCampaigns`): as campanhas abertas, cada uma com as peças do cliente, o status, os ajustes usados ("Ajustes: 1 de 2") e a data programada. `/app/campaigns/pieces/:pieceId` (`Campaigns/ClientCampaignPiece`) mostra a arte (com zoom), a legenda e o histórico de versões, e as ações que a Plataforma libera para a peça (`can_approve`, `can_schedule` e afins): Aprovar, Pedir ajuste (`AdjustmentModal`: Arte ou Legenda, a instrução e, para a arte, uma imagem de referência de até 20 MB), Desfazer aprovação, Programar postagem (`ScheduleModal`, com a data sugerida preenchida), Cancelar programação, Baixar imagem e Copiar legenda. Com ajuste ou programação em andamento, as duas telas consultam a Plataforma a cada 10 segundos, por até 10 minutos. Chamadas em `src/services/campaigns.ts`, contra `/api/v1/campaigns/mine/`. Regras em [Campanhas](/plataforma/apps/campaign).
 
+## Quadro de conteúdos
+
+`Content/ContentKanban` escolhe `ContentBoardAdmin` (equipe e agência) ou `ContentBoardClient` ("Meus conteúdos"). Os dados vêm de `useContentBoard` (`src/pages/Content/useContentBoard.ts`), que compõe os hooks de `src/pages/Content/contentBoard/`, um por assunto:
+
+| Hook | Regra |
+|---|---|
+| `useCarregamentoDoQuadro` (com `cargaDoQuadro.ts`) | A equipe vê o Kanban semanal, cada coluna paginada no servidor (10 cards por vez; o servidor aceita 10, 30, 50 ou 100), com status e formato filtrados no servidor. Com busca livre, a semana vem de uma vez e o filtro é na tela. O cliente vê todos os posts dele, sem janela semanal. A carga do cliente não espera `selectedClient`: o backend escopa os posts pelo usuário autenticado (`user.client`). |
+| `useFiltrosDoQuadro` | Filtros na URL. O tipo de conta (`account_type`: Trial ou Cliente Pagante) é filtro só da equipe; valor desconhecido na URL volta para todos, e o backend ignora o parâmetro para cliente. Por padrão o seletor só lista clientes com direito de publicar (`include_inactive=false`); um toggle da equipe mostra também as contas inativas ou canceladas. |
+| `useListasDeApoio` | Clientes ativos com `active=true` no servidor, percorrendo todas as páginas (`fetchClients` com `shouldFetchAllPages`). Sem o corte no servidor, posts de cliente ativo além da posição 100 sumiam do quadro. |
+| `useGeracaoDeConteudo` | Com card gerando, o quadro da equipe consulta a cada 5 s só esses cards (`/api/v1/post/list/?enxuto=1&ids=`). No cliente, acompanha o primeiro conteúdo depois do onboarding. |
+| `useSalvarPost`, `usePostAberto` | Salvar edição não muda o status: ele só muda pelos botões do painel (`handleStatusAction`). Formato fora do calendário volta `409` (`formato_fora_do_calendario`); a tela pede confirmação e reenvia com `confirmar_formato_fora_do_calendario`, que vale só para aquele formato. |
+| `useCriacaoEExclusao` (com `midiasApi.ts`) | Mídia enviada direto no card sobe com `from_media_library=false` e não entra no acervo do cliente ("Minhas fotos"). |
+| `useRegeracaoDoPost` | Pede outra versão ao MiggoAI sem mudar o status do card. Na imagem, `mediaId` força uma foto da galeria como referência da arte e `mediaLinkIds` troca só aqueles slides do carrossel. |
+| `usePublicacaoEStatus` (com `publicacaoDoPost.ts`) | `networks` são as redes marcadas no card; sem elas o backend publica na rede do formato do post. "Verificar status" pergunta ao Zernio o desfecho de uma publicação (`POST /api/v1/post/publication/<id>/check-status/`) sem esperar o cron de 10 minutos, com 30 s entre consultas. |
+
+A publicação em `sending` significa "ainda não sabemos" (timeout do Zernio), não falha (`PublicationStatus`, em `contentTypes.ts`).
+
 ## Uma tela, várias áreas
 
 A maioria das telas de operação é montada em mais de uma área com **o mesmo componente**. O componente de rota é um container que escolhe a visão pelo papel do usuário. Exemplos: `Dashboard/Home` renderiza `DashboardAdmin` ou `DashboardClient`; `Content/ContentKanban`, `Agenda/AgendaSugestao` e `Brandkit/BrandkitPage` seguem o mesmo padrão. Por isso nenhum componente escreve o prefixo da área à mão (use `useRoleArea().path()`).
@@ -171,7 +188,7 @@ A maioria das telas de operação é montada em mais de uma área com **o mesmo 
 | `/onboarding` | `Onboarding/OnboardingShell` | Pública (a etapa 1 cria a conta). Veja [Onboarding no Web app](/web/onboarding). |
 | `/midia/:token` | `Media/MediaDownloadPage` | Pública. Quem autoriza é o token assinado do link enviado por WhatsApp. Mostra o vídeo, o carrossel ou o post misto (lê `items` do `media-info/`), com navegação entre as mídias por setas, miniaturas, gesto e teclado (as setas não trocam a mídia com o player de vídeo em foco) e o botão de baixar a mídia da vez. |
 | `/terms`, `/privacy` | `Legal/TermsOfUse`, `Legal/PrivacyPolicy` | Pública. O texto vem de `GET /api/v1/legal/documentos/`. |
-| `/grid/aprovar` | `Grid/GridApprovalPage` | Login, fora dos guards de onboarding e assinatura (aprovação do grid por link). |
+| `/grid/aprovar` | `Grid/GridApprovalPage` | Login, fora dos guards de onboarding e assinatura (aprovação do grid por link). A tela não anuncia a etapa seguinte: quem tem etapa de onboarding pendente é levado a ela. Com a geração do grid em falha, a imagem mostrada é a referência escolhida, com aviso e o botão "Tentar gerar de novo". |
 | `/onboarding/conectado/:platform/:clientId/*` | `Onboarding/SocialConnected` | Login. Retorno do OAuth de rede social iniciado no onboarding. |
 | `/` | `RoleHomeRedirect` | Login. Manda para a home da área. |
 | `*` | `OtherPage/NotFound` | — |
@@ -189,21 +206,21 @@ Mesmos subcaminhos nas três áreas. No `/admin` e no `/agency` a tela exige o m
 | `content/parados` | `Content/StalledPosts` (fila de posts parados) | `conteudo`; não existe no `/app` |
 | `editorial-calendar` | `EditorialCalendar/EditorialCalendar` | `conteudo` |
 | `agenda/sugestao` | `Agenda/AgendaSugestao` | `conteudo` |
-| `media-library` | `Media/MediaLibrary` | `conteudo` |
+| `media-library` | `Media/MediaLibrary/MediaLibrary` | `conteudo` |
 | `brandkit` | `Brandkit/BrandkitPage` | `conteudo` |
 | `briefing` | `Briefing/Briefing` | `clientes` |
 | `social-networks` | `SocialNetworks/SocialNetworksPage` | `clientes` |
 | `history` | `History/HistoryList` | — |
 | `notifications` | `Admin/NotificationHistory` | — |
-| `clients` | `Clients/ClientsList` | `clientes`; não existe no `/app` |
+| `clients` | `Clients/ClientsList/ClientsList` | `clientes`; não existe no `/app` |
 
 ## Só no `/app` (cliente)
 
 | Rota | Tela |
 |---|---|
 | `/app/campaigns`, `/app/campaigns/pieces/:pieceId` | `Campaigns/ClientCampaigns`, `Campaigns/ClientCampaignPiece` ([Campanhas do cliente](#campanhas-do-cliente)) |
-| `/app/beneficios` | `Benefits/BenefitsPage` (vitrine aberta a todos; cupom, link e instruções só para assinante pagante) |
-| `/app/plans` | `Subscription/Plans` (abre na aba Anual; Semestral e Trimestral são as alternativas) |
+| `/app/beneficios` | `Benefits/BenefitsPage` (vitrine aberta a todos; cupom, link e instruções só para assinante pagante). Quem não paga não abre o formulário de oferecer benefício: vê um aviso. Quem paga e já enviou um benefício segue no fluxo normal |
+| `/app/plans` | `Subscription/Plans/Plans` (abre na aba Anual; Semestral e Trimestral são as alternativas) |
 | `/app/billing` | `Subscription/ClientBilling` |
 | `/app/subscription/checkout`, `/success`, `/cancel` | `Subscription/Checkout`, `Success`, `Cancel` |
 | `/app/support` | `OtherPage/SupportPage` |
@@ -226,15 +243,15 @@ Mesmos subcaminhos nas três áreas. No `/admin` e no `/agency` a tela exige o m
 | `/admin/benefits` | `Admin/BenefitsAdmin` | Módulo `beneficios` |
 | `/admin/logs` | `Admin/IntegrationLogs` | Módulo `logs` |
 | `/admin/support` | `Admin/AdminSupportPage` | Módulo `suporte` |
-| `/admin/conversations` | `Admin/ConversationsPage` | Módulo `conversas` |
+| `/admin/conversations` | `Admin/Conversations/ConversationsPage` | Módulo `conversas` |
 | `/admin/conversations/dashboard` | `Admin/ConversationsDashboardPage` (painel de atendimento) | Módulo `conversas` |
 | `/admin/campaigns`, `/admin/campaigns/:id` | `Admin/Campaigns/CampaignsList`, `Admin/Campaigns/CampaignDetail` | Módulo `conteudo` |
 | `/admin/operational-calendar` | `Admin/OperationalCalendar` | Módulo `conteudo` |
-| `/admin/message-flows` | `Admin/MessageFlowsPage` | Módulo `conversas` |
+| `/admin/message-flows` | `Admin/MessageFlows/MessageFlowsPage` | Módulo `conversas` |
 | `/admin/email-marketing`, `/admin/email-marketing/:id` | `Admin/EmailMarketingPage`, `Admin/EmailCampaignEditorPage` | Módulo `email_marketing` |
 | `/admin/design-references` | `Admin/DesignReferences` | Módulo `acervo` |
 | `/admin/acervo` | redireciona para `/admin/design-references?aba=acervo` | — |
-| `/admin/plans` | `Admin/PlansEntry` | Gestão (com `financeiro`, cai na aba Planos de `/admin/billing`) |
+| `/admin/plans` | `Admin/PlansEntry` | Gestão. O admin pleno (`isFullAdminUser`) cai na aba Planos de `/admin/billing`; os demais veem o catálogo aqui, com as filas de conciliação |
 | `/admin/billing` | `Admin/BillingModule` | Módulo `financeiro` |
 | `/admin/financial` | redireciona para `/admin/billing` | Módulo `financeiro` |
 | `/admin/team` | `Admin/TeamManagement` | Módulo `time` |

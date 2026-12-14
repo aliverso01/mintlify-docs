@@ -33,12 +33,12 @@ A moderação é `POST /api/v1/benefits/admin/<id>/moderate/` com `{"action": "a
 
 ## Paywall
 
-O resgate é exclusivo de pagante ativo, decidido por `e_pagante_ativo` do app [`subscription`](/plataforma/apps/subscription). Trial não é pagante.
+O resgate é exclusivo de pagante ativo, decidido por `e_pagante_ativo` do app [`subscription`](/plataforma/apps/subscription). Trial não é pagante, mas vê a vitrine: o catálogo é aberto a todo usuário autenticado, só sem os dados de resgate.
 
 | Rota | Não pagante |
 |---|---|
 | `GET /api/v1/benefits/` (catálogo) | Recebe os cards **sem** as chaves `redemption_instructions`, `link` e `coupon_code` (`CAMPOS_DE_RESGATE`). |
-| `POST /api/v1/benefits/submit/` | `403`. |
+| `POST /api/v1/benefits/submit/` | `403`, checado antes da regra de uma submissão por cliente: quem não pode propor não disputa a vaga. |
 | `GET /api/v1/benefits/mine/` | Vê a própria submissão completa; `can_submit` é falso. |
 
 - As chaves são **omitidas**, não esvaziadas: o front mostra o cadeado pela ausência da chave, já que campo vazio é indistinguível de parceiro sem cupom.

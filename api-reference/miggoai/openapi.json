@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "MiggoAI (backend)",
-    "version": "2.3.6",
+    "version": "2.3.11",
     "description": "API do serviço de IA da Miggo. Aceita o JWT da Plataforma (RS256) para a gestão Miggo e Api-Key para chamadas entre serviços."
   },
   "paths": {
@@ -98,7 +98,7 @@
     "/api/clients/{client_id}/provedores/": {
       "get": {
         "operationId": "clients_provedores_retrieve_2",
-        "description": "provedor de texto e de imagem de UM cliente. Vazio devolve o cliente ao workflow;\ncampo ausente no `PUT` fica como está. Muda o custo das chamadas: escrita só de superusuário.",
+        "description": "Provedor de texto e de imagem de UM cliente. Vazio devolve o cliente ao workflow;\ncampo ausente no `PUT` fica como está. Muda o custo das chamadas: escrita só de superusuário.",
         "parameters": [
           {
             "in": "path",
@@ -129,7 +129,7 @@
       },
       "put": {
         "operationId": "clients_provedores_update",
-        "description": "provedor de texto e de imagem de UM cliente. Vazio devolve o cliente ao workflow;\ncampo ausente no `PUT` fica como está. Muda o custo das chamadas: escrita só de superusuário.",
+        "description": "Provedor de texto e de imagem de UM cliente. Vazio devolve o cliente ao workflow;\ncampo ausente no `PUT` fica como está. Muda o custo das chamadas: escrita só de superusuário.",
         "parameters": [
           {
             "in": "path",
@@ -226,7 +226,7 @@
     "/api/clients/{client_id}/variables/{key}/": {
       "delete": {
         "operationId": "clients_variables_destroy",
-        "description": "apaga UMA resposta salva do cliente (`DELETE`), para a próxima\ngeração voltar a usar o valor automático. 204, ou 404 se a chave não existe.",
+        "description": "Apaga UMA resposta salva do cliente (`DELETE`), para a próxima\ngeração voltar a usar o valor automático. 204, ou 404 se a chave não existe.",
         "parameters": [
           {
             "in": "path",
@@ -267,7 +267,7 @@
     "/api/clients/provedores/": {
       "get": {
         "operationId": "clients_provedores_retrieve",
-        "description": "clientes com provedor de IA próprio; quem não aparece segue o workflow.",
+        "description": "Clientes com provedor de IA próprio; quem não aparece segue o workflow.",
         "tags": [
           "Clientes"
         ],
@@ -290,7 +290,7 @@
     "/api/custos/chamadas/": {
       "get": {
         "operationId": "custos_chamadas_retrieve",
-        "description": "log de chamadas pagas (trilha de auditoria, só leitura), mais nova primeiro.\n\nFiltros: `modelo`, `etapa`, `client_id`, `sem_preco` e `estimado` (true/false),\n`from` e `to` (AAAA-MM-DD, dia local, inclusivos). Paginação `?page=&page_size=`\n(máx. 200) → `{count, page, page_size, results}`. Data ou client_id inválido: 400.",
+        "description": "Log de chamadas pagas (trilha de auditoria, só leitura), mais nova primeiro.\n\nFiltros: `modelo`, `etapa`, `client_id`, `sem_preco` e `estimado` (true/false),\n`from` e `to` (AAAA-MM-DD, dia local, inclusivos). Paginação `?page=&page_size=`\n(máx. 200) → `{count, page, page_size, results}`. Data ou client_id inválido: 400.",
         "tags": [
           "Custos"
         ],
@@ -313,7 +313,7 @@
     "/api/custos/cotacoes/": {
       "get": {
         "operationId": "custos_cotacoes_retrieve",
-        "description": "cotações USD→BRL, da mais recente para a mais antiga.\n\nGET `?page=&page_size=` (máx. 200) → `{count, page, page_size, results}`.\nPOST (só superusuário) `{data: AAAA-MM-DD, taxa: \"5.4321\"}` grava com\n`fonte=manual`; se o dia já tem cotação, ela é corrigida (200), senão criada\n(201). Taxa fora de 1–100 é 400.",
+        "description": "Cotações USD→BRL, da mais recente para a mais antiga.\n\nGET `?page=&page_size=` (máx. 200) → `{count, page, page_size, results}`.\nPOST (só superusuário) `{data: AAAA-MM-DD, taxa: \"5.4321\"}` grava com\n`fonte=manual`; se o dia já tem cotação, ela é corrigida (200), senão criada\n(201). Taxa fora de 1–100 é 400.",
         "tags": [
           "Custos"
         ],
@@ -334,7 +334,7 @@
       },
       "post": {
         "operationId": "custos_cotacoes_create",
-        "description": "cotações USD→BRL, da mais recente para a mais antiga.\n\nGET `?page=&page_size=` (máx. 200) → `{count, page, page_size, results}`.\nPOST (só superusuário) `{data: AAAA-MM-DD, taxa: \"5.4321\"}` grava com\n`fonte=manual`; se o dia já tem cotação, ela é corrigida (200), senão criada\n(201). Taxa fora de 1–100 é 400.",
+        "description": "Cotações USD→BRL, da mais recente para a mais antiga.\n\nGET `?page=&page_size=` (máx. 200) → `{count, page, page_size, results}`.\nPOST (só superusuário) `{data: AAAA-MM-DD, taxa: \"5.4321\"}` grava com\n`fonte=manual`; se o dia já tem cotação, ela é corrigida (200), senão criada\n(201). Taxa fora de 1–100 é 400.",
         "tags": [
           "Custos"
         ],
@@ -380,7 +380,7 @@
     "/api/custos/precos/": {
       "get": {
         "operationId": "custos_precos_retrieve",
-        "description": "tabela de preços (antes só no admin do Django).\n\nGET: lista por `modelo`. POST (só superusuário): cria; `modelo` é único (400 se\nrepetido). Salvar/apagar limpa o cache do preço na hora.",
+        "description": "Tabela de preços (antes só no admin do Django).\n\nGET: lista por `modelo`. POST (só superusuário): cria; `modelo` é único (400 se\nrepetido). Salvar/apagar limpa o cache do preço na hora.",
         "tags": [
           "Custos"
         ],
@@ -401,7 +401,7 @@
       },
       "post": {
         "operationId": "custos_precos_create",
-        "description": "tabela de preços (antes só no admin do Django).\n\nGET: lista por `modelo`. POST (só superusuário): cria; `modelo` é único (400 se\nrepetido). Salvar/apagar limpa o cache do preço na hora.",
+        "description": "Tabela de preços (antes só no admin do Django).\n\nGET: lista por `modelo`. POST (só superusuário): cria; `modelo` é único (400 se\nrepetido). Salvar/apagar limpa o cache do preço na hora.",
         "tags": [
           "Custos"
         ],
@@ -690,7 +690,7 @@
     "/api/generations/gerar-agora/": {
       "post": {
         "operationId": "generations_gerar_agora_create",
-        "description": "Gera AGORA o próximo card\n'pending' de um cliente, com a mesma rotina do cron diário\n(`services.rodada.gerar_para_cliente`). Body: { \"client_id\": 123 }.\n\nÉ o que o botão \"Criar agora\" do painel dispara, via backend-miggo. Até aqui\no botão só marcava `generation_requested_at` no cliente e o card dependia da\npróxima passada do cron (até 15 min, e nada se o cron estivesse fora do ar).\n\nA marca no cliente continua sendo feita pelo backend e é a REDUNDÂNCIA: se\nesta chamada não chegar, ou a rodada estiver travada por outra em andamento,\no cron ainda atende o pedido. Por isso a resposta é 202 na hora — o resultado\naparece no painel de gerações, não nesta requisição.\n\no 202 diz qual dos dois desfechos aconteceu:\n\n{\"client_id\": 123, \"status\": \"aceito\"}   lock tomado, rodando agora\n{\"client_id\": 123, \"status\": \"na_fila\"}  rodada em andamento, fica para o cron\n\nAntes o lock só era tentado DENTRO da thread, e a resposta saía 'aceito'\nantes de alguém saber o desfecho: com rodada em andamento o usuário via\n\"Geração iniciada\" e nada acontecia. Continua 202 nos dois casos — 'na_fila'\né desfecho normal, não erro, e um não-2xx seria auditado como falha de\ndisparo, o que é mentira.",
+        "description": "Gera AGORA o próximo card\n'pending' de um cliente, com a mesma rotina do cron diário\n(`services.rodada.gerar_para_cliente`). Body: { \"client_id\": 123 }.\n\nÉ o que o botão \"Criar agora\" do painel dispara, via backend-miggo. Até aqui\no botão só marcava `generation_requested_at` no cliente e o card dependia da\npróxima passada do cron (até 15 min, e nada se o cron estivesse fora do ar).\n\nA marca no cliente continua sendo feita pelo backend e é a REDUNDÂNCIA: se\nesta chamada não chegar, ou a rodada estiver travada por outra em andamento,\no cron ainda atende o pedido. Por isso a resposta é 202 na hora — o resultado\naparece no painel de gerações, não nesta requisição.\n\nO 202 diz qual dos dois desfechos aconteceu:\n\n{\"client_id\": 123, \"status\": \"aceito\"}   lock tomado, rodando agora\n{\"client_id\": 123, \"status\": \"na_fila\"}  rodada em andamento, fica para o cron\n\nAntes o lock só era tentado DENTRO da thread, e a resposta saía 'aceito'\nantes de alguém saber o desfecho: com rodada em andamento o usuário via\n\"Geração iniciada\" e nada acontecia. Continua 202 nos dois casos — 'na_fila'\né desfecho normal, não erro, e um não-2xx seria auditado como falha de\ndisparo, o que é mentira.",
         "tags": [
           "Gerações - Disparo"
         ],
@@ -713,7 +713,7 @@
     "/api/generations/gerar-card/": {
       "post": {
         "operationId": "generations_gerar_card_create",
-        "description": "Geração completa de UM card já\nexistente (título → imagem → legenda → hashtags, reserva e entrega\nincluídas), pelo mesmo `rodada.processar_post` da rodada diária.\nBody: { \"post_id\": 5409, \"client_id\": 123 }.\n\nDiferente de `production/complete/`, que roda síncrono para o painel do\nMiggoAI: aqui responde 202 e trabalha em thread, porque quem chama é o\nbackend-miggo dentro de uma requisição de usuário.\n\nRoda sob o mesmo lock da rodada. `processar_post` reserva o card mudando o\nstatus para `processing`, mas o cron lista os `pending` de uma vez e só\nreserva na hora de processar cada um: sem o lock, um disparo aqui no meio da\nrodada geraria o mesmo card duas vezes — duas vezes o custo de IA.\n\no caso em que o disparo não é tomado deixou de se\nesconder atrás de um 'aceito'. O 202 diz qual foi:\n\n{\"post_id\": 5409, \"client_id\": 123, \"status\": \"aceito\"}\n{\"post_id\": 5409, \"client_id\": 123, \"status\": \"na_fila\"}",
+        "description": "Geração completa de UM card já\nexistente (título → imagem → legenda → hashtags, reserva e entrega\nincluídas), pelo mesmo `rodada.processar_post` da rodada diária.\nBody: { \"post_id\": 5409, \"client_id\": 123 }.\n\nDiferente de `production/complete/`, que roda síncrono para o painel do\nMiggoAI: aqui responde 202 e trabalha em thread, porque quem chama é o\nbackend-miggo dentro de uma requisição de usuário.\n\nRoda sob o mesmo lock da rodada. `processar_post` reserva o card mudando o\nstatus para `processing`, mas o cron lista os `pending` de uma vez e só\nreserva na hora de processar cada um: sem o lock, um disparo aqui no meio da\nrodada geraria o mesmo card duas vezes — duas vezes o custo de IA.\n\nO caso em que o disparo não é tomado deixou de se\nesconder atrás de um 'aceito'. O 202 diz qual foi:\n\n{\"post_id\": 5409, \"client_id\": 123, \"status\": \"aceito\"}\n{\"post_id\": 5409, \"client_id\": 123, \"status\": \"na_fila\"}",
         "tags": [
           "Gerações - Disparo"
         ],
@@ -736,7 +736,7 @@
     "/api/generations/grid/": {
       "post": {
         "operationId": "generations_grid_create",
-        "description": "Gera o mosaico 3x3 do onboarding e\ndevolve a imagem em base64. Body: { \"client_id\": <int>,\n\"cores\": [\"#111\",\"#222\",\"#333\"], \"nicho\": \"estética automotiva\",\n\"descricao_referencia\": \"...\", \"feedback\": \"...\",\n\"referencia_url\": \"https://...\", \"logo_url\": \"https://...\",\n\"peca_anterior_url\": \"https://...\" } — fora o\n`client_id`, todos opcionais menos, na prática, a referência (sem ela o grid\né gerado do zero, que é a degradação suave de quando a biblioteca está\nvazia).\n\nSÍNCRONA, ao contrário de `gerar-card` e `regenerate`: quem chama é o\nbackend-miggo de dentro da thread/cron dele, nunca de uma requisição de\nusuário. O ESTADO DA ETAPA continua vivendo lá (`data.grid` da sessão), e\nfalha aqui deixa o registro em 'pending' para o cron de lá tentar de novo —\num job com estado deste lado criaria um segundo lugar para a mesma verdade.\n\no que passou a existir deste lado é o REGISTRO da geração\n(`Generation` + trilha de etapas), como banner e destaques já tinham. Sem\nele, a peça saía e não aparecia na lista de produções — e uma falha não\ndeixava rastro nenhum aqui. Daí o `client_id` ter virado obrigatório: sem\ncliente não há a quem pendurar o registro.\n\nA imagem continua voltando no corpo, em base64, para a plataforma guardá-la\n(o bucket daqui é privado e assina URL com validade de uma hora).",
+        "description": "Gera o mosaico 3x3 do onboarding e\ndevolve a imagem em base64. Body: { \"client_id\": <int>,\n\"cores\": [\"#111\",\"#222\",\"#333\"], \"nicho\": \"estética automotiva\",\n\"descricao_referencia\": \"...\", \"feedback\": \"...\",\n\"referencia_url\": \"https://...\", \"logo_url\": \"https://...\",\n\"peca_anterior_url\": \"https://...\" } — fora o\n`client_id`, todos opcionais menos, na prática, a referência (sem ela o grid\né gerado do zero, que é a degradação suave de quando a biblioteca está\nvazia).\n\nSÍNCRONA, ao contrário de `gerar-card` e `regenerate`: quem chama é o\nbackend-miggo de dentro da thread/cron dele, nunca de uma requisição de\nusuário. O ESTADO DA ETAPA continua vivendo lá (`data.grid` da sessão), e\nfalha aqui deixa o registro em 'pending' para o cron de lá tentar de novo —\num job com estado deste lado criaria um segundo lugar para a mesma verdade.\n\nO que passou a existir deste lado é o REGISTRO da geração\n(`Generation` + trilha de etapas), como banner e destaques já tinham. Sem\nele, a peça saía e não aparecia na lista de produções — e uma falha não\ndeixava rastro nenhum aqui. Daí o `client_id` ter virado obrigatório: sem\ncliente não há a quem pendurar o registro.\n\nA imagem continua voltando no corpo, em base64, para a plataforma guardá-la\n(o bucket daqui é privado e assina URL com validade de uma hora).",
         "tags": [
           "Gerações - Grid e perfil"
         ],
@@ -814,7 +814,7 @@
     "/api/generations/perfil/banner/": {
       "post": {
         "operationId": "generations_perfil_banner_create",
-        "description": "Banner de capa do LinkedIn.\nBody: { client_id, content, subject, bg_color, outline_color, feedback }.\no banner do LinkedIn não tem logo — `logo_url`, se vier, é ignorado.",
+        "description": "Banner de capa do LinkedIn.\nBody: { client_id, content, subject, bg_color, outline_color, feedback }.\nO banner do LinkedIn não tem logo — `logo_url`, se vier, é ignorado.",
         "tags": [
           "Gerações - Grid e perfil"
         ],
@@ -837,7 +837,7 @@
     "/api/generations/perfil/bio/": {
       "post": {
         "operationId": "generations_perfil_bio_create",
-        "description": "Gera a bio de perfil e devolve\no texto. Body: { \"client_id\": <int>, \"rede\": \"instagram\"|\"linkedin\",\n\"briefing\": {...}, \"bio_atual\": \"...\", \"feedback\": \"...\",\n\"max_caracteres\": 150 }.\n\npassa pelo `run_workflow`, então a geração fica registrada\n(`Generation` + trilha) e aparece na lista de produções.\n\nMesmo contrato do `GridView`: SÍNCRONA, nada persistido deste lado, e 502\nquando a peça não sai (a plataforma preserva a bio anterior em vez de\ngravar vazio). O FORMATO e o TETO de caracteres continuam sendo da\nplataforma — ela já tem a regra, e duas regras para a mesma coisa é como a\ndivergência entre o agente antigo e o onboarding começou.",
+        "description": "Gera a bio de perfil e devolve\no texto. Body: { \"client_id\": <int>, \"rede\": \"instagram\"|\"linkedin\",\n\"briefing\": {...}, \"bio_atual\": \"...\", \"feedback\": \"...\",\n\"max_caracteres\": 150 }.\n\nPassa pelo `run_workflow`, então a geração fica registrada\n(`Generation` + trilha) e aparece na lista de produções.\n\nMesmo contrato do `GridView`: SÍNCRONA, nada persistido deste lado, e 502\nquando a peça não sai (a plataforma preserva a bio anterior em vez de\ngravar vazio). O FORMATO e o TETO de caracteres continuam sendo da\nplataforma — ela já tem a regra, e duas regras para a mesma coisa é como a\ndivergência entre o agente antigo e o onboarding começou.",
         "tags": [
           "Gerações - Grid e perfil"
         ],
@@ -1052,7 +1052,7 @@
     "/api/generations/referencia/diagramacao/": {
       "post": {
         "operationId": "generations_referencia_diagramacao_create",
-        "description": "Extrai a diagramação de uma referência de\ndesign. Body: { \"image_url\": \"...\", \"reference_id\": <int>, \"client_id\": <int | null> } —\n`client_id` só existe na referência extraída do grid de um cliente. Com `\"tipo\": \"grid\"` a\nimagem é o grid (mosaico de posts) e a resposta traz `quadros`: a caixa de cada post, em %,\ncom `imagem_url` (o post recriado em alta a partir do recorte) e `recriada`.\n\nResposta: { \"diagramacao\": <body>, \"quadros\", \"generation_id\" }; 502 quando a referência não\nrende diagramação. Só o backend-miggo chama (Api-Key): nada daqui grava na plataforma.\n\na geração leva minutos (no grid, uma imagem por post) e o proxy na frente deste\nserviço corta a conexão antes da resposta. Com `idempotency_key` no body:\n\n* `DIAGRAMACAO_ASYNC=1` + fila ativa: 202 e o resultado sai por\n`GET referencia/diagramacao/by-key/<chave>/`;\n* sem fila: segue síncrono, mas a chave fica gravada. Quem perdeu a conexão consulta o\nby-key (ou repete o POST e recebe 202) em vez de pagar outra geração.\n\nSem chave, o fluxo síncrono de sempre.",
+        "description": "Extrai a diagramação de uma referência de\ndesign. Body: { \"image_url\": \"...\", \"reference_id\": <int>, \"client_id\": <int | null> } —\n`client_id` só existe na referência extraída do grid de um cliente. Com `\"tipo\": \"grid\"` a\nimagem é o grid (mosaico de posts) e a resposta traz `quadros`: a caixa de cada post, em %,\ncom `imagem_url` (o post recriado em alta a partir do recorte) e `recriada`.\n\nResposta: { \"diagramacao\": <body>, \"quadros\", \"generation_id\" }; 502 quando a referência não\nrende diagramação. Só o backend-miggo chama (Api-Key): nada daqui grava na plataforma.\n\nA geração leva minutos (no grid, uma imagem por post) e o proxy na frente deste\nserviço corta a conexão antes da resposta. Com `idempotency_key` no body:\n\n* `DIAGRAMACAO_ASYNC=1` + fila ativa: 202 e o resultado sai por\n`GET referencia/diagramacao/by-key/<chave>/`;\n* sem fila: segue síncrono, mas a chave fica gravada. Quem perdeu a conexão consulta o\nby-key (ou repete o POST e recebe 202) em vez de pagar outra geração.\n\nSem chave, o fluxo síncrono de sempre.",
         "tags": [
           "Gerações"
         ],
@@ -1131,7 +1131,7 @@
     "/api/generations/regenerate/status/": {
       "get": {
         "operationId": "generations_regenerate_status_retrieve",
-        "description": "andamento da regeração disparada acima, para polling do painel.\n\n`since_id` é o que separa esta regeração das anteriores: só contam as\ngenerations criadas depois dele. Enquanto nenhuma aparecer, ainda é 'running'\n(a thread pode não ter chegado a criar a primeira).",
+        "description": "andamento da regeração disparada acima, para polling do painel.\n\n`since_id` é o que separa esta regeração das anteriores: só contam as\ngenerations criadas depois dele. Enquanto nenhuma aparecer, ainda é 'running'\n(a thread pode não ter chegado a criar a primeira). E segue 'running' depois\nde a geração fechar, até o resultado estar gravado no card.",
         "tags": [
           "Gerações"
         ],
@@ -1687,7 +1687,7 @@
     "/api/prompts/{id}/versions/{version}/restore/": {
       "post": {
         "operationId": "prompts_versions_restore_create",
-        "description": "volta o conteúdo da versão N, sem apagar nada do histórico.\n\nO texto atual é arquivado como versão nova (com `change_note` \"Restaurada da vN\")\ne o conteúdo da vN passa a ser o atual, com `current_version` avançado — o mesmo\ncaminho da edição normal (`trocar_conteudo`). 404 se a versão não existe; 400 se\nela já é a atual.",
+        "description": "Volta o conteúdo da versão N, sem apagar nada do histórico.\n\nO texto atual é arquivado como versão nova (com `change_note` \"Restaurada da vN\")\ne o conteúdo da vN passa a ser o atual, com `current_version` avançado — o mesmo\ncaminho da edição normal (`trocar_conteudo`). 404 se a versão não existe; 400 se\nela já é a atual.",
         "parameters": [
           {
             "in": "path",
@@ -1813,7 +1813,7 @@
     "/api/prompts/workflows/{id}/": {
       "get": {
         "operationId": "prompts_workflows_retrieve_2",
-        "description": "edição do workflow pelo /admin da plataforma (antes só no admin do Django).\n\nPATCH (só superusuário) `{\"is_active\"?: bool, \"order\"?: int, \"config\"?: {\"text_model\"?,\n\"image_model\"?, \"temperature\"? (0–2), \"max_tokens\"? (1–128000)}}`. Devolve o workflow\ncomo na lista, com `modelos_sem_preco`: modelo sem `PrecoModelo` é AVISO, não erro\n— modelo novo pode ser legítimo e o preço ainda não estar cadastrado.",
+        "description": "Edição do workflow pelo /admin da plataforma (antes só no admin do Django).\n\nPATCH (só superusuário) `{\"is_active\"?: bool, \"order\"?: int, \"config\"?: {\"text_model\"?,\n\"image_model\"?, \"temperature\"? (0–2), \"max_tokens\"? (1–128000)}}`. Devolve o workflow\ncomo na lista, com `modelos_sem_preco`: modelo sem `PrecoModelo` é AVISO, não erro\n— modelo novo pode ser legítimo e o preço ainda não estar cadastrado.",
         "parameters": [
           {
             "in": "path",
@@ -1844,7 +1844,7 @@
       },
       "patch": {
         "operationId": "prompts_workflows_partial_update",
-        "description": "edição do workflow pelo /admin da plataforma (antes só no admin do Django).\n\nPATCH (só superusuário) `{\"is_active\"?: bool, \"order\"?: int, \"config\"?: {\"text_model\"?,\n\"image_model\"?, \"temperature\"? (0–2), \"max_tokens\"? (1–128000)}}`. Devolve o workflow\ncomo na lista, com `modelos_sem_preco`: modelo sem `PrecoModelo` é AVISO, não erro\n— modelo novo pode ser legítimo e o preço ainda não estar cadastrado.",
+        "description": "Edição do workflow pelo /admin da plataforma (antes só no admin do Django).\n\nPATCH (só superusuário) `{\"is_active\"?: bool, \"order\"?: int, \"config\"?: {\"text_model\"?,\n\"image_model\"?, \"temperature\"? (0–2), \"max_tokens\"? (1–128000)}}`. Devolve o workflow\ncomo na lista, com `modelos_sem_preco`: modelo sem `PrecoModelo` é AVISO, não erro\n— modelo novo pode ser legítimo e o preço ainda não estar cadastrado.",
         "parameters": [
           {
             "in": "path",

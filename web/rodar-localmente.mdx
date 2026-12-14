@@ -44,9 +44,12 @@ O `.env` mínimo para desenvolvimento é `VITE_API_BASE_URL=http://localhost:800
 | `dev` | `vite` | Servidor de desenvolvimento com HMR e proxy de `/api`. |
 | `build` | `tsc -b && vite build` | Checa tipos e gera o build de produção em `dist/`. |
 | `lint` | `eslint .` | ESLint no projeto inteiro. |
+| `format` | `prettier --write .` | Formata o código com o Prettier. |
+| `format:check` | `prettier --check .` | Lista o que está fora do formato, sem alterar. |
+| `catraca` | `node qualidade/catraca.mjs` | Confere a dívida de lint e de formato contra o teto; é o que a CI roda. |
 | `preview` | `vite preview` | Serve o `dist/` para conferir o build. |
 
-Não há test runner no repositório. A verificação automatizada é `lint` + `build`; veja [Qualidade e verificação](/web/qualidade).
+Não há test runner no repositório. A verificação automatizada é `lint`, `catraca` e `build`; veja [Qualidade e verificação](/web/qualidade).
 
 ## Problemas comuns
 

@@ -1,22 +1,20 @@
 ---
 title: "Testes da Plataforma"
-description: "Como rodar a suíte automatizada do backend-miggo, inclusive sem permissão de criar banco no Postgres local."
+description: "Como rodar a suíte automatizada do backend-miggo, inclusive sem permissão de criar banco no Postgres local, e a catraca de clean code com ruff."
 icon: "flask-conical"
 ---
 
-A suíte usa o test runner padrão do Django (`django.test.TestCase` e `APITestCase` do DRF). Os testes ficam dentro de cada app, em `app/<app>/tests.py` e em módulos `tests_*.py` ao lado — não há pasta central de testes.
+A suíte usa o test runner padrão do Django (`django.test.TestCase` e `APITestCase` do DRF). Os testes ficam dentro de cada app, em `app/<app>/tests.py` e em módulos `tests_*.py` ao lado, e os de infraestrutura em `core/tests.py` — não há pasta central de testes.
 
 ## Rodar
 
 ```bash
-python manage.py test app                                   # todos os apps
+python manage.py test app core                              # a suíte inteira, como na CI
 python manage.py test app.subscription                      # um app
 python manage.py test app.subscription.tests.CheckInvoicesTests   # uma classe
 ```
 
-<Warning>
-  Passe sempre o rótulo `app` (ou um app específico). `python manage.py test` sem rótulo também descobre o `test_grid.py` da raiz, que é um script manual e não carrega como módulo de teste.
-</Warning>
+Passe o rótulo (`app core`, um app ou uma classe): a suíte vive só em `app/` e `core/`, e a raiz guarda scripts avulsos que não são teste.
 
 ## Sem permissão para criar o banco de teste
 
@@ -49,7 +47,7 @@ O `manage.py test` cria e destrói um banco de teste no Postgres. O usuário loc
     Coloque a pasta do arquivo no `PYTHONPATH` e passe `--settings`:
 
     ```bash
-    PYTHONPATH=/caminho/da/pasta python manage.py test app --settings=test_settings
+    PYTHONPATH=/caminho/da/pasta python manage.py test app core --settings=test_settings
     ```
   </Step>
 </Steps>
@@ -78,12 +76,49 @@ O `.env` continua sendo lido: as variáveis obrigatórias (`DEBUG`, `DB_*`, `EMA
 
 A pasta `testes/` na raiz **não é a suíte**. São scripts manuais (`populate_all.py` e chamadas a serviços reais como Stripe e ManyChat), executados com `python testes/<script>.py`. Alguns usam credenciais reais do `.env`: nunca os rode em CI nem contra produção sem saber o que fazem.
 
+## Qualidade: ruff e catraca
+
+O lint e o formato do Python são do [ruff](https://docs.astral.sh/ruff/), configurado no `pyproject.toml` (linha de 120 colunas, aspas simples). Ele vem do `requirements-dev.txt`, que não entra na imagem de produção.
+
+```bash
+pip install -r requirements-dev.txt
+ruff format .                              # formata
+ruff check .                               # lint
+python qualidade/catraca.py --base origin/develop   # o que a CI vai cobrar no PR
+```
+
+O que é cobrado, e de onde vem:
+
+| Limite | Regra | Origem |
+|---|---|---|
+| Até 5 parâmetros por função | `PLR0913` | `pyproject.toml` (`max-args = 5`) |
+| Complexidade ciclomática até 10 | `C901` | `pyproject.toml` (`max-complexity = 10`) |
+| Até 12 ramos e 50 instruções por função | `PLR0912`, `PLR0915` | padrão do ruff |
+| Número mágico (só `0` e `1` passam; `str` e `bytes` ficam isentos) | `PLR2004` | `pyproject.toml` |
+| Import sem uso, código comentado, nomes fora do PEP 8 | `F401`, `ERA001`, `N` | `pyproject.toml` |
+| `except Exception` que não loga nem relança; `except` com `pass` | `BLE001`, `S110` | `pyproject.toml` |
+| Até 50 linhas por função | `funcao_longa` | `qualidade/medir.py` |
+| Aninhamento até 2 níveis dentro da função | `aninhamento` | `qualidade/medir.py` |
+| Até 500 linhas por arquivo (teste fica de fora) | `arquivo_longo` | `qualidade/medir.py` |
+| Comentário que cita card (`MIG-nnn`, `TASK-nnn`, "card nnn") | `comentario_com_card` | `qualidade/medir.py` |
+
+Arquivo de teste fica isento de `PLR2004` e `PLR0913`. Ficam fora de tudo `venv`, `migrations`, `media`, `backups` e os scripts avulsos da raiz listados no `pyproject.toml`.
+
+A **catraca** (`qualidade/catraca.py`) soma o ruff e o `medir.py` por regra e aplica duas regras:
+
+1. **Teto:** o total de cada regra não passa do número gravado em `qualidade/teto.json`. A dívida só desce.
+2. **Arquivo tocado sai limpo** (só com `--base`): todo `.py` medido que o PR adiciona, altera ou renomeia precisa terminar sem nenhuma violação, mesmo as que já existiam nele.
+
+Reduziu a contagem? Rode `python qualidade/catraca.py --gerar-teto` e commite o `teto.json` novo, para o teto descer junto. Subir o teto à mão anula a catraca.
+
 ## Antes de abrir um PR
 
 ```bash
 python manage.py check
 python manage.py makemigrations --check
 python manage.py test app.<app-tocado> --settings=test_settings
+ruff format --check .
+python qualidade/catraca.py --base origin/develop
 ```
 
-O PR para a `develop` roda a suíte inteira no GitHub Actions (`.github/workflows/tests.yml`): `python manage.py test app core` com `core.settings_ci`, as settings de produção com sqlite em memória. No push da `develop`, o homolog só sobe com ela verde ([Deploy da Plataforma](/plataforma/deploy)).
+O PR para a `develop` roda a suíte inteira no GitHub Actions (`.github/workflows/tests.yml`): `python manage.py test app core` com `core.settings_ci`, as settings de produção com sqlite em memória. O job `qualidade` do mesmo workflow roda `ruff format --check .` e a catraca (no PR, com `--base origin/develop`) e reprova o PR que piorar a contagem ou deixar sujo um arquivo tocado. No push da `develop`, o homolog só sobe com a suíte verde; a catraca não segura o deploy ([Deploy da Plataforma](/plataforma/deploy)).

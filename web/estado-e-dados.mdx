@@ -50,27 +50,29 @@ O `main.tsx` apaga a chave legada `miggo_preview_mode` do navegador.
 | `useAuth` | Wrapper de `useAuthContext` que navega para a home da área depois de login ou cadastro. |
 | `useRoleArea` | Área do usuário (`/admin`, `/agency` ou `/app`) e o helper `path('content')` para montar links. |
 | `useClient` | Resolve o `clientId` do usuário cliente logado (com cache por usuário no `localStorage`). |
+| `useClients` | Lista de clientes de `/api/v1/client/list/` para qualquer tela (`query`, `shouldFetchAllPages`, `isEnabled`); em falha, avisa e mantém a lista anterior. `useClientsLoadErrorNotice` dá o mesmo aviso a quem busca por conta própria. |
 | `useClientPlatforms` | Redes liberadas para o cliente, derivadas do nome do plano da assinatura ativa; cai nas integrações ativas quando o plano não mapeia. Devolve também o WhatsApp: listas de "publicar em" precisam filtrar só as redes que publicam. |
-| `useBrandkit` | `useBrandkits(clientId, isAdmin)` e as funções de CRUD do brandkit (logo, cores, tipografia, referências). |
+| `useBrandkit` | `useBrandkits(clientId, isAdmin)` e as funções de CRUD do brandkit (logo, cores, tipografia, referências), em `src/hooks/useBrandkit/`. Em `grid.ts`, `sendGridForApproval` é o pedido explícito da equipe para cobrar a aprovação do grid no WhatsApp: ignora a guarda de cobrança pendente. |
 | `useOnboarding` | Status do onboarding do cliente e as etapas pendentes. |
 | `useSubscription`, `useInvoices`, `useBillingPortal` | Assinatura, faturas e abertura do portal de cobrança da Stripe. |
 | `useWelcomeTour` | Exibe o tour de boas-vindas uma vez só; o "já vi" fica em `ClientMeta` (`welcome_tour_seen`), não no navegador. |
 | `useGoogleAnalytics`, `useFacebookPixel` | Enviam o page view a cada troca de rota. Fora de produção viram no-op. |
-| `useModal`, `useGoBack` | Utilitários de UI (abrir/fechar modal, voltar com fallback para `/`). |
+| `useModal` | Abrir e fechar modal. |
 
-Telas grandes têm o próprio hook ao lado, por exemplo `src/pages/Content/useContentBoard.ts` e `src/pages/Dashboard/useDashboard.ts`.
+Telas grandes têm o próprio hook ao lado, por exemplo `src/pages/Content/useContentBoard.ts` e `src/pages/Dashboard/useDashboard.ts`. O hook da tela só compõe hooks menores, um por assunto, numa pasta ao lado (`src/pages/Content/contentBoard/`, `src/pages/Dashboard/useDashboard/`); as regras do quadro de conteúdos estão em [Telas e rotas](/web/paginas#quadro-de-conteúdos).
 
 ## Services
 
 | Service | Para quê |
 |---|---|
 | `src/services/jwtAuth.ts` | Token em memória, refresh pelo cookie e o interceptor de `fetch`. |
+| `src/services/clients.ts` | `fetchClients` e `fetchClientsPage` sobre `/api/v1/client/list/`. Com `shouldFetchAllPages`, segue `next` até a última página (no máximo 20) pelo helper `fetchAllPages` de `src/utils/pagination.ts`. As telas que listam clientes passam por `useClients` ou `fetchClients`, sem laço de paginação próprio. |
 | `src/services/onboardingApi.ts` | Todas as chamadas do onboarding (`/api/v1/onboarding/...`) num objeto `onboardingApi`, sobre o helper `fetchApi`. |
 | `src/services/editorialCalendarCatalog.ts` | Catálogo do calendário editorial (formatos, estilos, CTAs), com cache em memória por sessão e as regras formato × estilo. |
 | `src/services/subscriptionSync.ts` | Dispara a sincronização de assinaturas em background e faz polling até terminar. |
 | `src/services/uploadChunked.ts` | Upload de mídia em pedaços de 1 MiB, com reenvio por pedaço e progresso real. `opcoes.destino` troca a rota de destino (as mídias de uma ideia vão para `agenda/media-chunk/<id>/`). |
 | `src/services/clarity.ts` | Microsoft Clarity, só no onboarding, só em produção e só com consentimento. |
-| `src/services/miggoai/` | Cliente tipado da API do MiggoAI para o [painel de IA](/web/painel-de-ia) (`config.ts`, `api.ts`, `types.ts`). |
+| `src/services/miggoai/` | Cliente tipado da API do MiggoAI para o [painel de IA](/web/painel-de-ia) (`config.ts`, `api.ts`, que reexporta os módulos de `api/`, e `types.ts`). |
 
 Utilitários sem estado ficam em `src/utils/` (ex.: `getErrorMessage` em `errors.ts`, `safeUrl.ts`, `marca.ts`).
 

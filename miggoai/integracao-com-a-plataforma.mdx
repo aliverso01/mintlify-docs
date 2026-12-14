@@ -15,7 +15,7 @@ A conversa entre os dois serviços é de mão dupla, cada sentido com a sua chav
 
 Cada ambiente aponta para o par do **mesmo** ambiente. Chave de produção em homologação faz a homologação ler e escrever em produção.
 
-Todo acesso de saída passa por `apps/common/miggo_client.py` (`get`, `post`, `patch`, `get_acervo`, `post_acervo`). Falha de comunicação vira `MiggoAPIError`, que as views de proxy repassam como `{"error": ...}` com o status do `backend-miggo` (ou `502`).
+Todo acesso de saída passa por `apps/common/miggo_client.py` (`get`, `post`, `patch`, `delete`, `get_acervo`, `post_acervo`). Falha de comunicação vira `MiggoAPIError`, que as views de proxy repassam como `{"error": ...}` com o status do `backend-miggo` (ou `502`).
 
 ## O que o MiggoAI lê
 
@@ -71,7 +71,7 @@ Sob a fila, a entrega roda na task `generations.entregar` com `acks_late`, que p
 
 | Endpoint do MiggoAI | Origem na Plataforma |
 |---|---|
-| `POST /api/generations/gerar-agora/` | botão de criar agora no admin |
+| `POST /api/generations/gerar-agora/` | botão "Criar agora" no admin: roda a mesma rodada do cron (`rodada.gerar_para_cliente`), sem esperar a varredura |
 | `POST /api/generations/gerar-card/` | geração de um card específico |
 | `POST /api/generations/regenerate/` e `GET regenerate/status/` | regenerar título, imagem, legenda ou hashtags de um card. O `status` só vira `success` depois de o resultado estar gravado no card (`Generation.entregue_em`), não quando a geração fecha: as peças de campanha fecham a versão por essa consulta |
 | `POST /api/generations/grid/` e `GET grid/by-key/` | grid do onboarding |
@@ -80,7 +80,7 @@ Sob a fila, a entrega roda na task `generations.entregar` com `acks_late`, que p
 | `POST /api/generations/perfil/pauta/` | ideia do cliente formatada em pauta (`agenda/format-ai/`) |
 | `POST /api/generations/referencia/diagramacao/` e `GET referencia/diagramacao/by-key/` | diagramação de uma referência de design e, com `tipo: grid`, quadros e posts recriados do grid do cliente. Com `idempotency_key`, repetir o pedido retoma a mesma geração e o resultado sai pela chave |
 
-O cliente desse lado vive em `app/onboarding/miggoai.py` do `backend-miggo`. Contratos de cada chamada em [Gerar conteúdo](/miggoai/guias/gerar-conteudo).
+O cliente desse lado vive em `app/onboarding/miggoai/` do `backend-miggo`. Contratos de cada chamada em [Gerar conteúdo](/miggoai/guias/gerar-conteudo).
 
 <Columns cols={2}>
   <Card title="Autenticação" icon="key-round" href="/miggoai/autenticacao">Credenciais de entrada e saída.</Card>

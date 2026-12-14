@@ -66,6 +66,22 @@ python manage.py celery_ping                         # só com Redis e worker no
 
 O PR para a `develop` roda a suíte no GitHub Actions (`.github/workflows/tests.yml`), com Postgres do próprio runner e sem os testes de tag `integracao_servidor`, que precisam de um servidor em `localhost:8000`. No push da `develop`, o homolog só sobe com ela verde ([Deploy do MiggoAI](/miggoai/deploy)).
 
+## Qualidade: ruff e catraca
+
+O MiggoAI usa o mesmo ruff e a mesma catraca da Plataforma, com os mesmos limites (5 parâmetros, complexidade 10, 50 linhas por função, aninhamento 2, 500 linhas por arquivo, comentário sem card): a tabela de regras está em [Testes da Plataforma](/plataforma/testes#qualidade-ruff-e-catraca). A diferença é que aqui o teto (`qualidade/teto.json`) está zerado: nenhuma violação é aceita.
+
+A configuração fica na raiz do repositório, fora de `backend/`, e os comandos rodam de lá:
+
+```bash
+cd miggoai-2.0/miggoai_v2
+pip install -r requirements-dev.txt
+ruff format --check .
+ruff check .
+python qualidade/catraca.py --base origin/develop
+```
+
+No PR, o job `qualidade` do `tests.yml` roda o `ruff format --check` e a catraca com `--base` e fica vermelho se algo falhar. No push da `develop` ele é só informativo: não barra o deploy do homolog.
+
 ## Teste manual de geração
 
 Para ver uma geração de ponta a ponta sem tocar em produção, use o ambiente `TEST` pelo [painel de IA](/web/painel-de-ia) ou pela API (`POST /api/generations/test/complete/`). As imagens de teste ficam em `generations/test/` e podem ser apagadas com `python manage.py cleanup_test_generations`.

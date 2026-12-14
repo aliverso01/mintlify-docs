@@ -4,7 +4,7 @@ description: "Como o frontend-miggo separa as áreas /admin, /agency e /app e a 
 icon: "route"
 ---
 
-Todas as rotas são declaradas em `src/App.tsx` com `react-router` 7. As telas são carregadas sob demanda (`lazy`), para a rota pública não baixar o bundle do admin. Os paths são em inglês. A lista completa de rotas está em [Telas e rotas](/web/paginas).
+As rotas usam `react-router` 7. `src/App.tsx` declara as públicas, a cadeia de guards e as legadas; as de cada área ficam em `src/routes/adminRoutes.tsx`, `agencyRoutes.tsx` e `clientRoutes.tsx`. As telas são carregadas sob demanda (`lazy`, em `src/routes/lazyPages.ts`), para a rota pública não baixar o bundle do admin. Os paths são em inglês. A lista completa de rotas está em [Telas e rotas](/web/paginas).
 
 ## Três áreas, uma por perfil
 
@@ -44,7 +44,7 @@ ProtectedRoute                       exige login; sem sessão → /signin?next=<
 | Guard | Regra |
 |---|---|
 | `ProtectedRoute` | Sem `user`, redireciona para `/signin?next=<pathname+search>`; o login volta para lá. |
-| `OnboardingGuard` | Só filtra `role === "client"`. Libera as rotas de onboarding, planos e checkout. Com assinatura ativa, deixa passar mesmo sem onboarding concluído (assinatura criada pelo admin). Sem isso, manda para `/onboarding` se o onboarding não terminou e não foi pulado (`onboarding_skipped`). |
+| `OnboardingGuard` | Só filtra `role === "client"`. Libera as rotas de onboarding, planos, checkout e cobrança. A decisão fica em `resolveClientGate` (`src/components/OnboardingGuard/resolveClientGate.ts`). Com assinatura ativa, deixa passar mesmo sem onboarding concluído (assinatura criada pelo admin), exceto o comprador direto sem calendário: o backend marca `esteira_do_comprador` no status do onboarding e ele passa pela esteira curta (WhatsApp, briefing e calendário). Nos demais casos, manda para `/onboarding` se o onboarding não terminou e não foi pulado (`onboarding_skipped`). Se o status não carrega, mostra erro com "Tentar novamente" em vez de redirecionar. |
 | `SubscriptionGuard` | Só filtra clientes. Sempre libera `/app/plans`, `/app/billing`, `/app/subscription/*`, `/app/profile` e `/app/support`. Sem assinatura ativa, mostra a tela de bloqueio com o caminho para assinar ou abrir o portal de cobrança. Com pagamento pendente (`UNPAID`), mostra um aviso e libera. |
 | `ManagementRoute` | Quem não é equipe Miggo volta para a própria área. |
 | `AgencyRoute` | Quem não é agência volta para a própria área. |

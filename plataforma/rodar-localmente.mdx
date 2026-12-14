@@ -31,6 +31,7 @@ O `backend-miggo` é a API Django da plataforma. Este guia leva do clone a uma A
   <Step title="Instalar as dependências">
     ```bash
     pip install -r requirements.txt
+    pip install -r requirements-dev.txt       # ruff, para o lint e o format
     playwright install --with-deps chromium   # opcional
     ```
 
@@ -141,7 +142,7 @@ Em produção, as rotinas são management commands chamados pelos Schedules do D
 python manage.py expire_trials
 ```
 
-O `run_cron.py` da raiz roda em laço um subconjunto das rotinas (cobrança e revisões agendadas), com intervalos curtos para teste. Veja [Tarefas agendadas](/plataforma/tarefas-agendadas).
+O `python manage.py run_cron` roda em laço o envio de revisões agendadas (`send_scheduled_reviews`), a cada 60 s, no lugar do `django-crontab`, que não roda no Windows. Veja [Tarefas agendadas](/plataforma/tarefas-agendadas).
 
 ## Problemas comuns
 

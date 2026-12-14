@@ -12,11 +12,11 @@ Endpoints: veja a [Referência de API](/plataforma/api-referencia) (grupos *Assi
 
 | Model | Papel |
 |---|---|
-| `Plan`, `PlanPrice`, `PlanFeature` | Plano vendido, seus preços (intervalo, moeda, gateway, fidelidade) e a lista de features exibida. |
+| `Plan`, `PlanPrice`, `PlanFeature` | Plano vendido, seus preços (intervalo, moeda, gateway, fidelidade) e a lista de features exibida. `Plan.is_addon` marca o plano adicional, que acompanha outro em vez de substituí-lo: principal + adicional não é acusado de cobrança dupla (`anomalies.py`). |
 | `PlanMeta` | Chave/valor por plano. Ex.: `max_<formato>_month`, o limite mensal de posts por formato lido pelo app [`agenda`](/plataforma/apps/agenda). |
 | `Subscription` | Assinatura de um `Client` a um `PlanPrice`, com `status`, `start_date`, `expires_at`, `trial` e `fidelity_start` (de quando conta a fidelidade depois de uma troca de plano). |
 | `SubscriptionMeta` | Chave/valor por assinatura (`stripe_subscription_id`, `asaas_subscription_id`, `cancel_at`, `status_reason`, as marcas do checkout aberto `checkout_opened_at`, `checkout_previous` e `checkout_previous_link`…). Única por `(subscription, key)`. |
-| `Invoice` | Fatura local, espelho de uma fatura Stripe ou de um pagamento Asaas (id com prefixo `asaas_`). |
+| `Invoice` | Fatura local, espelho de uma fatura Stripe ou de um pagamento Asaas (id com prefixo `asaas_`). `amount` é o valor cobrado, o que o cliente vê; `amount_received` é o que entrou em caixa, líquido de estorno e crédito, e é o que a receita soma (nulo em fatura antiga, que usa `amount`). |
 | `BillingIdentity` | Como o gateway chama o cliente: `(gateway, kind, value)` com `customer_id`, `subscription_id`, `payment_id`, `email` ou `documento`. Um mesmo id nunca aponta para dois clientes. |
 | `OrphanCharge` | Cobrança ou assinatura que existe no gateway e não achou dono localmente. Fica `PENDING` na fila de conciliação até alguém resolver ou ignorar. |
 | `StripeEvent`, `AsaasEvent` | Eventos de webhook já processados. O `event_id` único torna o reenvio um no-op. |
@@ -38,7 +38,7 @@ Status de fatura: `PAID`, `UNPAID`, `PENDING`, `OVERDUE`, `CANCELLED`.
 
 ## Quem pode publicar e quem paga
 
-`app/subscription/access.py` é o **único** lugar que responde às duas perguntas. Não escreva `status__in=[...]` numa view nova.
+O pacote `app/subscription/access/` é o **único** lugar que responde às duas perguntas. Não escreva `status__in=[...]` numa view nova.
 
 | Status | `pode_publicar(client)` | `e_pagante_ativo(client)` |
 |---|---|---|
@@ -83,20 +83,22 @@ Regras comuns:
 
 ### Checkout aberto e não pago
 
+Antes de criar a sessão, o checkout pergunta à Stripe: assinatura do customer em `active`, `trialing`, `past_due`, `unpaid` ou `paused` barra com `400` (o caminho é a troca de plano ou o portal), e sessão `open` do **mesmo** preço criada há menos de `JANELA_CHECKOUT_ABERTO_MIN` (15 min) barra com `400` e devolve a `checkout_url` dela, para não abrir sessões duplicadas. Falha de comunicação com a Stripe não barra a venda.
+
 O checkout reaproveita a assinatura corrente do cliente (normalmente a do teste), marca `PENDING`, tira o `trial` e grava a vigência do plano antes de qualquer pagamento. `app/subscription/checkout_aberto.py` guarda o caminho de volta:
 
 - `registrar_abertura`, chamada pelo checkout, grava a hora em `checkout_opened_at` e, na primeira abertura, o estado anterior da linha (`checkout_previous`) e o vínculo com a Stripe que ela já tinha (`checkout_previous_link`).
 - `desfazer` devolve a assinatura a esse estado: estava em teste, volta a `TRIAL` com a data original (se o teste venceu nesse meio-tempo, quem expira é o `expire_trials`); estava `EXPIRED` ou `CANCELLED`, volta a esse status; nasceu no checkout, vira `EXPIRED`.
-- Roda em dois momentos: no `check_subscriptions`, para checkout aberto há mais de 24h (`HORAS_DA_SESSAO`, a validade da sessão da Stripe), e no webhook `checkout.session.async_payment_failed`.
+- Roda em dois momentos: no `check_subscriptions`, para checkout aberto há mais de 24h (`HORAS_DA_SESSAO`, a validade da sessão da Stripe), e no webhook `checkout.session.async_payment_failed`. Quem nunca pagou não vira `UNPAID`: o checkout é desfeito, sem a carência de inadimplente.
 - Fica de fora a assinatura com fatura paga depois da abertura (webhook atrasado). Assinatura criada na Stripe por esse checkout (pagamento em processamento) é pulada pela varredura; na falha avisada pelo gateway vira `EXPIRED`, sem restaurar o teste.
 - `checkout.session.completed` com a assinatura `ACTIVE` apaga as marcas (`encerrar`).
 
 ## Sincronização com os gateways
 
-- **Stripe** — `stripe_gateway.py` é a camada única: customer, checkout session (`payment_method_collection='always'`), billing portal, cancelamento, troca de plano (`change_plan`, `undo_scheduled_cancellation`) e o espelhamento idempotente `sync_subscription_from_stripe` / `sync_invoice_from_stripe`. O mapa de status Stripe→local é `stripe_gateway.SUB_STATUS_MAP`.
-- **Asaas** — `asaas_gateway.py` lê pagamentos e assinaturas (`ASAAS_API_KEY`, `ASAAS_BASE_URL`) e espelha em `Invoice` com `sync_payment`. Recebe também webhook, deduplicado por `AsaasEvent`.
-- **Vínculo** — `billing_identity.resolver_cliente` acha o dono de um objeto do gateway por id, e-mail ou documento; cada caminho que vê um id novo o registra com `observar`.
-- **Estornos** — `refunds.aplicar` é a regra única para os dois gateways: nenhum deles muda o status da cobrança quando o dinheiro volta.
+- **Stripe** — `stripe_gateway/` é a camada única: customer, checkout session (`payment_method_collection='always'`), billing portal, cancelamento, troca de plano (`change_plan`, `undo_scheduled_cancellation`) e o espelhamento idempotente `sync_subscription_from_stripe` / `sync_invoice_from_stripe`. O mapa de status Stripe→local é `stripe_gateway.SUB_STATUS_MAP`.
+- **Asaas** — `asaas_gateway.py` lê pagamentos e assinaturas (`ASAAS_API_KEY`, `ASAAS_BASE_URL`) e espelha em `Invoice` com `sync_payment`. Recebe também webhook, deduplicado por `AsaasEvent`. No mapa de status (`PAYMENT_STATUS_MAP`) a fatura só sai da receita quando o dinheiro saiu: estorno pedido ou em andamento e chargeback em disputa seguem `PAID`; `REFUNDED` e chargeback perdido (`AWAITING_CHARGEBACK_REVERSAL`) viram `CANCELLED`; `DUNNING_REQUESTED` (negativação) vira `OVERDUE` e `DUNNING_RECEIVED`, `PAID`.
+- **Vínculo** — `billing_identity.resolver_cliente` acha o dono de um objeto do gateway por id, e-mail ou documento; cada caminho que vê um id novo o registra com `observar`. No webhook do Asaas, cobrança cuja assinatura não está vinculada é casada por customer, assinatura, CPF/CNPJ e todos os e-mails conhecidos do cliente, não só o e-mail de acesso (`asaas_gateway.resolver_cliente`).
+- **Estornos** — `refunds.aplicar` é a regra única para os dois gateways: nenhum deles muda o status da cobrança quando o dinheiro volta. Devolução integral vira `CANCELLED` com `amount_received` zerado; parcial segue `PAID` com o recebido menos o que voltou. Na Stripe a fatura estornada continua `paid` e `invoice.*` não é reemitido, por isso o webhook escuta `charge.refunded` e as notas de crédito, e toda releitura de fatura (sync e `check_invoices`) passa pela mesma regra, para não regravar `PAID` por cima do estorno.
 - **Sync manual** — o botão de sincronizar enfileira um `SyncJob` na fila Celery `integracoes` (`tasks.py`), sem retry automático. Limites por `SYNCJOB_TASK_TIME_LIMIT` / `SYNCJOB_TASK_SOFT_TIME_LIMIT`.
 
 ## Aviso de novo cliente pagante
@@ -127,7 +129,7 @@ Cliente de agência lê só a `AssinaturaAgencia` da agência, com `fim_periodo`
 
 ## Aceite dos termos no checkout
 
-`create_checkout_session` manda `consent_collection.terms_of_service = required` e um texto com os links de `/terms` e `/privacy` do `FRONTEND_URL` (`consentimento_dos_termos()` em `stripe_gateway.py`). O webhook `checkout.session.completed` com o consentimento aceito grava o registro com fonte `stripe`; o checkout da agência faz o mesmo pelo `usuario_id` da metadata. O registro e as regras estão em [Termos e aceites](/plataforma/apps/legal).
+`create_checkout_session` manda `consent_collection.terms_of_service = required` e um texto com os links de `/terms` e `/privacy` do `FRONTEND_URL` (`stripe_gateway/checkout.py::consentimento_dos_termos`). O webhook `checkout.session.completed` com o consentimento aceito grava o registro com fonte `stripe`; o checkout da agência faz o mesmo pelo `usuario_id` da metadata. O registro e as regras estão em [Termos e aceites](/plataforma/apps/legal).
 
 <Warning>
 A Stripe recusa criar a sessão sem a URL dos termos configurada no painel da conta (dados públicos da empresa). `STRIPE_CONSENT_TERMOS=False` desliga o consentimento, só como emergência. Links de pagamento criados no painel da Stripe precisam ter a opção de exigir o aceite dos termos ligada link a link.
@@ -135,7 +137,7 @@ A Stripe recusa criar a sessão sem a URL dos termos configurada no painel da co
 
 ## Rotinas agendadas
 
-Todas em `app/subscription/cron.py`, expostas como management commands e idempotentes. Agendamento: veja [Tarefas agendadas](/plataforma/tarefas-agendadas).
+Todas em `app/subscription/cron/`, expostas como management commands e idempotentes. Agendamento: veja [Tarefas agendadas](/plataforma/tarefas-agendadas).
 
 | Comando | O que faz |
 |---|---|
@@ -166,12 +168,12 @@ Todas em `app/subscription/cron.py`, expostas como management commands e idempot
 | Caminho | Conteúdo |
 |---|---|
 | `app/subscription/models.py` | Todos os models acima. |
-| `app/subscription/access.py` | `pode_publicar`, `e_pagante_ativo`, situação da assinatura e versões de queryset. |
-| `app/subscription/stripe_gateway.py`, `asaas_gateway.py` | Acesso aos gateways e espelhamento. |
+| `app/subscription/access/` | `pode_publicar` (`publicacao.py`), `e_pagante_ativo` e versões de queryset (`pagantes.py`), situação da assinatura (`situacao.py`) e limite do teste (`trial.py`). |
+| `app/subscription/stripe_gateway/`, `asaas_gateway.py` | Acesso aos gateways e espelhamento. |
 | `app/subscription/billing_identity.py`, `gateway_search.py` | Vínculo cliente ↔ gateway e busca por e-mail ou nome. |
 | `app/subscription/fidelity.py` | Permanência mínima e a regra de troca dentro dela. |
 | `app/subscription/checkout_aberto.py` | Checkout aberto e não pago: registro do estado anterior e volta a ele. |
 | `app/subscription/novo_pagante.py` | Aviso de novo cliente pagante e de reativação. |
-| `app/subscription/cron.py`, `management/commands/` | Rotinas agendadas. |
+| `app/subscription/cron/`, `management/commands/` | Rotinas agendadas. |
 | `app/subscription/sync_jobs.py`, `tasks.py` | Sync manual em fila. |
 | `app/subscription/anomalies.py` | Classificação de cliente com mais de uma assinatura (cobrança dupla, dois gateways). |

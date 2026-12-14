@@ -31,15 +31,17 @@ Endpoints: veja a [Referência de API](/plataforma/api-referencia) (grupo *Conve
 
 | `delivery_status` | Prova |
 |---|---|
-| `aceito` | O ManyChat aceitou o disparo. Não prova entrega. |
+| `aceito` | O ManyChat aceitou o disparo. Não prova entrega. É o default do campo: as mensagens anteriores a ele ficaram `aceito`, sem backfill, para não inventar confirmação retroativa. |
 | `rejeitado` | Não saiu (erro, resposta não-success ou janela fechada). |
 | `processado` | O flow casca chamou o `/continue/`: rodou no ManyChat. Ainda não é entrega. |
 | `confirmado` | O cliente respondeu depois do envio. Única prova real. |
 
-Mensagem parada em `aceito`/`processado` por mais de 24h é tratada como "sem confirmação" (estado derivado, nunca gravado).
+Mensagem parada em `aceito`/`processado` por mais de 24h é tratada como "sem confirmação" (estado derivado, nunca gravado). Ela entra no filtro `unconfirmed_only` e no log, nunca em alerta ativo: cliente que não responde é o caso comum.
+
+O estado é atualizado depois do envio, em best-effort (`services/mensagens.py`): `processado` pelo callback do flow casca (só a partir de `aceito`, para não rebaixar uma confirmada) e `confirmado` pela resposta do cliente, na última mensagem não confirmada das 24h anteriores. Falha ao gravar o estado vai para o log e não derruba o envio, o webhook nem o flow.
 
 <Warning>
-O ManyChat responde `200` mesmo quando falha. O veredito está em `response_data['status'] == 'success'`, e é isso que `services.py` confere.
+O ManyChat responde `200` mesmo quando falha. O veredito está em `response_data['status'] == 'success'`, e é isso que `services/envio.py` confere.
 </Warning>
 
 **Origem do flow.** `MessageFlow.flow_ns_key` aceita só nomes de variável de ambiente no formato `*_FLOW_ID`; o valor da env ganha do `flow_ns` gravado. Isso impede que o painel leia um segredo arbitrário do ambiente.
@@ -116,7 +118,7 @@ As automações de aprovação de conteúdo do ManyChat chamam duas rotas, com o
 |---|---|---|
 | `POST /webhooks/manychat/post/aprovar/` | `{"post_id": 123, "publish": "approved"}` (flow de cliente sem rede social conectada) | `actions.aprovar_post`: `Post.status` → `approved` |
 | `POST /webhooks/manychat/post/aprovar/` | `{"post_id": 123, "publish": "publish"}` (flow de cliente com rede social conectada) | `post.views.publicar_post`, a mesma regra da `PublishPostView`: aprova e publica ou agenda pelo Zernio |
-| `POST /webhooks/manychat/post/corrigir/` | `{"post": 123, "correcao": "texto do cliente"}` | `actions.pedir_ajuste_post`: grava o motivo em `correction_description`, muda para `rejected` e avisa a equipe |
+| `POST /webhooks/manychat/post/corrigir/` | `{"post": 123, "correcao": "texto do cliente"}` | `actions.pedir_ajuste_post`: grava o motivo em `correction_description` e muda para `rejected` (`actions.STATUS_DO_AJUSTE`). O aviso `content_rejected` é silenciado no sino do Admin ([Notificações](/plataforma/apps/notification)) |
 
 A resposta é `{"ok", "post_id", "status"}`. Post publicado responde `409` com o motivo, e a tentativa entra na conversa como falha. A ação entra na conversa do cliente como mensagem recebida (`services.log_client_action`); a chamada repetida que não muda nada não gera linha nova nem avisa a equipe de novo. Id inválido ou `publish` fora de `approved` e `publish` responde `400`; post inexistente, `404`.
 
@@ -178,7 +180,7 @@ Passos podem ter blocos `type='action'`, executados antes da mensagem. O catálo
 |---|---|
 | `enviar_post_whatsapp` | Envia o post para aprovação no WhatsApp. |
 | `aprovar_post` | `Post.status` → `approved`. |
-| `pedir_ajuste_post` | `Post.status` → `rejected` com o motivo em `correction_description`, e avisa os admins. |
+| `pedir_ajuste_post` | `Post.status` → `rejected` com o motivo em `correction_description`. O aviso `content_rejected` não vai ao sino do Admin. |
 | `avisar_equipe` | Notifica os admins sem falar com o cliente. |
 
 Textos aceitam interpolação `{{nome}}`, `{{primeiro_nome}}`, `{{cliente}}`, `{{telefone}}`, `{{email}}` e custom fields do ManyChat como `{{cf.<nome>}}`.
@@ -209,8 +211,8 @@ python manage.py trigger_manychat_webhook --subscriber-id 123 --continue --optio
 
 | Caminho | Conteúdo |
 |---|---|
-| `app/conversation/models.py` | Models e choices de status. |
-| `app/conversation/webhooks.py` | `webhook_manychat`, `manychat_dynamic_block_continue`, `manychat_aprovar_post`, `manychat_corrigir_post` e `manychat_log_envio`. |
+| `app/conversation/models/` | Models e choices de status. |
+| `app/conversation/webhooks/` | `webhook_manychat`, `manychat_dynamic_block_continue`, `manychat_aprovar_post`, `manychat_corrigir_post` e `manychat_log_envio`. |
 | `app/conversation/filters.py` | Filtros da lista de conversas e anotação da situação da assinatura. |
 | `app/conversation/metrics.py` | Números do painel de atendimento. |
 | `app/conversation/midia.py`, `tasks.py` | Classificação da mídia, allowlist de hosts e cópia para o storage. |
@@ -218,4 +220,4 @@ python manage.py trigger_manychat_webhook --subscriber-id 123 --continue --optio
 | `app/conversation/engine.py` | Estado da conversa, ramificação e envio pelo flow casca. |
 | `app/conversation/flows.py` | Validação de blocos e montagem do `content` v2. |
 | `app/conversation/actions.py` | Catálogo de ações. |
-| `app/conversation/services.py` | Gravação de mensagem, status e responsável (`set_status`, `assign`) e chamadas ao ManyChat (`dispatch_flow`, `send_content`, `send_flow`). |
+| `app/conversation/services/` | Gravação de mensagem, status e responsável (`set_status`, `assign`) e chamadas ao ManyChat (`dispatch_flow`, `send_content`, `send_flow`). |

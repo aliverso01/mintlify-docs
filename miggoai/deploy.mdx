@@ -13,7 +13,7 @@ O workflow `.github/workflows/docker-ecr.yml` constrói a imagem, publica no **A
 | Item | Como está no workflow |
 | --- | --- |
 | Gatilho | `push` na `main` e `workflow_dispatch`, com `if: github.ref == 'refs/heads/main'`. A `develop` não gera imagem |
-| Matriz | `backend` (`Dockerfile.backend`, repositório em `vars.ECR_REPOSITORY_BACKEND`). A matriz também publica imagens fora do escopo deste serviço |
+| Matriz | só `backend` (`Dockerfile.backend`, repositório em `vars.ECR_REPOSITORY_BACKEND`) |
 | Environment | `production`, com `permissions: id-token: write` |
 | Autenticação na AWS | OIDC (`vars.AWS_ROLE_ARN`, `vars.AWS_REGION`; o registry da Miggo fica em `us-east-2`), sem chave guardada |
 | Tags | `<registry>/<repositório>:<sha do commit>` (imutável) e `:latest` |
@@ -38,7 +38,7 @@ Para voltar versão: copie a tag do commit anterior no ECR, troque a imagem do s
 
 A `develop` não passa pelo ECR: os apps de homologação buildam do GitHub no Dokploy, com o Autodeploy do Dokploy desligado para não subir duas vezes.
 
-- **`tests.yml`:** em todo PR para a `develop`, roda a suíte do backend (`python manage.py test --noinput --exclude-tag integracao_servidor`, Python 3.13, Postgres 16 do próprio runner e valores fictícios, sem secret). Testes com a tag `integracao_servidor` precisam de um servidor em `localhost:8000` e ficam fora da CI.
+- **`tests.yml`:** em todo PR para a `develop`, roda a suíte do backend (`python manage.py test --noinput --exclude-tag integracao_servidor`, Python 3.13, Postgres 16 do próprio runner e valores fictícios, sem secret). Testes com a tag `integracao_servidor` precisam de um servidor em `localhost:8000` e ficam fora da CI. No mesmo workflow, o job `qualidade` roda `ruff format --check .` e a catraca de clean code ([Testes do MiggoAI](/miggoai/testes#qualidade-ruff-e-catraca)): fica vermelho no PR e é só informativo no push, sem barrar o homolog.
 - **`deploy-homolog.yml`:** no push da `develop` (ou à mão, só na `develop`), roda o `tests.yml` e, verde, dispara no environment `homolog` o deploy dos apps de `DOKPLOY_APP_IDS` (o backend antes dos workers), um por vez; erro ou 25 minutos sem terminar interrompem os seguintes. Push novo cancela o anterior.
 
 ## Imagem do backend

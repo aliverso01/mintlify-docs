@@ -76,7 +76,8 @@ A edição feita pelo cliente revalida cota e calendário só quando a data ou o
 | Caminho | Conteúdo |
 |---|---|
 | `app/agenda/models.py` | `AgendaSuggestion`, `AgendaSuggestionMedia`. |
-| `app/agenda/views.py` | Views e regras: `_validate_suggestion_limits`, `_sync_to_post`, `_parse_suggested_date`. |
+| `app/agenda/views/` | Views e regras: `limites.py::_validate_suggestion_limits`, `esteira.py::_sync_to_post`, `acesso.py::_parse_suggested_date`. |
+| `app/agenda/services.py` | `data_minima_da_sugestao`. |
 | `app/agenda/material.py` | `material_da_ideia`: fotos e texto dos PDFs da ideia aprovada. |
 | `app/agenda/serializers.py` | `AgendaSuggestionSerializer` (com `media_urls`). |
 | `app/agenda/urls.py` | Rotas, montadas em `/api/v1/agenda/`. |

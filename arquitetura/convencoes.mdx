@@ -1,6 +1,6 @@
 ---
 title: "Convenções de código"
-description: "Regras que valem para os três repositórios: estilo, migrations, lint, encoding, segredos e contratos entre serviços."
+description: "Regras que valem para os três repositórios: limites de clean code, log, comentários, migrations, lint, encoding, segredos e contratos entre serviços."
 icon: "ruler"
 ---
 
@@ -17,9 +17,32 @@ icon: "ruler"
     Nunca commite `.env`, chaves ou dumps de dados. Toda credencial entra por variável de ambiente.
   </Card>
   <Card title="Nada de script solto na raiz" icon="file-x">
-    Não crie `fix_*.py` / `check_*.py` na raiz dos repositórios. Prefira management commands ou testes.
+    Não crie `fix_*.py` / `check_*.py` na raiz dos repositórios. Rotina vira management command (como `run_cron` e `sync_gateways` na Plataforma); verificação vira teste.
   </Card>
 </Columns>
+
+## Limites de clean code
+
+Valem para código novo e alterado nos três repositórios, e a CI cobra: no Web app pelo ESLint ([Qualidade e verificação do Web app](/web/qualidade)); na Plataforma e no MiggoAI pelo ruff e pelo `qualidade/medir.py` ([Testes da Plataforma](/plataforma/testes#qualidade-ruff-e-catraca)).
+
+| Limite | Web app | Plataforma e MiggoAI |
+| --- | --- | --- |
+| Parâmetros por função | 5 | 5 |
+| Linhas por função | 50 (componente React: 150) | 50 |
+| Aninhamento de blocos | 2 | 2 |
+| Complexidade ciclomática | 10 | 10 |
+| Linhas por arquivo | 300 | 500 (teste fica de fora) |
+| Número mágico | só `0`, `1`, `-1`, `2` e `100` | só `0` e `1` (teste fica de fora) |
+| Comentário que cita card | proibido | proibido |
+| Formato | Prettier | `ruff format` |
+
+A **catraca** de cada repositório guarda em `qualidade/teto.json` quantas violações ainda existem por regra. O total não pode subir, e o arquivo que o PR toca precisa sair sem nenhuma violação, mesmo as antigas. Arquivo que estoura o limite se divide: pacote no lugar do módulo no Python (`views/`, `services/`), pasta de partes ao lado do componente no Web app.
+
+### Log, erro e comentário
+
+- **`logger`, não `print`.** No Python, cada módulo usa `logger = logging.getLogger(__name__)`. Saída de management command vai por `self.stdout.write`.
+- **`except` genérico sempre loga.** `except Exception` só passa se registrar o erro com `logger.exception(...)` ou relançar; o ruff barra o que engole a exceção (`BLE001`) e o `except` com `pass` (`S110`). Prefira capturar a exceção específica.
+- **Comentário diz o porquê.** Nada de número de card (`MIG-nnn`) nem de narrar o histórico: isso está no git e no Jira. Não comente o que o código já diz.
 
 ## Encoding
 
@@ -30,19 +53,19 @@ Os repositórios têm histórico de **mojibake** (`Ã§`, `Ã£` no lugar de `ç
 | Regra | Detalhe |
 | --- | --- |
 | Migrations | Toda alteração de model exige `makemigrations` + `migrate`. Não edite migrations já aplicadas em produção. |
-| Verificação antes de concluir | `./venv/Scripts/python.exe manage.py check` precisa passar. |
+| Verificação antes de concluir | `./venv/Scripts/python.exe manage.py check` precisa passar, com `ruff format --check .` e a catraca (`python qualidade/catraca.py --base origin/develop`) limpos. |
 | Testes | Comportamento novo ou bug corrigido vem com teste. Veja [Testes da Plataforma](/plataforma/testes) e [Testes do MiggoAI](/miggoai/testes). |
 | Organização do app | Siga a anatomia já usada pelos apps existentes (models, serializers, views, urls, services). Veja [Estrutura](/plataforma/estrutura). |
 | Auditoria de chamadas externas | Toda chamada a terceiro deve registrar em `Integration`, de forma *best-effort* — falhar a auditoria nunca pode derrubar o fluxo real. |
 
 ## Frontend (React 19 + TypeScript)
 
-TypeScript estrito (nenhum `any` novo), `npm run lint` e `npm run build` (`tsc -b`) sem erros. As convenções do Web app (rotas por área, chamadas à API, componentes, tokens de cor) estão em [Qualidade e verificação do Web app](/web/qualidade).
+TypeScript estrito (nenhum `any` novo), `npm run lint`, `npm run catraca` e `npm run build` (`tsc -b`) sem erros. As convenções do Web app (rotas por área, chamadas à API, componentes, tokens de cor) estão em [Qualidade e verificação do Web app](/web/qualidade).
 
 ## Como abrir um PR
 
 1. Crie a branch a partir da `develop` atualizada.
-2. Rode a verificação do repositório tocado: `manage.py check` e a suíte nos backends; `npm run lint` e `npm run build` no Web app.
+2. Rode a verificação do repositório tocado: `manage.py check`, a suíte, `ruff format --check .` e a catraca nos backends; `npm run lint`, a catraca e `npm run build` no Web app.
 3. Abra um PR por repositório, contra a `develop`. Mudança que cruza repositórios: Plataforma primeiro, depois quem consome o contrato.
 
 O caminho até a produção está em [Ambientes](/arquitetura/ambientes).

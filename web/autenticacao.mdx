@@ -36,7 +36,7 @@ O refresh vai para `VITE_JWT_REFRESH_URL` (default `/api/v1/account/token/refres
 
 ## `AuthContext` e `useAuth`
 
-`AuthContext` (`src/context/AuthContext.tsx`) guarda `user`, `loading` e `error` e expõe as operações de conta. As telas usam `useAuth()` (`src/hooks/authHook.ts`), que também navega para a home da área depois do login.
+`AuthContext` (`src/context/auth/AuthProvider.tsx`) guarda `user`, `loading` e `error` e expõe as operações de conta. As telas usam `useAuth()` (`src/hooks/authHook.ts`), que também navega para a home da área depois do login.
 
 | Operação | Endpoint da Plataforma |
 |---|---|

@@ -51,7 +51,7 @@ Endpoints: veja a [Referência de API](/plataforma/api-referencia).
 - A data migration `agencia/0003_planos_de_agencia` cria três planos com `publico='agencia'`, preço mensal em BRL e `PlanMeta` `max_clientes`: **Starter** (4), **Agência** (10) e **Scale** (20). O `stripe_price_id` nasce vazio e é preenchido em `/admin/plans`; nada é criado na Stripe por código.
 - `limite_clientes()` lê `max_clientes` da assinatura **com direito** (`ACTIVE`, ou `UNPAID` dentro de `BILLING_GRACE_DAYS`, com a agência ativa); sem ela o limite é `0`.
 - `garantir_vaga()` levanta `402` quando os clientes ativos chegam ao limite. Vale no cadastro de cliente pela agência, no vínculo pelo admin e no cadastro pelo domínio da agência (com mensagem que não expõe o plano).
-- No webhook da Stripe (`app/webhooks/views.py`), `billing.evento_e_da_agencia()` desvia todo evento de agência para `billing.processar_evento()`, fora do fluxo dos clientes diretos. Troca de faixa pelo portal atualiza o `plan_price` local.
+- No webhook da Stripe (`app/webhooks/views/`), `billing.evento_e_da_agencia()` desvia todo evento de agência para `billing.processar_evento()`, fora do fluxo dos clientes diretos. Troca de faixa pelo portal atualiza o `plan_price` local.
 
 ## Domínio próprio
 

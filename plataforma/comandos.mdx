@@ -73,6 +73,7 @@ Não agende estes comandos.
 | `analisar_referencias` | `--apply`, `--provedor`, `--todas` | Pede ao MiggoAI a descrição técnica das referências de design sem análise (`--todas` refaz as que já têm). Sem `--apply` só lista; `--provedor openai|google` vale só para a execução |
 | `gerar_variantes_logo` | `--todas` | Gera as versões original, branca e preta das logos que ainda não têm (`--todas` refaz todas). Roda sozinho, em segundo plano, a cada start do container |
 | `sanear_galeria` | `--client-id`, `--amostra`, `--aplicar` | Reclassifica a galeria do cliente: mídia avulsa (ou anexada a post, mas vinda da galeria) volta a ficar disponível, e artes de post saem dela. Prévia por padrão; `--aplicar` grava. Rode antes de uma análise em massa com `analyze_media_library` |
+| `sync_gateways` | — | Procura na Stripe e no Asaas, pelo e-mail, o customer de cada cliente local e grava as assinaturas e faturas que ainda não existem na base. Idempotente; exige `STRIPE_API_KEY` e `ASAAS_API_KEY` no ambiente. **Grava direto, sem simulação** |
 | `merge_client_accounts` | `--origem`, `--destino`, `--apply`, `--backup-dir`, `--manter-origem-ativa`, `--conexao-origem-prevalece` | Migra os dados de uma conta duplicada para a oficial e bloqueia a duplicada |
 | `fix_active_onboarding` | `--apply`, `--email`, `--client-id`, `--created-before`, `--with-subscription`, `--mark-skipped`, `--batch-size` | Marca o onboarding como concluído para clientes `active=True` |
 | `backfill_billing_identities` | `--apply` | Grava a identidade de cobrança que o banco já conhece |
@@ -92,6 +93,7 @@ Não agende estes comandos.
 | Comando | Argumentos | O que faz |
 |---|---|---|
 | `celery_ping` | `--timeout` (padrão 5 s) | Envia `core.ping` ao broker e imprime só `OK` ou `FALHA`, nunca a URL do Redis |
+| `run_cron` | `--uma-vez` | Laço de desenvolvimento (no Windows o `django-crontab` não roda): chama `send_scheduled_reviews` a cada 60 s até o Ctrl+C. Com `--uma-vez`, roda uma vez e sai. Não roda cobrança — ver [Tarefas agendadas](/plataforma/tarefas-agendadas#rodar-localmente) |
 | `trigger_manychat_webhook` | `--subscriber-id`, `--text`, `--name`, `--phone`, `--continue`, `--option`, `--base-url` | Simula o ManyChat chamando o backend local, já autenticado com `MANYCHAT_WEBHOOK_TOKEN` |
 
 ```bash

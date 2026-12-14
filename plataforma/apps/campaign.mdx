@@ -79,7 +79,7 @@ O post de uma peça é um `Post` comum, mas nenhum caminho do fluxo diário o us
 | Caminho | Conteúdo |
 |---|---|
 | `app/campaign/models.py` | `Campaign`, `CampaignItem`, `CampaignPost` e `CampaignPostVersion` |
-| `app/campaign/services.py` | Abertura, geração, status derivado, ajuste, aprovação, programação e cancelamento |
-| `app/campaign/views.py`, `urls.py` | Endpoints em `/api/v1/campaigns/` (equipe) e `/api/v1/campaigns/mine/` (cliente) |
-| `app/campaign/serializers.py` | Campanha, item, peça do painel, peça do cliente, pedido de ajuste e programação |
+| `app/campaign/services/` | Abertura, geração, status derivado, ajuste, aprovação, programação e cancelamento |
+| `app/campaign/views/` (`equipe.py`, `cliente.py`), `urls.py` | Endpoints em `/api/v1/campaigns/` (equipe) e `/api/v1/campaigns/mine/` (cliente) |
+| `app/campaign/serializers/` | Campanha, item, peça do painel, peça do cliente, pedido de ajuste e programação |
 | `app/post/services.py` | `pedir_geracao_do_card`, `pedir_regeracao_do_card` e `post_de_campanha` |

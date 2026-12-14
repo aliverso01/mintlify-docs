@@ -34,7 +34,7 @@ Escolher um CTA é escolher o **tipo**: a entrada guarda todas as frases ativas 
 
 **Propagação para os posts.** Editar uma entrada atualiza os `Post` derivados que ainda não foram publicados: pauta, horário, tags, objetivo, macro-objetivo, CTA e formatos sugeridos. A legenda só é trocada se ainda for a sugestão automática; texto editado à mão é preservado.
 
-**Escrita.** Criar aceita um objeto ou uma lista. Atualizar é sempre parcial, mesmo em `PUT`; a matriz só é revalidada quando `formats`, `styles`, `ctas`, `cta_custom` ou `cta_required` vêm no corpo. Escrita exige usuário de gestão ou Api-Key.
+**Escrita.** Criar aceita um objeto ou uma lista. Atualizar é sempre parcial, mesmo em `PUT`; a matriz só é revalidada quando `formats`, `styles`, `ctas`, `cta_custom` ou `cta_required` vêm no corpo. O cliente final só lê; escrevem a equipe Miggo, a agência (só na própria carteira, via `EscopoClienteMixin`) e a Api-Key (`IsGestorDeCarteira` com o módulo `conteudo`).
 
 ## Texto livre para catálogo
 
@@ -48,7 +48,7 @@ O [Onboarding na Plataforma](/plataforma/apps/onboarding) usa essas funções pa
 
 ## Catálogo
 
-`catalog.py` é a fonte única dos dados pré-cadastrados: os 4 macro-objetivos, os 4 formatos da matriz e o mapeamento dos nomes de `PostFormat` para eles, 25 estilos, 7 categorias de CTA com frases e a matriz completa. É o material usado para semear o banco.
+`catalog/` é a fonte única dos dados pré-cadastrados: os 4 macro-objetivos, os 4 formatos da matriz e o mapeamento dos nomes de `PostFormat` para eles, 25 estilos, 7 categorias de CTA com frases e a matriz completa. É o material usado para semear o banco.
 
 ## Onde fica no código
 
@@ -57,7 +57,7 @@ O [Onboarding na Plataforma](/plataforma/apps/onboarding) usa essas funções pa
 | `app/editorial_calendar/models.py` | Models, validação e espelhos |
 | `app/editorial_calendar/serializers.py` | Escrita transacional e propagação para os posts |
 | `app/editorial_calendar/views.py` | CRUD e leitura do catálogo (`options/` traz tudo em uma chamada) |
-| `app/editorial_calendar/catalog.py` | Catálogo oficial |
+| `app/editorial_calendar/catalog/` | Catálogo oficial (`ctas.py`, `estilos.py`, `formatos.py`, `matriz.py`) |
 | `app/editorial_calendar/selection.py` | Ponte texto livre → catálogo e blocos de prompt |
 
 Endpoints: veja a [Referência de API](/plataforma/api-referencia).

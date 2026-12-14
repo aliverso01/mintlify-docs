@@ -70,11 +70,12 @@ Usa as `vars` `DOKPLOY_URL`, `DOKPLOY_APP_IDS` e, opcional, `DOKPLOY_ESPERAR_APP
 
 `PROXY_HOST_TOKEN` **não** é variável de build: é lida pelo `docker-entrypoint.sh` em runtime (env do container no Dokploy) e vai só para a config do Nginx.
 
-### Homologação: `tests.yml` e `deploy-homolog.yml`
+### Homologação: `tests.yml`, `qualidade.yml` e `deploy-homolog.yml`
 
 A `develop` não passa pelo ECR: o app de homologação builda do GitHub (branch `develop`) no Dokploy.
 
-- **`tests.yml`:** em todo PR para a `develop`, roda `npm ci`, `npm run lint` e `npm run build` (Node 20, `VITE_*` fictícias). O lint é informativo (`continue-on-error`): aparece no log e não reprova o PR. O build reprova.
+- **`tests.yml`:** em todo PR para a `develop`, roda `npm ci` e `npm run build` (Node 20, `VITE_*` fictícias). O build reprova.
+- **`qualidade.yml`:** em todo PR para a `develop` e em todo push nela, roda a catraca (`npm run catraca`; no PR, com `--base origin/develop`), que cobre o ESLint e o Prettier e reprova o PR. Fica fora do `tests.yml` de propósito: não barra o deploy do homolog. Ver [Qualidade e verificação](/web/qualidade#catraca-de-qualidade).
 - **`deploy-homolog.yml`:** no push da `develop` (ou à mão, só na `develop`), roda o `tests.yml` e, verde, dispara no environment `homolog` o deploy dos apps de `DOKPLOY_APP_IDS`, um por vez; erro ou 30 minutos sem terminar interrompem os seguintes. Push novo cancela o anterior.
 
 ## Configuração do Nginx em tempo de execução
@@ -122,8 +123,6 @@ Ele deriva o host a partir da URL, substitui os três placeholders no template c
 <Warning>
   O limite de upload que vale para quem passa pelo Web app é o `client_max_body_size` de **50 MB** deste Nginx, menor que o da Plataforma. Se um upload grande falhar só em produção, confira este número primeiro.
 </Warning>
-
-Existe também um `nginx.conf` no repositório, sem placeholders — o que a imagem usa é o **`.template`** processado pelo entrypoint.
 
 ## Publicar uma versão
 

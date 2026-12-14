@@ -44,7 +44,7 @@ Filtros aceitos no modo `filters` (`audience.py`): `subscription` (`trial`, `tri
 - remetente `"<sender_name>" <EMAIL_HOST_USER>`, com reply-to fixo;
 - falha de um e-mail grava `FAILED` com o erro e não interrompe o lote.
 
-O comando é agendado de hora em hora ([Tarefas agendadas](/plataforma/tarefas-agendadas)), e é isso que faz o `send_time` valer: o e-mail sai no primeiro run depois do horário.
+O comando é agendado de hora em hora ([Tarefas agendadas](/plataforma/tarefas-agendadas)), e é isso que faz o `send_time` valer: o e-mail sai no primeiro run depois do horário. O `send_time` só segura o envio no dia exato do alvo: o cliente que já está atrasado, dentro da janela de 3 dias, recebe no próximo run sem esperar o horário de novo.
 
 As campanhas da régua do trial têm `bypass_limits=True`: o limite de e-mails ignorados não as segura. Envio que o backend de e-mail devolve como zero (destinatário fora de `EMAIL_DESTINATARIOS_PERMITIDOS`, por exemplo) conta como erro, não como enviado.
 

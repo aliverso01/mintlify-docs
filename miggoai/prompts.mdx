@@ -39,7 +39,7 @@ Fonte: `backend/apps/prompts/data/seed_prompts.json`, aplicado por `python manag
 | `diagramacao-guard-da-arte` | `diagramacao` | — (usado pelo workflow `image`, com o modelo de texto do `diagramacao`) |
 | `banner-linkedin-arte` | `banner` | `cliente_nome`\*, `negocio`, `publico_alvo`, `cor_primaria`, `cor_secundaria`, `banner_titulo`, `banner_assunto` |
 
-\* = `required: true`. Os workflows `destaques`, `grid` e `bio` não têm prompt no CMS: destaques é template HTML, e grid e bio montam o prompt no código (`grid_workflow.py`, `bio_workflow.py`).
+\* = `required: true`. Os workflows `destaques`, `grid` e `bio` não têm prompt no CMS: destaques é template HTML, e grid e bio montam o prompt no código (`grid_workflow/`, `bio_workflow.py`).
 
 <Note>
   `cliente_nome`, `briefing_texto`, `posts_recentes`, `calendario_*`, `negocio`, `diferenciais`, `publico_alvo`,

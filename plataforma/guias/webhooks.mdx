@@ -4,7 +4,7 @@ description: "Como a Plataforma recebe e valida os eventos de Stripe, Asaas, Zer
 icon: "webhook"
 ---
 
-Os webhooks ficam **fora** de `/api/v1/`, registrados direto em `core/urls.py`. Nenhum usa o JWT: cada um autentica pelo mecanismo do provedor. As views estão em `app/webhooks/views.py` (pagamento e Zernio) e `app/conversation/webhooks.py` (ManyChat).
+Os webhooks ficam **fora** de `/api/v1/`, registrados direto em `core/urls.py`. Nenhum usa o JWT: cada um autentica pelo mecanismo do provedor. As views estão em `app/webhooks/views/` (pagamento e Zernio) e `app/conversation/webhooks/` (ManyChat).
 
 | Rota | Provedor | Validação | Variável |
 |---|---|---|---|

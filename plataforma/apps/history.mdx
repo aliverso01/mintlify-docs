@@ -45,6 +45,13 @@ python manage.py purge_non_client_history --yes --batch-size 2000  # apaga em lo
 Comando destrutivo, sem backup automático. A única trava é a flag `--yes`.
 </Warning>
 
+## Dashboard do admin
+
+`AdminDashboardView` monta o dashboard do `/admin` numa chamada:
+
+- **`leads`** é o mesmo funil do painel `/admin/trials` (`trials.trial_funnel_snapshot`): só trial em andamento de quem nunca comprou, para o total bater com a listagem.
+- **`clients`** traz só quem concluiu o onboarding e não assinou (`lifecycle='unconverted'`), a fila de follow-up. A carteira paga não aparece: cliente pagante não é cobrado a preencher a esteira.
+
 ## Onde fica no código
 
 | Caminho | Conteúdo |

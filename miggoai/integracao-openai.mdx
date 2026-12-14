@@ -4,7 +4,7 @@ description: "Como o MiggoAI chama a OpenAI: endpoints, modelos, parâmetros, ti
 icon: "brain"
 ---
 
-Toda chamada à OpenAI sai de `backend/apps/generations/services/openai_service.py`, com exceção do grid, que tem o próprio cliente em `grid_workflow.py` com as mesmas regras. A chave é `OPENAI_API_KEY`, enviada como `Authorization: Bearer`. As chamadas usam `requests` direto, sem SDK.
+Toda chamada à OpenAI sai do pacote `backend/apps/generations/services/openai_service/`; as de imagem passam pelo cliente único `openai_service/cliente_de_imagem.py`, que o grid (`grid_workflow/`) também usa. A chave é `OPENAI_API_KEY`, enviada como `Authorization: Bearer`. As chamadas usam `requests` direto, sem SDK.
 
 ## Endpoints usados
 
@@ -105,7 +105,7 @@ Se a OpenAI recusar mesmo assim:
 
 ## Grid do onboarding
 
-`grid_workflow.py`, quadrado `1024x1024`, modelo padrão `gpt-image-2.5-flare`:
+`grid_workflow/`, quadrado `1024x1024`, modelo padrão `gpt-image-2.5-flare`:
 
 - **com referência:** `images/edits` recriando o molde com a paleta e o logo do cliente; `input_fidelity: "high"` só para `gpt-image-1` (a família `gpt-image-2` recusa o parâmetro);
 - **modo correção** (`peca_anterior_url` + `feedback`): edita a peça anterior; se a OpenAI recusar a base, cai no modo referência;

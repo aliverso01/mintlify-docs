@@ -1,6 +1,6 @@
 ---
 title: "Estrutura da Plataforma"
-description: "Onde fica cada coisa no backend-miggo: pastas da raiz, o pacote core e os 17 apps de negócio."
+description: "Onde fica cada coisa no backend-miggo: pastas da raiz, o pacote core e os apps de negócio."
 icon: "folder-tree"
 ---
 
@@ -8,29 +8,31 @@ icon: "folder-tree"
 
 ```
 backend-miggo/
-├── app/                   # os 17 apps de negócio
+├── app/                   # os apps de negócio
 ├── core/                  # settings, urls, Celery, rotinas e commands de infraestrutura
 ├── utils/                 # pagination.py (StandardPagination) e toolkit.py
 ├── templates/             # templates de e-mail
 ├── docs/                  # notas técnicas do repo (Celery, billing, ManyChat, comandos)
 ├── testes/                # scripts manuais (seed, chamadas a serviços reais) — não é a suíte
-├── .github/workflows/     # docker-ecr.yml: build da imagem no ECR
+├── qualidade/             # catraca de clean code: medir.py, catraca.py e teto.json
+├── .github/workflows/     # tests.yml (suíte e catraca), deploy-homolog.yml e docker-ecr.yml
 ├── manage.py
 ├── dockerfile             # imagem de produção (Python 3.11)
 ├── docker-entrypoint.sh   # escolhe web ou worker pela variável ROLE
 ├── docker-compose.yml
-├── run_cron.py            # rotinas em laço para desenvolvimento local
+├── pyproject.toml         # configuração do ruff (lint e format)
 ├── requirements.txt
+├── requirements-dev.txt   # ferramentas de desenvolvimento e CI (ruff); fora da imagem
 └── .env.example           # chaves de ambiente, sem valor
 ```
 
-A raiz também guarda scripts avulsos de manutenção de dados. Eles não são carregados pelo Django e não fazem parte da arquitetura.
+A raiz ainda guarda alguns scripts avulsos de manutenção de dados, fora do ruff e da catraca. Eles não são carregados pelo Django e não fazem parte da arquitetura; rotina nova vira management command ([Convenções](/arquitetura/convencoes)).
 
 ## `core/`
 
 | Arquivo | Papel |
 |---|---|
-| `settings.py` | Configuração global, lida do ambiente — ver [Variáveis de ambiente](/plataforma/configuracao) |
+| `settings/` | Configuração global, lida do ambiente e dividida por assunto (`base`, `apps`, `banco`, `correio`, `arquivos`, `integracoes`, `logs`…); o módulo continua `core.settings` — ver [Variáveis de ambiente](/plataforma/configuracao) |
 | `urls.py` | Roteamento raiz: `/health/`, `/admin/`, `/api/v1/<app>/`, `/api/schema/` e `/webhooks/*` |
 | `views.py` | `health_check` (healthcheck do Dokploy) |
 | `jwt_keys.py` | Deriva a chave pública do JWT a partir da privada |
@@ -52,8 +54,9 @@ Nem todo app tem todos os arquivos. O padrão é:
 | `models.py` | Modelos do ORM |
 | `serializers.py` | Serializers do DRF |
 | `views.py` | Views DRF (`APIView` e `generics.*`) |
+| pacote no lugar do módulo | Módulo que cresceu vira pacote com o mesmo nome (`views/`, `models/`, `services/`, `cron/`), e o `__init__.py` reexporta o que os outros importam: `from app.post.views import ...` continua valendo |
 | `urls.py` | Rotas, incluídas em `core/urls.py` sob `/api/v1/<prefixo>/` |
-| `services.py` e módulos de domínio | Regras de negócio e clientes de integração (ex.: `app/post/zernio.py`, `app/onboarding/miggoai.py`, `app/subscription/stripe_gateway.py`) |
+| `services.py` e módulos de domínio | Regras de negócio e clientes de integração (ex.: `app/post/zernio/`, `app/onboarding/miggoai/`, `app/onboarding/services/`, `app/subscription/stripe_gateway/`) |
 | `tasks.py` | Tasks Celery do app |
 | `cron.py` | Funções das rotinas periódicas |
 | `signals.py` | Signals Django |
@@ -61,7 +64,7 @@ Nem todo app tem todos os arquivos. O padrão é:
 | `tests.py`, `tests_*.py` | Suíte do app — ver [Testes](/plataforma/testes) |
 | `migrations/` | Migrations |
 
-## Os 18 apps
+## Os apps
 
 | App | Prefixo da API | O que faz |
 |---|---|---|
@@ -71,6 +74,8 @@ Nem todo app tem todos os arquivos. O padrão é:
 | [`onboarding`](/plataforma/apps/onboarding) | `/api/v1/onboarding/` | Cadastro guiado: verificação de WhatsApp, marca, plano, estratégia, calendário, grid e primeiro conteúdo |
 | [`brandkit`](/plataforma/apps/brandkit) | `/api/v1/brandkit/` | Identidade visual: logos, cores, tipografia, assets, grid e referências |
 | [`post`](/plataforma/apps/post) | `/api/v1/post/` | Posts, status, publicação nas redes pelo Zernio, insights e integrações de plataforma |
+| [`campaign`](/plataforma/apps/campaign) | `/api/v1/campaigns/` | Campanhas de aprovação antecipada: a equipe cadastra o tema e os itens, cada cliente aprova a sua peça |
+| [`operational_calendar`](/plataforma/apps/operational-calendar) | `/api/v1/operational-calendar/` | Dias sem operação (feriados e recessos), em que não nasce card nem geração |
 | [`editorial-calendar`](/plataforma/apps/editorial-calendar) | `/api/v1/editorial-calendar/` | Calendário editorial e o catálogo que o alimenta |
 | [`media`](/plataforma/apps/media) | `/api/v1/media/` | Galeria do cliente, análise por IA e acervo Miggo |
 | [`agenda`](/plataforma/apps/agenda) | `/api/v1/agenda/` | Sugestões de pauta enviadas pelo cliente |
@@ -85,5 +90,5 @@ Nem todo app tem todos os arquivos. O padrão é:
 | `webhooks` | `/webhooks/` (fora de `/api/v1/`) | Recepção dos webhooks de Stripe, Asaas e Zernio — ver [Webhooks](/plataforma/guias/webhooks) |
 
 <Note>
-  O app `webhooks` não tem `urls.py` nem models próprios: as views são registradas direto em `core/urls.py`, e o que elas gravam fica em models de `subscription`, `post` e `conversation`, com o log em `integration`. Os webhooks do ManyChat moram em `app/conversation/webhooks.py`.
+  O app `webhooks` não tem `urls.py` nem models próprios: as views são registradas direto em `core/urls.py`, e o que elas gravam fica em models de `subscription`, `post` e `conversation`, com o log em `integration`. Os webhooks do ManyChat moram em `app/conversation/webhooks/`.
 </Note>

@@ -48,11 +48,14 @@ miggoai-2.0/miggoai_v2/backend/
 │   ├── posts/            # proxy de posts, formatos e status (sem models)
 │   ├── prompts/          # CMS de prompts, renderização e versionamento
 │   ├── generations/      # workflows, runner, rodada diária, entrega, tasks do Celery
-│   │   └── services/     # runner, context_builder, *_workflow, openai_service, delivery, rodada, locks
+│   │   ├── views/        # um módulo por grupo de endpoints (disparo, execucao, grid, perfil, regeneracao…)
+│   │   └── services/     # runner, context_builder, *_workflow, openai_service/, delivery, rodada, locks
 │   └── custos/           # registro de custo, preços, câmbio e agregados
 ├── docker-entrypoint.sh  # ROLE=web ou worker
 └── requirements.txt
 ```
+
+Os workflows maiores são pacotes (`image_workflow/`, `banner_workflow/`, `grid_workflow/`), assim como o `openai_service/`; o `__init__.py` de cada um reexporta o que os outros módulos importam. Na raiz do repositório, fora de `backend/`, ficam o `pyproject.toml` (ruff), o `requirements-dev.txt` e a catraca de qualidade em `qualidade/` (ver [Testes do MiggoAI](/miggoai/testes#qualidade-ruff-e-catraca)).
 
 A interface do MiggoAI é o [painel de IA](/web/painel-de-ia) no `/admin` do `frontend-miggo`.
 

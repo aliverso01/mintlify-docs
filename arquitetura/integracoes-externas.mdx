@@ -14,25 +14,25 @@ As integrações externas são feitas pela **Plataforma** (`backend-miggo`); o *
 
 | Provedor | Para que serve | Onde fica o código | Variáveis |
 | --- | --- | --- | --- |
-| **Stripe** | Cobrança e assinaturas (gateway principal) | `app/subscription/`, webhook em `app/webhooks/views.py` | `STRIPE_API_KEY`, `STRIPE_PROD_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_TRIAL_DAYS`, `STRIPE_CONSENT_TERMOS` |
+| **Stripe** | Cobrança e assinaturas (gateway principal) | `app/subscription/`, webhook em `app/webhooks/views/` | `STRIPE_API_KEY`, `STRIPE_PROD_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_TRIAL_DAYS`, `STRIPE_CONSENT_TERMOS` |
 | **Asaas** | Gateway de cobrança alternativo | `app/subscription/asaas_gateway.py` | `ASAAS_API_KEY`, `ASAAS_BASE_URL` |
-| **Zernio** | Publicação nas redes e analytics dos posts | `app/post/zernio.py`, `app/post/status_sync.py`, webhooks em `app/webhooks/views.py` | `LATE_API_KEY`, `ZERNIO_PUBLISH_TIMEOUT`, `ZERNIO_WEBHOOK_TOKEN` |
-| **ManyChat** | Conversas por WhatsApp, aprovação e ajuste de conteúdo, Dynamic Block, campos personalizados do contato e registro dos fluxos nativos | `app/conversation/`, `app/onboarding/cron.py`, `app/onboarding/services.py`, `app/onboarding/boas_vindas.py`, `app/post/services.py`, `app/subscription/cron.py` | `MANYCHAT_API_KEY`, `MANYCHAT_WEBHOOK_TOKEN`, `CONTENT_APPROVATION_FLOW_ID`, `CONTENT_APPROVATION_CONNECTED_FLOW_ID`, `DYNAMIC_FLOW_STARTER_FLOW_ID`, `GRID_APPROVAL_FLOW_ID`, `TRIAL_ENDING_FLOW_ID`, `TRIAL_ENDED_FLOW_ID`, `WELCOME_FLOW_ID`, `WELCOME_VIDEO_URL`, `POST_CHANGE_REQUEST_FLOW_ID`, `MANYCHAT_MARCACAO_*`, `CONVERSA_MIDIA_*` |
-| **MiggoAI** | Geração de grid, título, imagem, legenda, hashtags e peças de perfil. A Plataforma dispara; o MiggoAI entrega de volta pela API da Plataforma | `app/onboarding/miggoai.py`; flag `miggoai_workflow_enabled` em `app/client` | `MIGGOAI_V2_API_URL`, `MIGGOAI_V2_API_KEY` |
-| **OpenAI** | Modelos de texto e imagem usados pelo MiggoAI; a Plataforma também chama direto no brandkit e no suporte | MiggoAI: `apps/generations/services/openai_service.py`. Plataforma: `app/brandkit/`, `app/account/support_views.py` | `OPENAI_API_KEY` (nos dois) |
-| **Apify** | Coleta do perfil do Instagram no onboarding | `app/client/instagram.py`, `app/onboarding/services.py` | `APIFY_TOKEN` |
-| **HTML/CSS to Image (hcti.io)** | Renderiza capas de destaques e banner do LinkedIn a partir de HTML | `app/onboarding/services.py` | `HTMLTOCSSIMAGE_ID`, `HTMLTOCSSIMAGE_API_KEY` |
-| **Google Identity** | Login social (verificação do ID token) | `app/account/views.py` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_AUTH_CLOCK_SKEW` |
+| **Zernio** | Publicação nas redes e analytics dos posts | `app/post/zernio/`, `app/post/status_sync.py`, webhooks em `app/webhooks/views/` | `LATE_API_KEY`, `ZERNIO_PUBLISH_TIMEOUT`, `ZERNIO_WEBHOOK_TOKEN` |
+| **ManyChat** | Conversas por WhatsApp, aprovação e ajuste de conteúdo, Dynamic Block, campos personalizados do contato e registro dos fluxos nativos | `app/conversation/`, `app/onboarding/cron.py`, `app/onboarding/services/`, `app/onboarding/boas_vindas.py`, `app/post/services.py`, `app/subscription/cron/` | `MANYCHAT_API_KEY`, `MANYCHAT_WEBHOOK_TOKEN`, `CONTENT_APPROVATION_FLOW_ID`, `CONTENT_APPROVATION_CONNECTED_FLOW_ID`, `DYNAMIC_FLOW_STARTER_FLOW_ID`, `GRID_APPROVAL_FLOW_ID`, `TRIAL_ENDING_FLOW_ID`, `TRIAL_ENDED_FLOW_ID`, `WELCOME_FLOW_ID`, `WELCOME_VIDEO_URL`, `POST_CHANGE_REQUEST_FLOW_ID`, `MANYCHAT_MARCACAO_*`, `CONVERSA_MIDIA_*` |
+| **MiggoAI** | Geração de grid, título, imagem, legenda, hashtags e peças de perfil. A Plataforma dispara; o MiggoAI entrega de volta pela API da Plataforma | `app/onboarding/miggoai/`; flag `miggoai_workflow_enabled` em `app/client` | `MIGGOAI_V2_API_URL`, `MIGGOAI_V2_API_KEY` |
+| **OpenAI** | Modelos de texto e imagem usados pelo MiggoAI; a Plataforma também chama direto no brandkit e no suporte | MiggoAI: `apps/generations/services/openai_service/`. Plataforma: `app/brandkit/`, `app/account/support_views/` | `OPENAI_API_KEY` (nos dois) |
+| **Apify** | Coleta do perfil do Instagram no onboarding | `app/client/instagram.py`, `app/onboarding/services/` | `APIFY_TOKEN` |
+| **HTML/CSS to Image (hcti.io)** | Renderiza capas de destaques e banner do LinkedIn a partir de HTML | `app/onboarding/services/` | `HTMLTOCSSIMAGE_ID`, `HTMLTOCSSIMAGE_API_KEY` |
+| **Google Identity** | Login social (verificação do ID token) | `app/account/views/` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_AUTH_CLOCK_SKEW` |
 | **Cloudflare for SaaS** | Domínio próprio das agências (hostname personalizado e verificação) | `app/agencia/cloudflare.py` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID`, `AGENCIA_CNAME_ALVO` |
 | **Jira** | Abertura automática de chamados a partir do produto | `app/account/jira_service.py` | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY`, `JIRA_ISSUE_TYPE` |
-| **AWS S3** | Armazenamento de mídia quando `USE_S3` está ligado | `core/settings.py` (`STORAGES`) | `USE_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_REGION_NAME`, `AWS_S3_CUSTOM_DOMAIN`, `AWS_S3_PROJECT_FOLDER` |
-| **SMTP** | Envio de e-mails transacionais e de marketing | `app/emailmarketing/`, `core/settings.py` | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` |
+| **AWS S3** | Armazenamento de mídia quando `USE_S3` está ligado | `core/settings/` (`STORAGES`) | `USE_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_REGION_NAME`, `AWS_S3_CUSTOM_DOMAIN`, `AWS_S3_PROJECT_FOLDER` |
+| **SMTP** | Envio de e-mails transacionais e de marketing | `app/emailmarketing/`, `core/settings/` | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` |
 
 ## Detalhes por provedor
 
 <AccordionGroup>
   <Accordion title="Zernio — publicação e analytics">
-    Base da API: `https://zernio.com/api/v1`. O módulo `app/post/zernio.py` documenta os endpoints consumidos:
+    Base da API: `https://zernio.com/api/v1`. O pacote `app/post/zernio/` documenta os endpoints consumidos:
 
     | Endpoint | O que traz |
     | --- | --- |
@@ -88,7 +88,7 @@ As integrações externas são feitas pela **Plataforma** (`backend-miggo`); o *
   </Accordion>
 
   <Accordion title="HTML/CSS to Image — geração de artes por HTML">
-    `POST https://hcti.io/v1/image` com autenticação básica (`HTMLTOCSSIMAGE_ID` / `HTMLTOCSSIMAGE_API_KEY`). Duas funções em `app/onboarding/services.py`:
+    `POST https://hcti.io/v1/image` com autenticação básica (`HTMLTOCSSIMAGE_ID` / `HTMLTOCSSIMAGE_API_KEY`). Duas funções no pacote `app/onboarding/services/`:
 
     - `generate_highlight_covers_hcti(texts_and_icons, default_bg_color, default_outline_color)` — capas de destaques do Instagram.
     - `generate_linkedin_banner_hcti(content, subject, logo_url, bg_color)` — banner do LinkedIn.
@@ -97,7 +97,7 @@ As integrações externas são feitas pela **Plataforma** (`backend-miggo`); o *
   </Accordion>
 
   <Accordion title="Google Identity — login social">
-    `app/account/views.py` verifica o ID token recebido do frontend contra `settings.GOOGLE_CLIENT_ID`, com tolerância de relógio configurável em `GOOGLE_AUTH_CLOCK_SKEW`.
+    `app/account/views/` verifica o ID token recebido do frontend contra `settings.GOOGLE_CLIENT_ID`, com tolerância de relógio configurável em `GOOGLE_AUTH_CLOCK_SKEW`.
 
     <Tip>
       Se o login social falhar, o primeiro suspeito é divergência entre o `VITE_GOOGLE_CLIENT_ID` do frontend e o `GOOGLE_CLIENT_ID` do backend — o código já registra essa comparação no log.
@@ -105,7 +105,7 @@ As integrações externas são feitas pela **Plataforma** (`backend-miggo`); o *
   </Accordion>
 
   <Accordion title="Armazenamento de mídia">
-    `core/settings.py` alterna o backend de storage conforme `USE_S3`: quando ligado, usa `storages.backends.s3boto3.S3Boto3Storage`; quando desligado, usa o storage local com os arquivos servidos por `MEDIA_ROOT`. Em produção sem Nginx há um fallback que serve `/media/` pelo próprio Django (`re_path` em `core/urls.py`).
+    `core/settings/` alterna o backend de storage conforme `USE_S3`: quando ligado, usa `storages.backends.s3boto3.S3Boto3Storage`; quando desligado, usa o storage local com os arquivos servidos por `MEDIA_ROOT`. Em produção sem Nginx há um fallback que serve `/media/` pelo próprio Django (`re_path` em `core/urls.py`).
   </Accordion>
 </AccordionGroup>
 
